@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.bebshaos.app.data.repository.MasterDataRepositoryTest" tests="7" skipped="0" failures="0" errors="0" timestamp="2026-10-22T05:59:42" hostname="nazmul" time="0.388">
+  <properties/>
+  <testcase name="refreshCategories_successful_upsertsCategoriesToRoom" classname="com.bebshaos.app.data.repository.MasterDataRepositoryTest" time="0.253"/>
+  <testcase name="refreshCategories_emptyServerResponse_doesNotOverwriteCache" classname="com.bebshaos.app.data.repository.MasterDataRepositoryTest" time="0.006"/>
+  <testcase name="refreshProducts_successful_mapsCategoryRelationAndUpserts" classname="com.bebshaos.app.data.repository.MasterDataRepositoryTest" time="0.013"/>
+  <testcase name="createProduct_offline_savesLocallyAndReturnsSuccess" classname="com.bebshaos.app.data.repository.MasterDataRepositoryTest" time="0.038"/>
+  <testcase name="refreshCategories_networkFailure_returnsFailureResultAndPreservesCache" classname="com.bebshaos.app.data.repository.MasterDataRepositoryTest" time="0.016"/>
+  <testcase name="refreshCustomers_successful_upsertsCustomerEntities" classname="com.bebshaos.app.data.repository.MasterDataRepositoryTest" time="0.015"/>
+  <testcase name="observeProducts_returnsCachedDataWhenAvailable" classname="com.bebshaos.app.data.repository.MasterDataRepositoryTest" time="0.046"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

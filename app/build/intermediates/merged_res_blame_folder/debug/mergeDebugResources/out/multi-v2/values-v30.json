@@ -1,0 +1,19 @@
+{
+    "logs": [
+        {
+            "outputFile": "com.bebshaos.app-mergeDebugResources-66:/values-v30/values-v30.xml",
+            "map": [
+                {
+                    "source": "/home/nazmul-khan/.gradle/caches/8.11.1/transforms/294d9b701e8a7dd9b3af003d1a1a264d/transformed/material3-release/res/values-v30/values-v30.xml",
+                    "from": {
+                        "startLines": "2",
+                        "startColumns": "4",
+                        "startOffsets": "55",
+                        "endColumns": "72",
+                        "endOffsets": "123"
+                    }
+                }
+            ]
+        }
+    ]
+}

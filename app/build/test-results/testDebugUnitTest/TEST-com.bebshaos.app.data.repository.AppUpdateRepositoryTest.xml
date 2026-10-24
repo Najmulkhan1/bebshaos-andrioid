@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.bebshaos.app.data.repository.AppUpdateRepositoryTest" tests="3" skipped="0" failures="0" errors="0" timestamp="2026-10-22T05:59:41" hostname="nazmul" time="0.006">
+  <properties/>
+  <testcase name="checkForUpdate_networkFailure_returnsFailure" classname="com.bebshaos.app.data.repository.AppUpdateRepositoryTest" time="0.003"/>
+  <testcase name="checkForUpdate_noUpdateAvailable_returnsNull" classname="com.bebshaos.app.data.repository.AppUpdateRepositoryTest" time="0.002"/>
+  <testcase name="checkForUpdate_updateAvailable_returnsAppUpdateInfo" classname="com.bebshaos.app.data.repository.AppUpdateRepositoryTest" time="0.001"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

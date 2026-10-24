@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.bebshaos.app.data.local.dao.SyncQueueDaoTest" tests="4" skipped="0" failures="0" errors="0" timestamp="2026-10-22T05:59:40" hostname="nazmul" time="0.12">
+  <properties/>
+  <testcase name="tracks cursor metadata per organization" classname="com.bebshaos.app.data.local.dao.SyncQueueDaoTest" time="0.028"/>
+  <testcase name="recovers stale PROCESSING operations back to PENDING after timeout" classname="com.bebshaos.app.data.local.dao.SyncQueueDaoTest" time="0.028"/>
+  <testcase name="atomic status transition claims item preventing concurrent workers" classname="com.bebshaos.app.data.local.dao.SyncQueueDaoTest" time="0.026"/>
+  <testcase name="persists operations and enforces tenant isolation" classname="com.bebshaos.app.data.local.dao.SyncQueueDaoTest" time="0.037"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

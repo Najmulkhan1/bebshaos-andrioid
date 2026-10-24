@@ -1,0 +1,96 @@
+package com.bebshaos.app.data.local
+
+import android.content.Context
+import androidx.room.Database
+import androidx.room.Room
+import androidx.room.RoomDatabase
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
+import com.bebshaos.app.data.local.dao.CategoryDao
+import com.bebshaos.app.data.local.dao.CustomerDao
+import com.bebshaos.app.data.local.dao.ProductDao
+import com.bebshaos.app.data.local.dao.SyncQueueDao
+import com.bebshaos.app.data.local.entity.CategoryEntity
+import com.bebshaos.app.data.local.entity.CustomerEntity
+import com.bebshaos.app.data.local.entity.ProductEntity
+import com.bebshaos.app.data.local.entity.SyncMetadataEntity
+import com.bebshaos.app.data.local.entity.SyncQueueEntity
+
+@Database(
+    entities = [
+        CategoryEntity::class,
+        ProductEntity::class,
+        CustomerEntity::class,
+        SyncQueueEntity::class,
+        SyncMetadataEntity::class
+    ],
+    version = 2,
+    exportSchema = true
+)
+abstract class BebshaDatabase : RoomDatabase() {
+
+    abstract fun categoryDao(): CategoryDao
+    abstract fun productDao(): ProductDao
+    abstract fun customerDao(): CustomerDao
+    abstract fun syncQueueDao(): SyncQueueDao
+
+    companion object {
+        private const val DATABASE_NAME = "bebshaos.db"
+
+        val MIGRATION_1_2 = object : Migration(1, 2) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS `sync_queue` (
+                        `operationId` TEXT NOT NULL,
+                        `organizationId` TEXT NOT NULL,
+                        `entityType` TEXT NOT NULL,
+                        `action` TEXT NOT NULL,
+                        `clientId` TEXT,
+                        `serverId` TEXT,
+                        `idempotencyKey` TEXT NOT NULL,
+                        `payloadJson` TEXT NOT NULL,
+                        `status` TEXT NOT NULL,
+                        `retryCount` INTEGER NOT NULL,
+                        `lastError` TEXT,
+                        `createdAt` INTEGER NOT NULL,
+                        `updatedAt` INTEGER NOT NULL,
+                        PRIMARY KEY(`operationId`)
+                    )
+                    """.trimIndent()
+                )
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_sync_queue_organizationId_status` ON `sync_queue` (`organizationId`, `status`)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_sync_queue_organizationId_createdAt` ON `sync_queue` (`organizationId`, `createdAt`)")
+                db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS `index_sync_queue_idempotencyKey` ON `sync_queue` (`idempotencyKey`)")
+
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS `sync_metadata` (
+                        `organizationId` TEXT NOT NULL,
+                        `lastDownloadCursor` TEXT,
+                        `lastSyncTimestamp` INTEGER NOT NULL,
+                        `lastSyncError` TEXT,
+                        PRIMARY KEY(`organizationId`)
+                    )
+                    """.trimIndent()
+                )
+                db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS `index_sync_metadata_organizationId` ON `sync_metadata` (`organizationId`)")
+            }
+        }
+
+        @Volatile
+        private var INSTANCE: BebshaDatabase? = null
+
+        fun getInstance(context: Context): BebshaDatabase {
+            return INSTANCE ?: synchronized(this) {
+                INSTANCE ?: Room.databaseBuilder(
+                    context.applicationContext,
+                    BebshaDatabase::class.java,
+                    DATABASE_NAME
+                )
+                    .addMigrations(MIGRATION_1_2)
+                    .build().also { INSTANCE = it }
+            }
+        }
+    }
+}

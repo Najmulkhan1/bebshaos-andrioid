@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.bebshaos.app.data.remote.dto.JournalAndUsageSerializationTest" tests="4" skipped="0" failures="0" errors="0" timestamp="2026-10-22T05:59:41" hostname="nazmul" time="0.031">
+  <properties/>
+  <testcase name="test DashboardReportEnvelope deserialization with numbers and strings" classname="com.bebshaos.app.data.remote.dto.JournalAndUsageSerializationTest" time="0.025"/>
+  <testcase name="test JournalEntriesPageDto deserialization" classname="com.bebshaos.app.data.remote.dto.JournalAndUsageSerializationTest" time="0.002"/>
+  <testcase name="test SubscriptionUsageDto deserialization" classname="com.bebshaos.app.data.remote.dto.JournalAndUsageSerializationTest" time="0.001"/>
+  <testcase name="test ExpensesEnvelopeDto deserialization with real backend payload" classname="com.bebshaos.app.data.remote.dto.JournalAndUsageSerializationTest" time="0.002"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

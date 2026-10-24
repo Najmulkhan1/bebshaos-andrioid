@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.bebshaos.app.data.repository.SalesRepositoryTest" tests="5" skipped="0" failures="0" errors="0" timestamp="2026-10-22T05:59:43" hostname="nazmul" time="0.153">
+  <properties/>
+  <testcase name="successful sale submission returns mapped SaleRecord" classname="com.bebshaos.app.data.repository.SalesRepositoryTest" time="0.059"/>
+  <testcase name="offline sale submission enqueues to sync queue and returns offline SaleRecord" classname="com.bebshaos.app.data.repository.SalesRepositoryTest" time="0.071"/>
+  <testcase name="getSales returns mapped list of SaleRecords" classname="com.bebshaos.app.data.repository.SalesRepositoryTest" time="0.008"/>
+  <testcase name="insufficient stock error from backend is captured accurately" classname="com.bebshaos.app.data.repository.SalesRepositoryTest" time="0.005"/>
+  <testcase name="createBranch successfully posts and returns mapped branch" classname="com.bebshaos.app.data.repository.SalesRepositoryTest" time="0.01"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

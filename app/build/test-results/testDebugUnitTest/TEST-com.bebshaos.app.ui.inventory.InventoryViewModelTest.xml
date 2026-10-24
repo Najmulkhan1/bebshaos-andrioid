@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.bebshaos.app.ui.inventory.InventoryViewModelTest" tests="4" skipped="0" failures="0" errors="0" timestamp="2026-10-22T05:59:43" hostname="nazmul" time="0.136">
+  <properties/>
+  <testcase name="when remote inventory exists, real remote quantity is preserved" classname="com.bebshaos.app.ui.inventory.InventoryViewModelTest" time="0.111"/>
+  <testcase name="when product has no remote inventory record, initial quantity is 0 and branchId is valid branch UUID" classname="com.bebshaos.app.ui.inventory.InventoryViewModelTest" time="0.005"/>
+  <testcase name="adjustStock resolves branch UUID and triggers repository successfully" classname="com.bebshaos.app.ui.inventory.InventoryViewModelTest" time="0.008"/>
+  <testcase name="stockIn resolves branch UUID and triggers repository successfully" classname="com.bebshaos.app.ui.inventory.InventoryViewModelTest" time="0.012"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

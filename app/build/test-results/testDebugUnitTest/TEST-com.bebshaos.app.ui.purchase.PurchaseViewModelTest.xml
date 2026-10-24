@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.bebshaos.app.ui.purchase.PurchaseViewModelTest" tests="2" skipped="0" failures="0" errors="0" timestamp="2026-10-22T05:59:44" hostname="nazmul" time="0.019">
+  <properties/>
+  <testcase name="calculates decimal monetary totals accurately" classname="com.bebshaos.app.ui.purchase.PurchaseViewModelTest" time="0.01"/>
+  <testcase name="submitPurchase creates record and triggers product master data refresh" classname="com.bebshaos.app.ui.purchase.PurchaseViewModelTest" time="0.009"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

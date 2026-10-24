@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.bebshaos.app.data.remote.authenticator.TokenAuthenticatorTest" tests="3" skipped="0" failures="0" errors="0" timestamp="2026-10-22T05:59:41" hostname="nazmul" time="0.184">
+  <properties/>
+  <testcase name="authenticate_clearsStorageWhenRefreshFails" classname="com.bebshaos.app.data.remote.authenticator.TokenAuthenticatorTest" time="0.019"/>
+  <testcase name="authenticate_concurrentRequestsShareSingleRefresh" classname="com.bebshaos.app.data.remote.authenticator.TokenAuthenticatorTest" time="0.148"/>
+  <testcase name="authenticate_refreshesTokenAndRetriesOn401" classname="com.bebshaos.app.data.remote.authenticator.TokenAuthenticatorTest" time="0.017"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

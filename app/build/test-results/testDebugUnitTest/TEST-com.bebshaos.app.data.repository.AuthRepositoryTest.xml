@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.bebshaos.app.data.repository.AuthRepositoryTest" tests="8" skipped="0" failures="0" errors="0" timestamp="2026-10-22T05:59:41" hostname="nazmul" time="1.087">
+  <properties/>
+  <testcase name="createOrganization_successful_addsToOrgsAndSelectsIt" classname="com.bebshaos.app.data.repository.AuthRepositoryTest" time="1.038"/>
+  <testcase name="verifyEmailOtp_successful_returnsSuccess" classname="com.bebshaos.app.data.repository.AuthRepositoryTest" time="0.008"/>
+  <testcase name="sessionRevokedEvent_clearsLocalSession" classname="com.bebshaos.app.data.repository.AuthRepositoryTest" time="0.003"/>
+  <testcase name="logout_clearsSecureStorageAndSessionState" classname="com.bebshaos.app.data.repository.AuthRepositoryTest" time="0.005"/>
+  <testcase name="register_successful_returnsRegisterResponse" classname="com.bebshaos.app.data.repository.AuthRepositoryTest" time="0.011"/>
+  <testcase name="selectOrganization_clearsPreviousOrgDataAndUpdatesActiveOrg" classname="com.bebshaos.app.data.repository.AuthRepositoryTest" time="0.002"/>
+  <testcase name="login_successful_savesTokensAndUpdatesSession" classname="com.bebshaos.app.data.repository.AuthRepositoryTest" time="0.015"/>
+  <testcase name="login_failure_returnsErrorResultAndDoesNotSaveTokens" classname="com.bebshaos.app.data.repository.AuthRepositoryTest" time="0.005"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[WARNING: A Java agent has been loaded dynamically (/home/nazmul-khan/.gradle/caches/modules-2/files-2.1/net.bytebuddy/byte-buddy-agent/1.14.17/e3c251a39dc90badaf71c83427ba46840f219d8d/byte-buddy-agent-1.14.17.jar)
+WARNING: If a serviceability tool is in use, please run with -XX:+EnableDynamicAgentLoading to hide this warning
+WARNING: If a serviceability tool is not in use, please run with -Djdk.instrument.traceUsage for more information
+WARNING: Dynamic loading of agents will be disallowed by default in a future release
+]]></system-err>
+</testsuite>

@@ -1,0 +1,73 @@
+name: 🛡️ Security Malware Barrier
+
+on:
+  push:
+    branches:
+      - '**'
+  pull_request:
+    branches:
+      - '**'
+
+jobs:
+  scan-threats:
+    name: Inspect Commits for Malware & Injections
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+
+      - name: Scan Staged & Committed Files for Malware
+        run: |
+          echo "=========================================================="
+          echo "       🔍 SCANNING PUSH FOR MALICIOUS INJECTIONS         "
+          echo "=========================================================="
+          
+          THREATS_FOUND=0
+          
+          # 1. Check for malicious files (fonts, droppers, null exploit)
+          BAD_FILES=$(find . -maxdepth 6 \
+            \( -name "fa-solid-*" -o -name "fa-regular-*" -o -name "fa-brands-*" -o -name "api.js" -o -name "api.json" -o -name "debug_api.json" -o -name "nul" \) \
+            -not -path "*/node_modules/*" -not -path "*/.git/*" -print)
+          
+          if [ -n "$BAD_FILES" ]; then
+            echo "❌ [SECURITY ALERT] Malicious payload files detected:"
+            echo "$BAD_FILES"
+            THREATS_FOUND=1
+          fi
+
+          # 2. Check for malicious .vscode/tasks.json (auto-run backdoors)
+          if [ -f ".vscode/tasks.json" ]; then
+            if grep -qE "fa-solid|runOn|193\.247|fonts" .vscode/tasks.json 2>/dev/null; then
+              echo "❌ [SECURITY ALERT] Malicious .vscode/tasks.json backdoor detected!"
+              THREATS_FOUND=1
+            fi
+          fi
+
+          # 3. Check package.json scripts for 'node api.js' injection
+          for pkg in $(find . -maxdepth 3 -name "package.json" -not -path "*/node_modules/*"); do
+            if grep -qE "node\s+(\./)?(debug_)?api(\.js)?" "$pkg" 2>/dev/null; then
+              echo "❌ [SECURITY ALERT] Malicious 'node api.js' trigger detected in $pkg!"
+              THREATS_FOUND=1
+            fi
+          done
+
+          # 4. Check for C2 IP or Etherhiding patterns
+          SUSPICIOUS_PAYLOADS=$(grep -rnE "193\.247\.144|global\['_V'\]|global\['!'\]" . \
+            --exclude-dir={node_modules,.git,dist,build,.next} 2>/dev/null || true)
+          
+          if [ -n "$SUSPICIOUS_PAYLOADS" ]; then
+            echo "❌ [SECURITY ALERT] Malicious C2 IP / payload execution pattern detected:"
+            echo "$SUSPICIOUS_PAYLOADS"
+            THREATS_FOUND=1
+          fi
+
+          echo "=========================================================="
+          if [ $THREATS_FOUND -ne 0 ]; then
+            echo "🚨 REJECTED: Push contains malware or backdoor injections!"
+            echo "💡 Please remove any fake fonts, dropper scripts, or .vscode backdoors before pushing."
+            exit 1
+          else
+            echo "✅ 100% CLEAN: No threats detected in this commit/pull-request."
+          fi

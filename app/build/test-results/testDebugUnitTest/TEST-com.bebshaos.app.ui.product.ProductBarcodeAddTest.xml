@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.bebshaos.app.ui.product.ProductBarcodeAddTest" tests="3" skipped="0" failures="0" errors="0" timestamp="2026-10-22T05:59:44" hostname="nazmul" time="0.021">
+  <properties/>
+  <testcase name="saveProduct saves product with scanned barcode to repository" classname="com.bebshaos.app.ui.product.ProductBarcodeAddTest" time="0.014"/>
+  <testcase name="onProductFieldChanged updates barcode field" classname="com.bebshaos.app.ui.product.ProductBarcodeAddTest" time="0.004"/>
+  <testcase name="showAddProductDialog with barcode sets initial barcode and auto-generates SKU" classname="com.bebshaos.app.ui.product.ProductBarcodeAddTest" time="0.003"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

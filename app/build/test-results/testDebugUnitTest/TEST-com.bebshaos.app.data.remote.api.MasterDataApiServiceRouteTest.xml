@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.bebshaos.app.data.remote.api.MasterDataApiServiceRouteTest" tests="4" skipped="0" failures="0" errors="0" timestamp="2026-10-22T05:59:40" hostname="nazmul" time="0.272">
+  <properties/>
+  <testcase name="getProducts_generatesCanonicalRelativeUrl" classname="com.bebshaos.app.data.remote.api.MasterDataApiServiceRouteTest" time="0.229"/>
+  <testcase name="postCategories_generatesCanonicalRelativeUrl" classname="com.bebshaos.app.data.remote.api.MasterDataApiServiceRouteTest" time="0.021"/>
+  <testcase name="postProducts_generatesCanonicalRelativeUrl" classname="com.bebshaos.app.data.remote.api.MasterDataApiServiceRouteTest" time="0.012"/>
+  <testcase name="getCategories_generatesCanonicalRelativeUrl" classname="com.bebshaos.app.data.remote.api.MasterDataApiServiceRouteTest" time="0.01"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

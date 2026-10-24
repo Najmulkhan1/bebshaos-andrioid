@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.bebshaos.app.ui.home.HomeViewModelTest" tests="3" skipped="0" failures="0" errors="0" timestamp="2026-10-22T05:59:43" hostname="nazmul" time="0.293">
+  <properties/>
+  <testcase name="initial state defaults to zero and empty lists without hardcoded fake data" classname="com.bebshaos.app.ui.home.HomeViewModelTest" time="0.244"/>
+  <testcase name="setDateFilter triggers loadLiveDashboard with date range and updates filter state" classname="com.bebshaos.app.ui.home.HomeViewModelTest" time="0.035"/>
+  <testcase name="loadLiveDashboard updates state with real numbers from reports and repositories" classname="com.bebshaos.app.ui.home.HomeViewModelTest" time="0.014"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

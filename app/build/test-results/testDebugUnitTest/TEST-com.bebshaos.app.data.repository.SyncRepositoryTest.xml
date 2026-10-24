@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.bebshaos.app.data.repository.SyncRepositoryTest" tests="4" skipped="0" failures="0" errors="0" timestamp="2026-10-22T05:59:43" hostname="nazmul" time="0.286">
+  <properties/>
+  <testcase name="processIncrementalDownload updates cursor and saves metadata" classname="com.bebshaos.app.data.repository.SyncRepositoryTest" time="0.089"/>
+  <testcase name="processPendingUploads handles conflict and marks CONFLICT status" classname="com.bebshaos.app.data.repository.SyncRepositoryTest" time="0.182"/>
+  <testcase name="processPendingUploads marks synced when server confirms success" classname="com.bebshaos.app.data.repository.SyncRepositoryTest" time="0.01"/>
+  <testcase name="enqueueOperation persists pending item with idempotencyKey" classname="com.bebshaos.app.data.repository.SyncRepositoryTest" time="0.005"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

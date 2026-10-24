@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.bebshaos.app.ui.khata.KhataViewModelTest" tests="5" skipped="0" failures="0" errors="0" timestamp="2026-10-22T05:59:43" hostname="nazmul" time="0.363">
+  <properties/>
+  <testcase name="submitPayment succeeds and generates unique idempotency key" classname="com.bebshaos.app.ui.khata.KhataViewModelTest" time="0.016"/>
+  <testcase name="submitPayment rejects amount greater than outstanding due" classname="com.bebshaos.app.ui.khata.KhataViewModelTest" time="0.008"/>
+  <testcase name="initialization loads customer khata and branches" classname="com.bebshaos.app.ui.khata.KhataViewModelTest" time="0.004"/>
+  <testcase name="submitPayment validates positive amount" classname="com.bebshaos.app.ui.khata.KhataViewModelTest" time="0.006"/>
+  <testcase name="submitPayment prevents double submission while in flight" classname="com.bebshaos.app.ui.khata.KhataViewModelTest" time="0.329"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

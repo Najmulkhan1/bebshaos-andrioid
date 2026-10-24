@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.bebshaos.app.data.repository.FinanceRepositoryTest" tests="7" skipped="0" failures="0" errors="0" timestamp="2026-10-22T05:59:42" hostname="nazmul" time="0.167">
+  <properties/>
+  <testcase name="API errors return structured error messages" classname="com.bebshaos.app.data.repository.FinanceRepositoryTest" time="0.105"/>
+  <testcase name="createPurchase sends line items and precise decimals" classname="com.bebshaos.app.data.repository.FinanceRepositoryTest" time="0.024"/>
+  <testcase name="getTrialBalance parses debit and credit totals and balance flag" classname="com.bebshaos.app.data.repository.FinanceRepositoryTest" time="0.01"/>
+  <testcase name="getExpenses returns mapped list of expenses from envelope" classname="com.bebshaos.app.data.repository.FinanceRepositoryTest" time="0.006"/>
+  <testcase name="getCustomerKhata returns authoritative customer ledger and balances" classname="com.bebshaos.app.data.repository.FinanceRepositoryTest" time="0.006"/>
+  <testcase name="getDashboardReport returns business KPIs" classname="com.bebshaos.app.data.repository.FinanceRepositoryTest" time="0.007"/>
+  <testcase name="collectCustomerPayment successfully creates payment with idempotencyKey" classname="com.bebshaos.app.data.repository.FinanceRepositoryTest" time="0.008"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

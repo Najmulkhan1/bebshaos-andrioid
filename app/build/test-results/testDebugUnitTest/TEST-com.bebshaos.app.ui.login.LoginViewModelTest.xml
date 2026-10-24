@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.bebshaos.app.ui.login.LoginViewModelTest" tests="14" skipped="0" failures="0" errors="0" timestamp="2026-10-22T05:59:44" hostname="nazmul" time="0.071">
+  <properties/>
+  <testcase name="submitForgotVerifyOtp_successful_transitionsToNewPassword" classname="com.bebshaos.app.ui.login.LoginViewModelTest" time="0.006"/>
+  <testcase name="submitOtp_successful_triggersVerifyLoginAndOrgCreation" classname="com.bebshaos.app.ui.login.LoginViewModelTest" time="0.013"/>
+  <testcase name="submitRegister_validationErrorsForEmptyFields" classname="com.bebshaos.app.ui.login.LoginViewModelTest" time="0.001"/>
+  <testcase name="togglePasswordVisibility_togglesBooleanFlag" classname="com.bebshaos.app.ui.login.LoginViewModelTest" time="0.0"/>
+  <testcase name="submitLogin_failure_updatesErrorMessage" classname="com.bebshaos.app.ui.login.LoginViewModelTest" time="0.004"/>
+  <testcase name="openForgotPassword_initializesState" classname="com.bebshaos.app.ui.login.LoginViewModelTest" time="0.001"/>
+  <testcase name="submitResetPassword_successful_transitionsToSuccess" classname="com.bebshaos.app.ui.login.LoginViewModelTest" time="0.008"/>
+  <testcase name="submitRegister_failure_setsErrorMessage" classname="com.bebshaos.app.ui.login.LoginViewModelTest" time="0.004"/>
+  <testcase name="submitForgotRequestOtp_successful_transitionsToVerifyOtp" classname="com.bebshaos.app.ui.login.LoginViewModelTest" time="0.014"/>
+  <testcase name="submitRegister_successful_transitionsToOtpStep" classname="com.bebshaos.app.ui.login.LoginViewModelTest" time="0.005"/>
+  <testcase name="resendOtp_successful_setsSuccessNotice" classname="com.bebshaos.app.ui.login.LoginViewModelTest" time="0.007"/>
+  <testcase name="setSignUpMode_togglesModeAndClearsErrors" classname="com.bebshaos.app.ui.login.LoginViewModelTest" time="0.0"/>
+  <testcase name="submitLogin_successful_triggersAuthRepositoryAndUpdatesState" classname="com.bebshaos.app.ui.login.LoginViewModelTest" time="0.006"/>
+  <testcase name="validation_emptyFieldsSetsValidationErrors" classname="com.bebshaos.app.ui.login.LoginViewModelTest" time="0.001"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

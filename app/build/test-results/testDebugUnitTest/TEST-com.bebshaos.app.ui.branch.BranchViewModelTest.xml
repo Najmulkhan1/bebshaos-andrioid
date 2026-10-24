@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.bebshaos.app.ui.branch.BranchViewModelTest" tests="4" skipped="0" failures="0" errors="0" timestamp="2026-10-22T05:59:43" hostname="nazmul" time="0.013">
+  <properties/>
+  <testcase name="initialization loads branches successfully" classname="com.bebshaos.app.ui.branch.BranchViewModelTest" time="0.006"/>
+  <testcase name="duplicate submission is blocked when request is already in flight" classname="com.bebshaos.app.ui.branch.BranchViewModelTest" time="0.003"/>
+  <testcase name="create branch submits successfully and updates state" classname="com.bebshaos.app.ui.branch.BranchViewModelTest" time="0.002"/>
+  <testcase name="validation fails when required fields are empty" classname="com.bebshaos.app.ui.branch.BranchViewModelTest" time="0.001"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

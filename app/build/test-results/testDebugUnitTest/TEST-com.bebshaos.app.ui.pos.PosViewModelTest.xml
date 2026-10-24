@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.bebshaos.app.ui.pos.PosViewModelTest" tests="5" skipped="0" failures="0" errors="0" timestamp="2026-10-22T05:59:44" hostname="nazmul" time="0.084">
+  <properties/>
+  <testcase name="requires customer for credit sale and blocks submission" classname="com.bebshaos.app.ui.pos.PosViewModelTest" time="0.043"/>
+  <testcase name="retains idempotency key on failure so retries reuse the same key" classname="com.bebshaos.app.ui.pos.PosViewModelTest" time="0.024"/>
+  <testcase name="initialization loads branches and sets default branch" classname="com.bebshaos.app.ui.pos.PosViewModelTest" time="0.005"/>
+  <testcase name="successful checkout marks completed and clears cart" classname="com.bebshaos.app.ui.pos.PosViewModelTest" time="0.007"/>
+  <testcase name="adding products updates cart and calculates correct subtotal" classname="com.bebshaos.app.ui.pos.PosViewModelTest" time="0.005"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>
