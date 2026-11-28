@@ -63,7 +63,8 @@ import java.util.Locale
 fun PurchaseListScreen(
     viewModel: PurchaseViewModel,
     onNavigateBack: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onPurchaseClick: (String) -> Unit = {}
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
 
@@ -132,7 +133,7 @@ fun PurchaseListScreen(
                     modifier = Modifier.fillMaxSize()
                 ) {
                     items(state.purchases, key = { it.id }) { purchase ->
-                        PurchaseItemCard(purchase = purchase)
+                        PurchaseItemCard(purchase = purchase, onClick = { onPurchaseClick(purchase.id) })
                     }
                 }
             }
@@ -157,8 +158,9 @@ fun PurchaseListScreen(
 }
 
 @Composable
-fun PurchaseItemCard(purchase: PurchaseRecord) {
+fun PurchaseItemCard(purchase: PurchaseRecord, onClick: () -> Unit = {}) {
     Card(
+        onClick = onClick,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
         modifier = Modifier.fillMaxWidth()

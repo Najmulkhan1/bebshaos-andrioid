@@ -123,10 +123,19 @@ data class CreateCustomerRequestDto(
     val phone: String? = null,
     val alternatePhone: String? = null,
     val email: String? = null,
+    val address: String? = null,
     val notes: String? = null,
     val creditLimit: String? = null,
     val openingBalance: String? = null,
     val avatar: String? = null
+)
+
+@Serializable
+data class UpdateCustomerRequestDto(
+    val name: String? = null,
+    val phone: String? = null,
+    val address: String? = null,
+    val notes: String? = null
 )
 
 @Serializable

@@ -28,6 +28,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.automirrored.filled.ExitToApp
 import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.automirrored.filled.MenuBook
+import androidx.compose.material.icons.filled.AccountBalance
 import androidx.compose.material.icons.filled.AccountBalanceWallet
 import androidx.compose.material.icons.filled.BarChart
 import androidx.compose.material.icons.filled.Close
@@ -125,6 +126,8 @@ fun HomeScreen(
     onNavigateToSuppliers: () -> Unit = {},
     onNavigateToPurchases: () -> Unit = {},
     onNavigateToExpenses: () -> Unit = {},
+    onNavigateToLoans: () -> Unit = {},
+    onNavigateToHisaberKhata: () -> Unit = {},
     onNavigateToReports: () -> Unit = {},
     onNavigateToTrialBalance: () -> Unit = {},
     onNavigateToSales: () -> Unit = {},
@@ -135,6 +138,7 @@ fun HomeScreen(
     onNavigateToBranches: () -> Unit = {},
     onNavigateToSync: () -> Unit,
     onNavigateToNotifications: () -> Unit = {},
+    onNavigateToRoute: (String) -> Unit = {},
     onCheckForUpdates: () -> Unit = {},
     onLogoutSuccess: () -> Unit,
     modifier: Modifier = Modifier
@@ -214,6 +218,8 @@ fun HomeScreen(
                         onNavigateToCustomers = onNavigateToCustomers,
                         onNavigateToSuppliers = onNavigateToSuppliers,
                         onNavigateToExpenses = onNavigateToExpenses,
+                        onNavigateToLoans = onNavigateToLoans,
+                        onNavigateToHisaberKhata = onNavigateToHisaberKhata,
                         onNavigateToReports = onNavigateToReports,
                         onNavigateToSales = onNavigateToSales,
                         onOpenMenuTab = { viewModel.selectTab(HomeTab.MORE) }
@@ -230,6 +236,8 @@ fun HomeScreen(
                         onNavigateToSuppliers = onNavigateToSuppliers,
                         onNavigateToPurchases = onNavigateToPurchases,
                         onNavigateToExpenses = onNavigateToExpenses,
+                        onNavigateToLoans = onNavigateToLoans,
+                        onNavigateToHisaberKhata = onNavigateToHisaberKhata,
                         onNavigateToReports = onNavigateToReports,
                         onNavigateToTrialBalance = onNavigateToTrialBalance,
                         onNavigateToSales = onNavigateToSales,
@@ -240,6 +248,7 @@ fun HomeScreen(
                         onNavigateToTeam = onNavigateToTeam,
                         onNavigateToBranches = onNavigateToBranches,
                         onNavigateToSync = onNavigateToSync,
+                        onNavigateToRoute = onNavigateToRoute,
                         onCheckForUpdates = onCheckForUpdates
                     )
                 }
@@ -472,6 +481,8 @@ private fun HomeScreenContent(
     onNavigateToCustomers: () -> Unit,
     onNavigateToSuppliers: () -> Unit,
     onNavigateToExpenses: () -> Unit,
+    onNavigateToLoans: () -> Unit,
+    onNavigateToHisaberKhata: () -> Unit,
     onNavigateToReports: () -> Unit,
     onNavigateToSales: () -> Unit,
     onOpenMenuTab: () -> Unit
@@ -1594,6 +1605,8 @@ private fun MenuScreenContent(
     onNavigateToSuppliers: () -> Unit,
     onNavigateToPurchases: () -> Unit,
     onNavigateToExpenses: () -> Unit,
+    onNavigateToLoans: () -> Unit,
+    onNavigateToHisaberKhata: () -> Unit,
     onNavigateToReports: () -> Unit,
     onNavigateToTrialBalance: () -> Unit,
     onNavigateToSales: () -> Unit,
@@ -1604,6 +1617,7 @@ private fun MenuScreenContent(
     onNavigateToTeam: () -> Unit,
     onNavigateToBranches: () -> Unit,
     onNavigateToSync: () -> Unit,
+    onNavigateToRoute: (String) -> Unit = {},
     onCheckForUpdates: () -> Unit = {}
 ) {
     Column(
@@ -1722,12 +1736,12 @@ private fun MenuScreenContent(
             horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             MenuBigTile(
-                title = "খাতা",
-                subtitle = "বকেয়া হিসাব",
+                title = "হিসাবের খাতা",
+                subtitle = "বাকি ও নগদ বিক্রি",
                 icon = Icons.AutoMirrored.Filled.MenuBook,
                 iconBg = Color(0xFFFFF8E1),
                 iconTint = Color(0xFFF57F17),
-                onClick = onNavigateToCustomers,
+                onClick = onNavigateToHisaberKhata,
                 modifier = Modifier.weight(1f)
             )
             MenuBigTile(
@@ -1745,6 +1759,29 @@ private fun MenuScreenContent(
             horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             MenuBigTile(
+                title = "লোন ও কিস্তি",
+                subtitle = "ব্যাংক/ব্যক্তিগত ঋণ",
+                icon = Icons.Default.AccountBalance,
+                iconBg = Color(0xFFEDE7F6),
+                iconTint = Color(0xFF5E35B1),
+                onClick = onNavigateToLoans,
+                modifier = Modifier.weight(1f)
+            )
+            MenuBigTile(
+                title = "কাস্টমার খাতা",
+                subtitle = "বকেয়া টাকা সংগ্রহ",
+                icon = Icons.Default.AccountBalanceWallet,
+                iconBg = Color(0xFFFFF9C4),
+                iconTint = Color(0xFFF57F17),
+                onClick = onNavigateToCustomers,
+                modifier = Modifier.weight(1f)
+            )
+        }
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            MenuBigTile(
                 title = "লেনদেন",
                 subtitle = "সব লেনদেন দেখুন",
                 icon = Icons.Default.SwapHoriz,
@@ -1753,15 +1790,7 @@ private fun MenuScreenContent(
                 onClick = onNavigateToJournal,
                 modifier = Modifier.weight(1f)
             )
-            MenuBigTile(
-                title = "পেমেন্ট সংগ্রহ",
-                subtitle = "বকেয়া টাকা সংগ্রহ",
-                icon = Icons.Default.AccountBalanceWallet,
-                iconBg = Color(0xFFFFF9C4),
-                iconTint = Color(0xFFF57F17),
-                onClick = onNavigateToCustomers,
-                modifier = Modifier.weight(1f)
-            )
+            Spacer(modifier = Modifier.weight(1f))
         }
 
         // Section 3: রিপোর্ট ও বিশ্লেষণ
@@ -1788,6 +1817,39 @@ private fun MenuScreenContent(
                 onClick = onNavigateToTrialBalance,
                 modifier = Modifier.weight(1f)
             )
+        }
+
+        // Section: হিসাব, স্টক ও টুলস (website parity)
+        MenuSectionHeader("হিসাব, স্টক ও টুলস")
+        val parityTiles = listOf(
+            Triple("আর্থিক রিপোর্ট", "লাভ-ক্ষতি, ক্রয়, খরচ, স্টক", com.bebshaos.app.ui.navigation.Screen.FinancialReports.route) to Icons.Default.BarChart,
+            Triple("মূলধন ও তহবিল", "সম্পদ ও ফান্ড জমা", com.bebshaos.app.ui.navigation.Screen.Capital.route) to Icons.Default.AccountBalanceWallet,
+            Triple("হিসাবের লেনদেন", "অ্যাকাউন্ট লেজার", com.bebshaos.app.ui.navigation.Screen.LedgerStatement.route) to Icons.Default.SwapHoriz,
+            Triple("হিসাবের তালিকা", "চার্ট অফ অ্যাকাউন্টস", com.bebshaos.app.ui.navigation.Screen.ChartOfAccounts.route) to Icons.Default.PieChart,
+            Triple("স্টক আউট / ট্রান্সফার", "নষ্ট পণ্য ও শাখা ট্রান্সফার", com.bebshaos.app.ui.navigation.Screen.StockOperations.route) to Icons.Default.Storefront,
+            Triple("পণ্য আর্কাইভ", "আর্কাইভ ও রিস্টোর", com.bebshaos.app.ui.navigation.Screen.ProductArchive.route) to Icons.Default.Settings,
+            Triple("খরচের ক্যাটাগরি", "নতুন খাত যোগ", com.bebshaos.app.ui.navigation.Screen.ExpenseCategories.route) to Icons.Default.AccountBalanceWallet,
+            Triple("বারকোড লেবেল", "লেবেল তৈরি ও প্রিন্ট", com.bebshaos.app.ui.navigation.Screen.BarcodeLabels.route) to Icons.Default.Settings,
+            Triple("প্রতিষ্ঠানের সেটিংস", "নাম ও তথ্য", com.bebshaos.app.ui.navigation.Screen.OrganizationSettings.route) to Icons.Default.ManageAccounts
+        )
+        parityTiles.chunked(2).forEach { rowTiles ->
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                rowTiles.forEach { (info, icon) ->
+                    MenuBigTile(
+                        title = info.first,
+                        subtitle = info.second,
+                        icon = icon,
+                        iconBg = Color(0xFFFFF3E0),
+                        iconTint = Color(0xFFE65100),
+                        onClick = { onNavigateToRoute(info.third) },
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+                if (rowTiles.size == 1) Spacer(modifier = Modifier.weight(1f))
+            }
         }
 
         // Section 4: সেটআপ ও অন্যান্য

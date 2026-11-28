@@ -1,39 +1,37 @@
 package com.bebshaos.app.ui.team
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.PersonAdd
 import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.bebshaos.app.domain.model.Member
-import com.bebshaos.app.ui.components.FullScreenLoading
+import com.bebshaos.app.ui.components.ChoiceChips
+import com.bebshaos.app.ui.components.FormField
+import com.bebshaos.app.ui.components.ManageScaffold
+import com.bebshaos.app.ui.components.ScreenStateBox
+import com.bebshaos.app.ui.components.SectionCard
+import com.bebshaos.app.ui.theme.BronzePrimary
+import com.bebshaos.app.ui.theme.ErrorRed
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TeamScreen(
     viewModel: TeamViewModel,
@@ -42,98 +40,67 @@ fun TeamScreen(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text("Team & Roles (টিম ও ভূমিকা)") },
-                navigationIcon = {
-                    IconButton(onClick = onNavigateBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
-                    }
-                },
-                actions = {
-                    IconButton(onClick = { viewModel.loadMembers() }) {
-                        Icon(Icons.Default.Refresh, contentDescription = "Refresh")
-                    }
-                }
-            )
-        },
-        modifier = modifier.fillMaxSize()
-    ) { innerPadding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding)
-                .padding(horizontal = 16.dp)
+    ManageScaffold(
+        title = "টিম ও সদস্য",
+        onNavigateBack = onNavigateBack,
+        message = uiState.message,
+        onMessageShown = viewModel::consumeMessage,
+        actions = { IconButton(onClick = viewModel::loadMembers) { Icon(Icons.Default.Refresh, contentDescription = "রিফ্রেশ") } },
+        floatingActionButton = {
+            if (viewModel.canAddMembers) {
+                FloatingActionButton(onClick = viewModel::showAddMember) { Icon(Icons.Default.PersonAdd, contentDescription = "সদস্য যোগ") }
+            }
+        }
+    ) { padding ->
+        ScreenStateBox(
+            isLoading = uiState.isLoading,
+            errorMessage = uiState.errorMessage,
+            isEmpty = uiState.members.isEmpty(),
+            emptyMessage = "কোনো সদস্য নেই",
+            padding = padding,
+            onRetry = viewModel::loadMembers
         ) {
-            if (uiState.isLoading) {
-                FullScreenLoading()
-            } else if (!uiState.errorMessage.isNullOrBlank()) {
-                Box(
-                    modifier = Modifier.fillMaxSize(),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = "Error: ${uiState.errorMessage}",
-                        color = MaterialTheme.colorScheme.error
-                    )
-                }
-            } else if (uiState.members.isEmpty()) {
-                Box(
-                    modifier = Modifier.fillMaxSize(),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text("No team members found.")
-                }
-            } else {
-                LazyColumn(
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
-                    modifier = Modifier.fillMaxSize()
-                ) {
-                    items(uiState.members, key = { it.id }) { member ->
-                        MemberCard(member = member)
+            LazyColumn(
+                modifier = modifier.fillMaxSize(),
+                contentPadding = PaddingValues(16.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                items(uiState.members, key = { it.id }) { member ->
+                    SectionCard {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(member.name, fontWeight = FontWeight.Bold)
+                                Text(member.email, fontSize = 12.sp)
+                            }
+                            Text(member.roleName, color = BronzePrimary, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                        }
                     }
                 }
             }
         }
     }
-}
 
-@Composable
-private fun MemberCard(member: Member) {
-    Card(
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(14.dp)
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = member.name,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold
-                )
-                Text(
-                    text = member.roleName,
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.primary,
-                    fontWeight = FontWeight.SemiBold
-                )
-            }
-            Spacer(modifier = Modifier.height(4.dp))
-            Text(
-                text = member.email,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
-            )
-        }
+    uiState.addForm?.let { form ->
+        AlertDialog(
+            onDismissRequest = { if (!uiState.isAdding) viewModel.dismissAddMember() },
+            title = { Text("নতুন সদস্য যোগ", fontWeight = FontWeight.Bold) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FormField(form.email, { viewModel.onAddFormChange(form.copy(email = it)) }, "ইমেইল *")
+                    FormField(form.name, { viewModel.onAddFormChange(form.copy(name = it)) }, "নাম (নতুন ব্যবহারকারী হলে)")
+                    Text("রোল", fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                    val roles = viewModel.assignableRoles()
+                    if (roles.isEmpty()) Text("রোল লোড হয়নি", color = ErrorRed, fontSize = 12.sp)
+                    ChoiceChips(roles, roles.firstOrNull { it.id == form.roleId }, { it.name }, { viewModel.onAddFormChange(form.copy(roleId = it.id)) })
+                    uiState.addError?.let { Text(it, color = ErrorRed, fontSize = 13.sp) }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = viewModel::submitAddMember, enabled = !uiState.isAdding && form.email.isNotBlank()) {
+                    Text(if (uiState.isAdding) "যোগ হচ্ছে..." else "যোগ করুন")
+                }
+            },
+            dismissButton = { TextButton(onClick = viewModel::dismissAddMember, enabled = !uiState.isAdding) { Text("বাদ দিন") } }
+        )
     }
 }
