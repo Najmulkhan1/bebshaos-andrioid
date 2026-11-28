@@ -59,6 +59,8 @@ data class HomeUiState(
     val activeOrganization: Organization? = null,
     val isLoading: Boolean = false,
     val isLoggedOut: Boolean = false,
+    val isDeletingAccount: Boolean = false,
+    val deleteAccountError: String? = null,
     val errorMessage: String? = null,
     val currentTab: HomeTab = HomeTab.HOME,
     val subView: HomeSubView = HomeSubView.OVERVIEW,
@@ -365,6 +367,28 @@ class HomeViewModel(
             authRepository.logoutAll()
             _uiState.update { it.copy(isLoading = false, isLoggedOut = true) }
         }
+    }
+
+    fun deleteAccount(password: String?) {
+        viewModelScope.launch {
+            _uiState.update { it.copy(isDeletingAccount = true, deleteAccountError = null) }
+            authRepository.deleteAccount(password)
+                .onSuccess {
+                    _uiState.update { it.copy(isDeletingAccount = false, isLoggedOut = true) }
+                }
+                .onFailure { e ->
+                    _uiState.update {
+                        it.copy(
+                            isDeletingAccount = false,
+                            deleteAccountError = e.message ?: "অ্যাকাউন্ট মুছতে সমস্যা হয়েছে"
+                        )
+                    }
+                }
+        }
+    }
+
+    fun clearDeleteAccountError() {
+        _uiState.update { it.copy(deleteAccountError = null) }
     }
 
     class Factory(

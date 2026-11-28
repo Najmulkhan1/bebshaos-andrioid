@@ -121,3 +121,8 @@ data class PasswordResetConfirmDto(
     val resetToken: String,
     val newPassword: String
 )
+
+@Serializable
+data class DeleteAccountRequestDto(
+    val password: String? = null
+)

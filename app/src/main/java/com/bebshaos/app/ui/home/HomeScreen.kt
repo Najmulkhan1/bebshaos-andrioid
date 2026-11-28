@@ -32,6 +32,7 @@ import androidx.compose.material.icons.filled.AccountBalance
 import androidx.compose.material.icons.filled.AccountBalanceWallet
 import androidx.compose.material.icons.filled.BarChart
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.DeleteForever
 import androidx.compose.material.icons.filled.GridOn
 import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.Group
@@ -59,6 +60,7 @@ import androidx.compose.material.icons.filled.SystemUpdate
 import com.bebshaos.app.BuildConfig
 
 import androidx.compose.material.icons.outlined.CalendarMonth
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenu
@@ -91,6 +93,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -146,6 +149,7 @@ fun HomeScreen(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     var showAccountMenu by remember { mutableStateOf(false) }
     var showDateMenu by remember { mutableStateOf(false) }
+    var showDeleteAccountDialog by remember { mutableStateOf(false) }
 
     LaunchedEffect(uiState.isLoggedOut) {
         if (uiState.isLoggedOut) {
@@ -156,6 +160,15 @@ fun HomeScreen(
     val avatarInitial = remember(uiState.user?.name) {
         val name = uiState.user?.name?.trim() ?: "Nazmul"
         if (name.isNotEmpty()) name.first().uppercase() else "N"
+    }
+
+    if (showDeleteAccountDialog) {
+        DeleteAccountDialog(
+            isDeleting = uiState.isDeletingAccount,
+            errorMessage = uiState.deleteAccountError,
+            onConfirm = { password -> viewModel.deleteAccount(password) },
+            onDismiss = { if (!uiState.isDeletingAccount) showDeleteAccountDialog = false }
+        )
     }
 
     Scaffold(
@@ -174,7 +187,11 @@ fun HomeScreen(
                 onNavigateToNotifications = onNavigateToNotifications,
                 onChangeOrganization = onChangeOrganization,
                 onLogout = { viewModel.logout() },
-                onLogoutAll = { viewModel.logoutAll() }
+                onLogoutAll = { viewModel.logoutAll() },
+                onDeleteAccount = {
+                    viewModel.clearDeleteAccountError()
+                    showDeleteAccountDialog = true
+                }
             )
         },
         bottomBar = {
@@ -274,7 +291,8 @@ private fun HomeTopBar(
     onNavigateToNotifications: () -> Unit = {},
     onChangeOrganization: () -> Unit,
     onLogout: () -> Unit,
-    onLogoutAll: () -> Unit
+    onLogoutAll: () -> Unit,
+    onDeleteAccount: () -> Unit
 ) {
     Row(
         modifier = Modifier
@@ -456,6 +474,23 @@ private fun HomeTopBar(
                         onClick = {
                             onShowAccountMenuChange(false)
                             onLogoutAll()
+                        }
+                    )
+
+                    HorizontalDivider()
+
+                    DropdownMenuItem(
+                        text = { Text("অ্যাকাউন্ট মুছে ফেলুন", style = MaterialTheme.typography.bodyMedium, color = Color(0xFFDC2626)) },
+                        leadingIcon = {
+                            Icon(
+                                imageVector = Icons.Default.DeleteForever,
+                                contentDescription = null,
+                                tint = Color(0xFFDC2626)
+                            )
+                        },
+                        onClick = {
+                            onShowAccountMenuChange(false)
+                            onDeleteAccount()
                         }
                     )
                 }
@@ -2059,3 +2094,60 @@ private fun QuickActionTile(
 }
 
 
+@Composable
+private fun DeleteAccountDialog(
+    isDeleting: Boolean,
+    errorMessage: String?,
+    onConfirm: (String?) -> Unit,
+    onDismiss: () -> Unit
+) {
+    var password by remember { mutableStateOf("") }
+    var confirmText by remember { mutableStateOf("") }
+    val canDelete = confirmText.trim().equals("DELETE", ignoreCase = true) && !isDeleting
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        icon = { Icon(Icons.Default.DeleteForever, contentDescription = null, tint = Color(0xFFDC2626)) },
+        title = { Text("অ্যাকাউন্ট মুছে ফেলবেন?") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(
+                    "আপনার অ্যাকাউন্ট সাথে সাথে বন্ধ হয়ে যাবে এবং আর লগইন করা যাবে না। " +
+                        "যেসব ব্যবসার আপনি একমাত্র মালিক, সেগুলোও বন্ধ হয়ে যাবে।\n\n" +
+                        "৩০ দিনের মধ্যে support@bebshaos.com এ যোগাযোগ করলে অ্যাকাউন্ট ও সব ডেটা ফেরত পাবেন। " +
+                        "৩০ দিন পর সব ডেটা স্থায়ীভাবে মুছে ফেলা হবে।",
+                    style = MaterialTheme.typography.bodyMedium
+                )
+                OutlinedTextField(
+                    value = password,
+                    onValueChange = { password = it },
+                    label = { Text("পাসওয়ার্ড") },
+                    supportingText = { Text("Google দিয়ে লগইন করলে খালি রাখুন") },
+                    visualTransformation = PasswordVisualTransformation(),
+                    singleLine = true,
+                    enabled = !isDeleting,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                OutlinedTextField(
+                    value = confirmText,
+                    onValueChange = { confirmText = it },
+                    label = { Text("নিশ্চিত করতে DELETE লিখুন") },
+                    singleLine = true,
+                    enabled = !isDeleting,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                if (errorMessage != null) {
+                    Text(errorMessage, color = Color(0xFFDC2626), style = MaterialTheme.typography.bodySmall)
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = { onConfirm(password) }, enabled = canDelete) {
+                Text(if (isDeleting) "মুছে ফেলা হচ্ছে..." else "অ্যাকাউন্ট মুছুন", color = if (canDelete) Color(0xFFDC2626) else Color.Gray)
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss, enabled = !isDeleting) { Text("বাদ দিন") }
+        }
+    )
+}

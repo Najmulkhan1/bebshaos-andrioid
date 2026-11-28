@@ -20,6 +20,7 @@ interface AuthRepository {
     suspend fun createOrganization(name: String): Result<Organization>
     suspend fun logout(): Result<Unit>
     suspend fun logoutAll(): Result<Unit>
+    suspend fun deleteAccount(password: String?): Result<Unit>
     suspend fun fetchCurrentUser(): Result<UserProfile>
     suspend fun fetchOrganizations(): Result<List<Organization>>
     suspend fun selectOrganization(organization: Organization)

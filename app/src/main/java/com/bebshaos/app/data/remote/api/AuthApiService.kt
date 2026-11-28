@@ -3,6 +3,7 @@ package com.bebshaos.app.data.remote.api
 import com.bebshaos.app.data.remote.dto.ApiEnvelope
 import com.bebshaos.app.data.remote.dto.AuthResponseDto
 import com.bebshaos.app.data.remote.dto.CreateOrganizationRequestDto
+import com.bebshaos.app.data.remote.dto.DeleteAccountRequestDto
 import com.bebshaos.app.data.remote.dto.GoogleLoginRequestDto
 import com.bebshaos.app.data.remote.dto.LoginRequestDto
 import com.bebshaos.app.data.remote.dto.MessageResponseDto
@@ -64,6 +65,11 @@ interface AuthApiService {
 
     @POST("auth/logout-all")
     suspend fun logoutAll(): Response<ApiEnvelope<MessageResponseDto>>
+
+    @POST("auth/delete-account")
+    suspend fun deleteAccount(
+        @Body request: DeleteAccountRequestDto
+    ): Response<ApiEnvelope<MessageResponseDto>>
 
     @GET("auth/me")
     suspend fun getMe(): Response<ApiEnvelope<UserMeDto>>

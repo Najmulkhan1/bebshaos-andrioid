@@ -3,6 +3,7 @@ package com.bebshaos.app.data.repository
 import com.bebshaos.app.data.local.SecureStorage
 import com.bebshaos.app.data.remote.api.AuthApiService
 import com.bebshaos.app.data.remote.dto.CreateOrganizationRequestDto
+import com.bebshaos.app.data.remote.dto.DeleteAccountRequestDto
 import com.bebshaos.app.data.remote.dto.GoogleLoginRequestDto
 import com.bebshaos.app.data.remote.dto.LoginRequestDto
 import com.bebshaos.app.data.remote.dto.PasswordResetConfirmDto
@@ -284,6 +285,24 @@ class AuthRepositoryImpl(
             Result.success(Unit)
         } catch (e: Exception) {
             clearSession()
+            Result.failure(e)
+        }
+    }
+
+    override suspend fun deleteAccount(password: String?): Result<Unit> = withContext(Dispatchers.IO) {
+        try {
+            val response = authApiService.deleteAccount(
+                DeleteAccountRequestDto(password = password?.takeIf { it.isNotBlank() })
+            )
+            if (!response.isSuccessful) {
+                val errorMsg = parseErrorMessage(response.errorBody()?.string())
+                    ?: response.body()?.message
+                    ?: "Failed to delete account (${response.code()})"
+                return@withContext Result.failure(Exception(errorMsg))
+            }
+            clearSession()
+            Result.success(Unit)
+        } catch (e: Exception) {
             Result.failure(e)
         }
     }
