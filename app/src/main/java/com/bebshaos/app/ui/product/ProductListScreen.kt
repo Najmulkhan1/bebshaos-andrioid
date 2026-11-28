@@ -344,7 +344,10 @@ fun ProductListScreen(
                     contentPadding = PaddingValues(top = 4.dp, bottom = 16.dp)
                 ) {
                     items(filteredProducts, key = { it.id }) { product ->
-                        ProductItemCardView(product = product)
+                        ProductItemCardView(
+                            product = product,
+                            onEditClick = { viewModel.showEditProductDialog(product) }
+                        )
                     }
                 }
             }
@@ -377,10 +380,12 @@ private fun StockFilterPill(
 
 @Composable
 private fun ProductItemCardView(
-    product: Product
+    product: Product,
+    onEditClick: () -> Unit
 ) {
     val stockQuantity = if (product.minStock > 0) product.minStock else 12
     val priceFormatted = NumberFormat.getNumberInstance(Locale.US).format(product.sellingPrice)
+    var menuExpanded by remember { mutableStateOf(false) }
 
     Card(
         shape = RoundedCornerShape(14.dp),
@@ -389,6 +394,7 @@ private fun ProductItemCardView(
         modifier = Modifier
             .fillMaxWidth()
             .border(1.dp, BorderColor, shape = RoundedCornerShape(14.dp))
+            .clickable(onClick = onEditClick)
     ) {
         Row(
             modifier = Modifier
@@ -447,12 +453,31 @@ private fun ProductItemCardView(
 
             // Price on right + 3 dots icon
             Column(horizontalAlignment = Alignment.End) {
-                Icon(
-                    imageVector = Icons.Default.MoreVert,
-                    contentDescription = "Options",
-                    tint = TextMuted,
-                    modifier = Modifier.size(20.dp)
-                )
+                Box {
+                    IconButton(
+                        onClick = { menuExpanded = true },
+                        modifier = Modifier.size(28.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.MoreVert,
+                            contentDescription = "Options",
+                            tint = TextMuted,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                    DropdownMenu(
+                        expanded = menuExpanded,
+                        onDismissRequest = { menuExpanded = false }
+                    ) {
+                        DropdownMenuItem(
+                            text = { Text("Edit Product") },
+                            onClick = {
+                                menuExpanded = false
+                                onEditClick()
+                            }
+                        )
+                    }
+                }
                 Spacer(modifier = Modifier.height(6.dp))
                 Text(
                     text = "৳ $priceFormatted",
@@ -565,6 +590,8 @@ private fun AddProductPage(
     val textPrimary = Color(0xFF1E293B)
     val textMutedColor = Color(0xFF64748B)
 
+    val isEditing = uiState.editingProductId != null
+
     Scaffold(
         modifier = Modifier
             .fillMaxSize()
@@ -575,13 +602,13 @@ private fun AddProductPage(
                 title = {
                     Column {
                         Text(
-                            text = "Add New Product",
+                            text = if (isEditing) "Edit Product" else "Add New Product",
                             fontWeight = FontWeight.Bold,
                             fontSize = 18.sp,
                             color = Color(0xFF1E1E1E)
                         )
                         Text(
-                            text = "Enter product details to add it to your catalog.",
+                            text = if (isEditing) "Update product details in your catalog." else "Enter product details to add it to your catalog.",
                             fontSize = 12.sp,
                             color = textMutedColor
                         )
@@ -639,7 +666,11 @@ private fun AddProductPage(
                         shape = RoundedCornerShape(8.dp)
                     ) {
                         Text(
-                            text = if (uiState.isSavingProduct) "Creating..." else "Create Product",
+                            text = if (uiState.isSavingProduct) {
+                                if (isEditing) "Updating..." else "Creating..."
+                            } else {
+                                if (isEditing) "Update Product" else "Create Product"
+                            },
                             fontSize = 14.sp,
                             fontWeight = FontWeight.Bold
                         )

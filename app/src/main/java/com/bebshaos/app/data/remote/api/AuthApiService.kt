@@ -3,6 +3,7 @@ package com.bebshaos.app.data.remote.api
 import com.bebshaos.app.data.remote.dto.ApiEnvelope
 import com.bebshaos.app.data.remote.dto.AuthResponseDto
 import com.bebshaos.app.data.remote.dto.CreateOrganizationRequestDto
+import com.bebshaos.app.data.remote.dto.GoogleLoginRequestDto
 import com.bebshaos.app.data.remote.dto.LoginRequestDto
 import com.bebshaos.app.data.remote.dto.MessageResponseDto
 import com.bebshaos.app.data.remote.dto.OrganizationDto
@@ -26,6 +27,11 @@ interface AuthApiService {
     @POST("auth/login")
     suspend fun login(
         @Body request: LoginRequestDto
+    ): Response<ApiEnvelope<AuthResponseDto>>
+
+    @POST("auth/google")
+    suspend fun googleLogin(
+        @Body request: GoogleLoginRequestDto
     ): Response<ApiEnvelope<AuthResponseDto>>
 
     @POST("auth/register")

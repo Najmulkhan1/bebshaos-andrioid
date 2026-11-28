@@ -23,6 +23,7 @@ data class ProductUiState(
     val isRefreshing: Boolean = false,
     val isLoadingCategories: Boolean = false,
     val isAddProductDialogVisible: Boolean = false,
+    val editingProductId: String? = null,
     val isSavingProduct: Boolean = false,
     val errorMessage: String? = null,
     val successMessage: String? = null,
@@ -111,6 +112,7 @@ class ProductViewModel(
         _uiState.update {
             it.copy(
                 isAddProductDialogVisible = true,
+                editingProductId = null,
                 errorMessage = null,
                 successMessage = null,
                 newProductName = "",
@@ -128,8 +130,33 @@ class ProductViewModel(
         }
     }
 
+    fun showEditProductDialog(product: Product) {
+        fun formatNumber(value: Double): String {
+            return java.math.BigDecimal.valueOf(value).stripTrailingZeros().toPlainString()
+        }
+        _uiState.update {
+            it.copy(
+                isAddProductDialogVisible = true,
+                editingProductId = product.id,
+                errorMessage = null,
+                successMessage = null,
+                newProductName = product.name,
+                newProductSku = product.sku.orEmpty(),
+                newProductBarcode = product.barcode.orEmpty(),
+                newProductBrand = product.brand.orEmpty(),
+                newProductUnit = product.unit.ifBlank { "pcs" },
+                newProductPurchasePrice = if (product.purchasePrice == 0.0) "" else formatNumber(product.purchasePrice),
+                newProductSellingPrice = if (product.sellingPrice == 0.0) "" else formatNumber(product.sellingPrice),
+                newProductTaxRate = formatNumber(product.taxRate),
+                newProductMinStock = product.minStock.toString(),
+                newProductStatus = product.status.ifBlank { "ACTIVE" },
+                selectedCategoryId = product.categoryId
+            )
+        }
+    }
+
     fun dismissAddProductDialog() {
-        _uiState.update { it.copy(isAddProductDialogVisible = false) }
+        _uiState.update { it.copy(isAddProductDialogVisible = false, editingProductId = null) }
     }
 
     fun onProductFieldChanged(
@@ -181,29 +208,53 @@ class ProductViewModel(
         val taxRate = state.newProductTaxRate.toDoubleOrNull() ?: 0.0
         val minStock = state.newProductMinStock.toIntOrNull() ?: 0
 
+        val editingId = state.editingProductId
         _uiState.update { it.copy(isSavingProduct = true, errorMessage = null) }
         viewModelScope.launch {
-            val result = masterDataRepository.createProduct(
-                organizationId = orgId,
-                name = state.newProductName.trim(),
-                categoryId = state.selectedCategoryId?.ifBlank { null },
-                sku = state.newProductSku.trim().ifBlank { null },
-                barcode = state.newProductBarcode.trim().ifBlank { null },
-                brand = state.newProductBrand.trim().ifBlank { null },
-                unit = state.newProductUnit.trim().ifBlank { "pcs" },
-                purchasePrice = purchasePrice,
-                sellingPrice = sellingPrice,
-                taxRate = taxRate,
-                minStock = minStock,
-                status = state.newProductStatus
-            )
+            val result = if (editingId != null) {
+                masterDataRepository.updateProduct(
+                    organizationId = orgId,
+                    productId = editingId,
+                    name = state.newProductName.trim(),
+                    categoryId = state.selectedCategoryId?.ifBlank { null },
+                    sku = state.newProductSku.trim().ifBlank { null },
+                    barcode = state.newProductBarcode.trim().ifBlank { null },
+                    brand = state.newProductBrand.trim().ifBlank { null },
+                    unit = state.newProductUnit.trim().ifBlank { "pcs" },
+                    purchasePrice = purchasePrice,
+                    sellingPrice = sellingPrice,
+                    taxRate = taxRate,
+                    minStock = minStock,
+                    status = state.newProductStatus
+                )
+            } else {
+                masterDataRepository.createProduct(
+                    organizationId = orgId,
+                    name = state.newProductName.trim(),
+                    categoryId = state.selectedCategoryId?.ifBlank { null },
+                    sku = state.newProductSku.trim().ifBlank { null },
+                    barcode = state.newProductBarcode.trim().ifBlank { null },
+                    brand = state.newProductBrand.trim().ifBlank { null },
+                    unit = state.newProductUnit.trim().ifBlank { "pcs" },
+                    purchasePrice = purchasePrice,
+                    sellingPrice = sellingPrice,
+                    taxRate = taxRate,
+                    minStock = minStock,
+                    status = state.newProductStatus
+                )
+            }
 
             result.onSuccess { product ->
                 _uiState.update {
                     it.copy(
                         isSavingProduct = false,
                         isAddProductDialogVisible = false,
-                        successMessage = "Product \"${product.name}\" created successfully!"
+                        editingProductId = null,
+                        successMessage = if (editingId != null) {
+                            "Product \"${product.name}\" updated successfully!"
+                        } else {
+                            "Product \"${product.name}\" created successfully!"
+                        }
                     )
                 }
                 refresh(isBackground = true)
@@ -211,7 +262,11 @@ class ProductViewModel(
                 _uiState.update {
                     it.copy(
                         isSavingProduct = false,
-                        errorMessage = error.localizedMessage ?: "Failed to create product"
+                        errorMessage = error.localizedMessage ?: if (editingId != null) {
+                            "Failed to update product"
+                        } else {
+                            "Failed to create product"
+                        }
                     )
                 }
             }

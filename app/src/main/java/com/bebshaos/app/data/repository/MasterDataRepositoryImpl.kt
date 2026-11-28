@@ -440,6 +440,164 @@ class MasterDataRepositoryImpl(
         Result.success(localProduct)
     }
 
+    override suspend fun updateProduct(
+        organizationId: String,
+        productId: String,
+        name: String,
+        categoryId: String?,
+        sku: String?,
+        barcode: String?,
+        brand: String?,
+        unit: String,
+        purchasePrice: Double,
+        sellingPrice: Double,
+        taxRate: Double,
+        minStock: Int,
+        status: String
+    ): Result<com.bebshaos.app.domain.model.Product> = withContext(Dispatchers.IO) {
+        val existingEntity = productDao.getProductById(productId, organizationId)
+        val idempotencyKey = UUID.randomUUID().toString()
+        val requestDto = com.bebshaos.app.data.remote.dto.CreateProductRequestDto(
+            name = name,
+            categoryId = categoryId,
+            sku = sku,
+            barcode = barcode,
+            brand = brand,
+            unit = unit,
+            purchasePrice = purchasePrice,
+            sellingPrice = sellingPrice,
+            taxRate = taxRate,
+            minStock = minStock,
+            status = status
+        )
+
+        val nowIso = java.time.Instant.now().toString()
+        val updatedEntity = com.bebshaos.app.data.local.entity.ProductEntity(
+            id = productId,
+            organizationId = organizationId,
+            categoryId = categoryId,
+            categoryName = existingEntity?.categoryName,
+            name = name,
+            sku = sku,
+            barcode = barcode,
+            brand = brand,
+            unit = unit,
+            purchasePrice = purchasePrice,
+            sellingPrice = sellingPrice,
+            taxRate = taxRate,
+            minStock = minStock,
+            status = status,
+            createdAt = existingEntity?.createdAt ?: nowIso,
+            updatedAt = nowIso
+        )
+        productDao.upsertProducts(listOf(updatedEntity))
+
+        val localProduct = com.bebshaos.app.domain.model.Product(
+            id = productId,
+            organizationId = organizationId,
+            categoryId = categoryId,
+            categoryName = existingEntity?.categoryName,
+            name = name,
+            sku = sku,
+            barcode = barcode,
+            brand = brand,
+            unit = unit,
+            purchasePrice = purchasePrice,
+            sellingPrice = sellingPrice,
+            taxRate = taxRate,
+            minStock = minStock,
+            status = status
+        )
+
+        val operationId = UUID.randomUUID().toString()
+        try {
+            val payloadJson = json.encodeToString(requestDto)
+            syncQueueDao?.insertOperation(
+                SyncQueueEntity(
+                    operationId = operationId,
+                    organizationId = organizationId,
+                    entityType = SyncQueueEntityType.PRODUCT,
+                    action = SyncQueueAction.UPDATE,
+                    clientId = productId,
+                    serverId = if (productId.startsWith("prod_client_")) null else productId,
+                    idempotencyKey = idempotencyKey,
+                    payloadJson = payloadJson,
+                    status = SyncQueueStatus.PENDING,
+                    createdAt = System.currentTimeMillis(),
+                    updatedAt = System.currentTimeMillis()
+                )
+            )
+        } catch (e: Exception) {
+            android.util.Log.e("MasterDataRepo", "Failed to enqueue product update sync operation", e)
+        }
+
+        if (!productId.startsWith("prod_client_")) {
+            try {
+                val response = masterDataApiService.updateProduct(productId, requestDto)
+                if (response.isSuccessful && response.body() != null) {
+                    val dto = response.body()!!.data
+                    if (dto != null) {
+                        val serverProduct = com.bebshaos.app.domain.model.Product(
+                            id = dto.id,
+                            organizationId = dto.organizationId.ifBlank { organizationId },
+                            categoryId = dto.categoryId,
+                            categoryName = dto.category?.name,
+                            name = dto.name,
+                            sku = dto.sku,
+                            barcode = dto.barcode,
+                            brand = dto.brand,
+                            unit = dto.unit,
+                            purchasePrice = dto.purchasePrice,
+                            sellingPrice = dto.sellingPrice,
+                            taxRate = dto.taxRate,
+                            minStock = dto.minStock,
+                            status = dto.status
+                        )
+                        productDao.upsertProducts(
+                            listOf(
+                                com.bebshaos.app.data.local.entity.ProductEntity(
+                                    id = dto.id,
+                                    organizationId = organizationId,
+                                    categoryId = dto.categoryId,
+                                    categoryName = dto.category?.name,
+                                    name = dto.name,
+                                    sku = dto.sku,
+                                    barcode = dto.barcode,
+                                    brand = dto.brand,
+                                    unit = dto.unit,
+                                    purchasePrice = dto.purchasePrice,
+                                    sellingPrice = dto.sellingPrice,
+                                    taxRate = dto.taxRate,
+                                    minStock = dto.minStock,
+                                    status = dto.status,
+                                    createdAt = dto.createdAt,
+                                    updatedAt = dto.updatedAt
+                                )
+                            )
+                        )
+                        syncQueueDao?.markSynced(operationId, dto.id)
+                        return@withContext Result.success(serverProduct)
+                    }
+                } else {
+                    val code = response.code()
+                    val errorBody = response.errorBody()?.string()
+                    android.util.Log.e("MasterDataRepo", "updateProduct HTTP $code: $errorBody")
+                    if (code in 400..499) {
+                        if (existingEntity != null) {
+                            productDao.upsertProducts(listOf(existingEntity))
+                        }
+                        syncQueueDao?.markFailed(operationId, SyncQueueStatus.REJECTED, errorBody)
+                        return@withContext Result.failure(Exception("Validation error ($code): ${errorBody ?: ""}"))
+                    }
+                }
+            } catch (e: Exception) {
+                android.util.Log.w("MasterDataRepo", "updateProduct network failed; saved offline: ${e.message}")
+            }
+        }
+
+        Result.success(localProduct)
+    }
+
     override suspend fun createCategory(
         organizationId: String,
         name: String,

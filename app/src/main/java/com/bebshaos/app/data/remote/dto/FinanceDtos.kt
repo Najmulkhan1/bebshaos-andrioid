@@ -505,8 +505,12 @@ data class JournalEntriesPageDto(
 @Serializable
 data class SubscriptionUsageMetricDto(
     val current: Int = 0,
+    /** The backend sends `used`; `current` is kept for older payloads. */
+    val used: Int? = null,
     val limit: Int? = null
-)
+) {
+    val value: Int get() = used ?: current
+}
 
 @Serializable
 data class SubscriptionUsageDto(
@@ -552,4 +556,130 @@ data class MemberDto(
 data class MembersResponseDto(
     val success: Boolean = true,
     val data: List<MemberDto> = emptyList()
+)
+
+// ─── Business Loans & Installments DTOs ──────────────────────────────────────
+
+@Serializable
+data class LoanPaymentDto(
+    val id: String = "",
+    val amount: Double = 0.0,
+    val paidAt: String = "",
+    val method: String = "CASH",
+    val note: String? = null,
+    val createdAt: String = ""
+)
+
+@Serializable
+data class BusinessLoanDto(
+    val id: String = "",
+    val lenderType: String = "BANK",
+    val lenderName: String = "",
+    val lenderPhone: String? = null,
+    val principalAmount: Double = 0.0,
+    val interestRate: Double = 0.0,
+    val totalPayable: Double = 0.0,
+    val totalInstallments: Int = 1,
+    val monthlyInstallment: Double = 0.0,
+    val takenDate: String = "",
+    val firstInstallmentDate: String = "",
+    val notes: String? = null,
+    val totalPaid: Double = 0.0,
+    val remainingAmount: Double = 0.0,
+    val paidInstallmentsCount: Int = 0,
+    val remainingInstallments: Int = 0,
+    val nextDueDate: String? = null,
+    val status: String = "ACTIVE",
+    val createdAt: String = "",
+    val payments: List<LoanPaymentDto> = emptyList()
+)
+
+@Serializable
+data class LoansListEnvelopeDto(
+    val success: Boolean = true,
+    val data: List<BusinessLoanDto> = emptyList()
+)
+
+@Serializable
+data class SingleLoanEnvelopeDto(
+    val success: Boolean = true,
+    val data: BusinessLoanDto? = null
+)
+
+@Serializable
+data class CreateLoanRequestDto(
+    val lenderType: String,
+    val lenderName: String,
+    val lenderPhone: String? = null,
+    val principalAmount: Double,
+    val interestRate: Double = 0.0,
+    val totalPayable: Double,
+    val totalInstallments: Int,
+    val monthlyInstallment: Double,
+    val takenDate: String,
+    val firstInstallmentDate: String,
+    val notes: String? = null
+)
+
+@Serializable
+data class RecordLoanPaymentRequestDto(
+    val amount: Double,
+    val paidAt: String,
+    val method: String,
+    val note: String? = null
+)
+
+// ─── Manual Journal Entry (Hisaber Khata) DTOs ───────────────────────────────
+
+@Serializable
+data class JournalEntryLineRequestDto(
+    val accountId: String,
+    val debit: Double,
+    val credit: Double,
+    val customerId: String? = null,
+    val description: String? = null
+)
+
+@Serializable
+data class CreateManualJournalEntryRequestDto(
+    val branchId: String? = null,
+    val description: String,
+    val sourceType: String = "MANUAL",
+    val lines: List<JournalEntryLineRequestDto>
+)
+
+// ─── Sales Summary & Itemized Entries Report DTOs ────────────────────────────
+
+@Serializable
+data class ReportSalesDetailItemDto(
+    val id: String = "",
+    val date: String = "",
+    val reference: String = "",
+    val source: String = "POS",
+    val customerName: String? = null,
+    val itemsSummary: String = "",
+    val totalAmount: Double = 0.0,
+    val paidAmount: Double = 0.0,
+    val dueAmount: Double = 0.0,
+    val paymentStatus: String = "PAID"
+)
+
+@Serializable
+data class ReportSalesSummaryInnerDto(
+    val totalSales: Double = 0.0,
+    val totalPaid: Double = 0.0,
+    val totalDue: Double = 0.0,
+    val count: Int = 0
+)
+
+@Serializable
+data class ReportSalesDataDto(
+    val summary: ReportSalesSummaryInnerDto = ReportSalesSummaryInnerDto(),
+    val entries: List<ReportSalesDetailItemDto> = emptyList()
+)
+
+@Serializable
+data class SalesSummaryEnvelopeDto(
+    val success: Boolean = true,
+    val data: ReportSalesDataDto? = null
 )

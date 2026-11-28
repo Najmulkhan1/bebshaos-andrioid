@@ -1979,6 +1979,7 @@ private fun CartItemWebRow(
     }
     val lineTotalStr = numberFormat.format(item.lineTotal)
     var priceText by remember(item.unitPrice) { mutableStateOf(item.unitPrice.stripTrailingZeros().toPlainString()) }
+    var isCostRevealed by remember(item.product.id) { mutableStateOf(false) }
 
     Column(
         modifier = Modifier
@@ -2014,6 +2015,39 @@ private fun CartItemWebRow(
                 fontWeight = FontWeight.Bold,
                 color = Color(0xFF111827)
             )
+        }
+
+        // Hidden Cost Price Strip (password-masked with tap toggle above Rate box)
+        if (item.product.purchasePrice > 0.0) {
+            Surface(
+                shape = RoundedCornerShape(6.dp),
+                color = Color(0xFFF3F4F6),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { isCostRevealed = !isCostRevealed }
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "ক্রয় মূল্য:",
+                        fontSize = 11.sp,
+                        color = Color(0xFF6B7280)
+                    )
+                    Text(
+                        text = if (isCostRevealed) {
+                            "৳ ${numberFormat.format(item.product.purchasePrice)} (লুকান)"
+                        } else {
+                            "৳ •••• (দেখুন)"
+                        },
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = Color(0xFF374151)
+                    )
+                }
+            }
         }
 
         // Line 2: Rate Input on left, Stepper [- 1 +] and Trash on right

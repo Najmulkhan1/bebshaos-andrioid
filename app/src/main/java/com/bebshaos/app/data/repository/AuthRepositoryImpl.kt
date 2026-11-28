@@ -3,6 +3,7 @@ package com.bebshaos.app.data.repository
 import com.bebshaos.app.data.local.SecureStorage
 import com.bebshaos.app.data.remote.api.AuthApiService
 import com.bebshaos.app.data.remote.dto.CreateOrganizationRequestDto
+import com.bebshaos.app.data.remote.dto.GoogleLoginRequestDto
 import com.bebshaos.app.data.remote.dto.LoginRequestDto
 import com.bebshaos.app.data.remote.dto.PasswordResetConfirmDto
 import com.bebshaos.app.data.remote.dto.PasswordResetRequestDto
@@ -108,44 +109,60 @@ class AuthRepositoryImpl(
             val response = authApiService.login(
                 LoginRequestDto(email = email.trim(), password = password)
             )
-
-            if (!response.isSuccessful || response.body() == null) {
-                val errorMsg = parseErrorMessage(response.errorBody()?.string()) ?: "Login failed (${response.code()})"
-                return@withContext Result.failure(Exception(errorMsg))
-            }
-
-            val envelope = response.body()
-            val body = envelope?.data
-            if (body == null) {
-                val errorMsg = envelope?.message ?: parseErrorMessage(response.errorBody()?.string()) ?: "Login failed (${response.code()})"
-                return@withContext Result.failure(Exception(errorMsg))
-            }
-            val resolvedSessionId = JwtHelper.extractSessionId(body.accessToken) ?: ""
-
-            // Securely persist credentials
-            secureStorage.saveTokens(
-                accessToken = body.accessToken,
-                refreshToken = body.refreshToken,
-                sessionId = resolvedSessionId
-            )
-
-            val session = AuthSession(
-                accessToken = body.accessToken,
-                refreshToken = body.refreshToken,
-                sessionId = resolvedSessionId
-            )
-            _sessionState.value = session
-
-            // Fetch user profile
-            fetchCurrentUser()
-
-            // Fetch organizations right after authentication
-            fetchOrganizations()
-
-            Result.success(_sessionState.value ?: session)
+            handleAuthResponse(response)
         } catch (e: Exception) {
             Result.failure(e)
         }
+    }
+
+    override suspend fun loginWithGoogle(idToken: String): Result<AuthSession> = withContext(Dispatchers.IO) {
+        try {
+            val response = authApiService.googleLogin(
+                GoogleLoginRequestDto(idToken = idToken)
+            )
+            handleAuthResponse(response)
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
+    private suspend fun handleAuthResponse(
+        response: retrofit2.Response<com.bebshaos.app.data.remote.dto.ApiEnvelope<com.bebshaos.app.data.remote.dto.AuthResponseDto>>
+    ): Result<AuthSession> {
+        if (!response.isSuccessful || response.body() == null) {
+            val errorMsg = parseErrorMessage(response.errorBody()?.string()) ?: "Login failed (${response.code()})"
+            return Result.failure(Exception(errorMsg))
+        }
+
+        val envelope = response.body()
+        val body = envelope?.data
+        if (body == null) {
+            val errorMsg = envelope?.message ?: parseErrorMessage(response.errorBody()?.string()) ?: "Login failed (${response.code()})"
+            return Result.failure(Exception(errorMsg))
+        }
+        val resolvedSessionId = JwtHelper.extractSessionId(body.accessToken) ?: ""
+
+        // Securely persist credentials
+        secureStorage.saveTokens(
+            accessToken = body.accessToken,
+            refreshToken = body.refreshToken,
+            sessionId = resolvedSessionId
+        )
+
+        val session = AuthSession(
+            accessToken = body.accessToken,
+            refreshToken = body.refreshToken,
+            sessionId = resolvedSessionId
+        )
+        _sessionState.value = session
+
+        // Fetch user profile
+        fetchCurrentUser()
+
+        // Fetch organizations right after authentication
+        fetchOrganizations()
+
+        return Result.success(_sessionState.value ?: session)
     }
 
     override suspend fun register(name: String, email: String, password: String): Result<RegisterResponseDto> = withContext(Dispatchers.IO) {

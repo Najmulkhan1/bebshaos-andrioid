@@ -42,6 +42,26 @@ fun JournalScreen(
     modifier: Modifier = Modifier
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val snackbarHostState = androidx.compose.runtime.remember { androidx.compose.material3.SnackbarHostState() }
+    androidx.compose.runtime.LaunchedEffect(uiState.message) {
+        uiState.message?.let {
+            snackbarHostState.showSnackbar(it)
+            viewModel.consumeMessage()
+        }
+    }
+
+    uiState.reverseTarget?.let { target ->
+        com.bebshaos.app.ui.components.ConfirmActionDialog(
+            title = "${target.entryNumber} রিভার্স করবেন?",
+            message = "এই এন্ট্রির উল্টো একটি এন্ট্রি পোস্ট হবে, ফলে হিসাবের প্রভাব বাতিল হবে। এটি আর ফেরানো যাবে না।",
+            confirmLabel = "রিভার্স করুন",
+            reasonLabel = "কারণ *",
+            reasonRequired = true,
+            isWorking = uiState.isReversing,
+            onConfirm = viewModel::confirmReverse,
+            onDismiss = viewModel::dismissReverse
+        )
+    }
 
     Scaffold(
         topBar = {
@@ -59,6 +79,7 @@ fun JournalScreen(
                 }
             )
         },
+        snackbarHost = { androidx.compose.material3.SnackbarHost(snackbarHostState) },
         modifier = modifier.fillMaxSize()
     ) { innerPadding ->
         Column(
@@ -92,7 +113,11 @@ fun JournalScreen(
                     modifier = Modifier.fillMaxSize()
                 ) {
                     items(uiState.entries, key = { it.id }) { entry ->
-                        JournalEntryCard(entry = entry)
+                        JournalEntryCard(
+                            entry = entry,
+                            canReverse = viewModel.isReversible(entry),
+                            onReverse = { viewModel.requestReverse(entry) }
+                        )
                     }
                 }
             }
@@ -101,7 +126,11 @@ fun JournalScreen(
 }
 
 @Composable
-private fun JournalEntryCard(entry: JournalEntry) {
+private fun JournalEntryCard(
+    entry: JournalEntry,
+    canReverse: Boolean = false,
+    onReverse: () -> Unit = {}
+) {
     Card(
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
@@ -171,6 +200,11 @@ private fun JournalEntryCard(entry: JournalEntry) {
                     }
                 }
                 Spacer(modifier = Modifier.height(4.dp))
+            }
+            if (canReverse) {
+                androidx.compose.material3.TextButton(onClick = onReverse, modifier = Modifier.align(Alignment.End)) {
+                    Text("রিভার্স করুন", color = MaterialTheme.colorScheme.error)
+                }
             }
         }
     }

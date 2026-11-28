@@ -19,6 +19,8 @@ sealed class Screen(val route: String) {
     data object Suppliers : Screen("suppliers")
     data object Purchases : Screen("purchases")
     data object Expenses : Screen("expenses")
+    data object Loans : Screen("loans")
+    data object HisaberKhata : Screen("hisaber_khata")
     data object Sales : Screen("sales")
     data object Journal : Screen("journal")
     data object Subscription : Screen("subscription")
@@ -32,4 +34,29 @@ sealed class Screen(val route: String) {
     data object Branches : Screen("branches")
     data object Sync : Screen("sync")
     data object Notifications : Screen("notifications")
+
+    // Website parity screens
+    data object SaleDetail : Screen("sale_detail/{saleId}") {
+        fun createRoute(saleId: String) = "sale_detail/$saleId"
+    }
+    data object PurchaseDetail : Screen("purchase_detail/{purchaseId}") {
+        fun createRoute(purchaseId: String) = "purchase_detail/$purchaseId"
+    }
+    data object SupplierDetail : Screen("supplier_detail/{supplierId}") {
+        fun createRoute(supplierId: String) = "supplier_detail/$supplierId"
+    }
+    data object SupplierArchive : Screen("supplier_archive")
+    data object CustomerDetail : Screen("customer_detail/{customerId}/{customerName}") {
+        fun createRoute(customerId: String, customerName: String) =
+            "customer_detail/$customerId/${java.net.URLEncoder.encode(customerName, "UTF-8")}"
+    }
+    data object ProductArchive : Screen("product_archive")
+    data object StockOperations : Screen("stock_operations")
+    data object ExpenseCategories : Screen("expense_categories")
+    data object LedgerStatement : Screen("ledger_statement")
+    data object ChartOfAccounts : Screen("chart_of_accounts")
+    data object Capital : Screen("capital")
+    data object FinancialReports : Screen("financial_reports")
+    data object OrganizationSettings : Screen("organization_settings")
+    data object BarcodeLabels : Screen("barcode_labels")
 }

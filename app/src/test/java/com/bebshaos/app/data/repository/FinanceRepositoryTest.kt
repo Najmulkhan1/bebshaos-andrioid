@@ -144,7 +144,11 @@ class FinanceRepositoryTest {
 
         coEvery {
             financeApiService.createPurchase("org-1", any())
-        } returns Response.success(purchaseDto)
+        } returns Response.success(
+            kotlinx.serialization.json.Json.parseToJsonElement(
+                """{"success":true,"data":${kotlinx.serialization.json.Json.encodeToString(PurchaseDto.serializer(), purchaseDto)},"meta":null}"""
+            )
+        )
 
         val items = listOf(
             PurchaseItemLine(
