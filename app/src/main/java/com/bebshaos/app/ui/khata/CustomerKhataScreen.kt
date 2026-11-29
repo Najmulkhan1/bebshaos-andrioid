@@ -69,6 +69,7 @@ import java.util.Locale
 fun CustomerKhataScreen(
     viewModel: KhataViewModel,
     onNavigateBack: () -> Unit,
+    onOpenDetails: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -93,6 +94,9 @@ fun CustomerKhataScreen(
                     }
                 },
                 actions = {
+                    if (onOpenDetails != null) {
+                        androidx.compose.material3.TextButton(onClick = onOpenDetails) { Text("বিস্তারিত") }
+                    }
                     IconButton(onClick = { viewModel.loadKhata(); viewModel.loadPayments() }, enabled = !state.isLoading) {
                         if (state.isLoading) {
                             CircularProgressIndicator(

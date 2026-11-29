@@ -28,6 +28,8 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Storefront
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -172,7 +174,12 @@ fun BranchListScreen(
                     contentPadding = PaddingValues(top = 4.dp, bottom = 16.dp)
                 ) {
                     items(uiState.branches, key = { it.id }) { branch ->
-                        BranchItemCard(branch = branch)
+                        BranchItemCard(
+                            branch = branch,
+                            canManage = viewModel.canManageBranches,
+                            onEdit = { viewModel.startEditBranch(branch) },
+                            onArchive = { viewModel.requestArchiveBranch(branch) }
+                        )
                     }
                 }
             }
@@ -192,10 +199,48 @@ fun BranchListScreen(
             onDismiss = viewModel::dismissAddBranchDialog
         )
     }
+
+    uiState.editingBranch?.let {
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = viewModel::dismissEditBranch,
+            title = { Text("শাখা এডিট", fontWeight = FontWeight.Bold) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    com.bebshaos.app.ui.components.FormField(uiState.editNameInput, viewModel::onEditNameChange, "শাখার নাম *")
+                    com.bebshaos.app.ui.components.FormField(uiState.editCodeInput, viewModel::onEditCodeChange, "কোড")
+                }
+            },
+            confirmButton = {
+                androidx.compose.material3.TextButton(
+                    onClick = viewModel::saveBranchEdit,
+                    enabled = !uiState.isActionWorking && uiState.editNameInput.isNotBlank()
+                ) { Text(if (uiState.isActionWorking) "সংরক্ষণ হচ্ছে..." else "সংরক্ষণ") }
+            },
+            dismissButton = {
+                androidx.compose.material3.TextButton(onClick = viewModel::dismissEditBranch) { Text("বাদ দিন") }
+            }
+        )
+    }
+
+    uiState.archiveTarget?.let { target ->
+        com.bebshaos.app.ui.components.ConfirmActionDialog(
+            title = "শাখা বন্ধ করবেন?",
+            message = "${target.name} নিষ্ক্রিয় হবে, নতুন বিক্রি বা স্টকে আর দেখাবে না। পুরোনো হিসাব থেকে যাবে।",
+            confirmLabel = "বন্ধ করুন",
+            isWorking = uiState.isActionWorking,
+            onConfirm = { viewModel.confirmArchiveBranch() },
+            onDismiss = viewModel::dismissArchiveBranch
+        )
+    }
 }
 
 @Composable
-private fun BranchItemCard(branch: Branch) {
+private fun BranchItemCard(
+    branch: Branch,
+    canManage: Boolean = false,
+    onEdit: () -> Unit = {},
+    onArchive: () -> Unit = {}
+) {
     Card(
         shape = RoundedCornerShape(14.dp),
         colors = CardDefaults.cardColors(containerColor = CardBg),
@@ -258,6 +303,16 @@ private fun BranchItemCard(branch: Branch) {
                         fontSize = 12.sp,
                         color = TextMuted
                     )
+                }
+            }
+            if (canManage) {
+                androidx.compose.material3.IconButton(onClick = onEdit) {
+                    Icon(imageVector = Icons.Default.Edit, contentDescription = "এডিট", tint = TextMuted)
+                }
+                if (!branch.isDefault) {
+                    androidx.compose.material3.IconButton(onClick = onArchive) {
+                        Icon(imageVector = Icons.Default.Delete, contentDescription = "বন্ধ করুন", tint = Color(0xFFEF4444))
+                    }
                 }
             }
         }

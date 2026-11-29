@@ -50,11 +50,22 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.platform.LocalContext
+import androidx.credentials.CredentialManager
+import androidx.credentials.GetCredentialRequest
+import androidx.credentials.exceptions.GetCredentialCancellationException
+import androidx.credentials.exceptions.GetCredentialException
+import com.bebshaos.app.BuildConfig
+import com.google.android.libraries.identity.googleid.GetGoogleIdOption
+import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
+import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -523,6 +534,36 @@ private fun LoginForm(
                 focusManager.clearFocus()
                 viewModel.submitLogin()
             }
+        )
+
+        Spacer(modifier = Modifier.height(14.dp))
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            HorizontalDivider(
+                modifier = Modifier.weight(1f),
+                color = CardBorder.copy(alpha = 0.7f)
+            )
+            Text(
+                text = "অথবা",
+                color = TextMuted,
+                fontSize = 12.sp,
+                modifier = Modifier.padding(horizontal = 10.dp)
+            )
+            HorizontalDivider(
+                modifier = Modifier.weight(1f),
+                color = CardBorder.copy(alpha = 0.7f)
+            )
+        }
+
+        Spacer(modifier = Modifier.height(14.dp))
+
+        GoogleSignInButton(
+            enabled = !uiState.isLoading,
+            onIdToken = { idToken -> viewModel.submitGoogleIdToken(idToken) },
+            onError = { msg -> viewModel.onGoogleSignInError(msg) }
         )
 
         Spacer(modifier = Modifier.height(20.dp))
@@ -1444,6 +1485,81 @@ private fun BebshaStyledInput(
                 modifier = Modifier.padding(start = 4.dp)
             )
         }
+    }
+}
+
+@Composable
+private fun GoogleSignInButton(
+    enabled: Boolean,
+    onIdToken: (String) -> Unit,
+    onError: (String) -> Unit
+) {
+    val context = LocalContext.current
+    val coroutineScope = rememberCoroutineScope()
+
+    OutlinedButton(
+        onClick = {
+            val webClientId = BuildConfig.GOOGLE_WEB_CLIENT_ID
+                .ifBlank { context.getString(R.string.google_web_client_id) }
+                .trim()
+
+            if (webClientId.isBlank()) {
+                onError("Google Sign-In কনফিগার করা হয়নি (Web Client ID প্রয়োজন)")
+                return@OutlinedButton
+            }
+
+            coroutineScope.launch {
+                try {
+                    val credentialManager = CredentialManager.create(context)
+                    val googleIdOption = GetGoogleIdOption.Builder()
+                        .setFilterByAuthorizedAccounts(false)
+                        .setServerClientId(webClientId)
+                        .setAutoSelectEnabled(false)
+                        .build()
+
+                    val request = GetCredentialRequest.Builder()
+                        .addCredentialOption(googleIdOption)
+                        .build()
+
+                    val result = credentialManager.getCredential(
+                        context = context,
+                        request = request
+                    )
+
+                    val googleIdTokenCredential = GoogleIdTokenCredential.createFrom(result.credential.data)
+                    onIdToken(googleIdTokenCredential.idToken)
+                } catch (_: GetCredentialCancellationException) {
+                    // User dismissed the Google account picker
+                } catch (e: GetCredentialException) {
+                    onError(e.errorMessage?.toString() ?: "Google অ্যাকাউন্ট নির্বাচন ব্যর্থ হয়েছে")
+                } catch (e: Exception) {
+                    onError(e.localizedMessage ?: "Google Sign-In ব্যর্থ হয়েছে")
+                }
+            }
+        },
+        enabled = enabled,
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(50.dp),
+        shape = RoundedCornerShape(16.dp),
+        border = BorderStroke(1.dp, CardBorder),
+        colors = ButtonDefaults.outlinedButtonColors(
+            containerColor = Color.White,
+            contentColor = TextMain
+        )
+    ) {
+        Image(
+            painter = painterResource(id = R.drawable.ic_google),
+            contentDescription = "Google",
+            modifier = Modifier.size(20.dp)
+        )
+        Spacer(modifier = Modifier.width(10.dp))
+        Text(
+            text = "Google দিয়ে লগইন করুন",
+            fontWeight = FontWeight.SemiBold,
+            fontSize = 14.sp,
+            color = TextMain
+        )
     }
 }
 

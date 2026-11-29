@@ -2,6 +2,7 @@ package com.bebshaos.app.data.repository
 
 import com.bebshaos.app.data.remote.api.FinanceApiService
 import com.bebshaos.app.data.remote.dto.CreateExpenseRequestDto
+import com.bebshaos.app.data.remote.dto.decodeDataOrSelf
 import com.bebshaos.app.data.remote.dto.CreatePaymentRequestDto
 import com.bebshaos.app.data.remote.dto.CreatePurchaseItemRequestDto
 import com.bebshaos.app.data.remote.dto.CreatePurchaseRequestDto
@@ -276,7 +277,7 @@ class FinanceRepositoryImpl(
             )
             val response = financeApiService.createSupplier(organizationId, request)
             if (response.isSuccessful && response.body() != null) {
-                val dto = response.body()!!
+                val dto = response.body()!!.decodeDataOrSelf<com.bebshaos.app.data.remote.dto.SupplierDto>()
                 val supplier = Supplier(
                     id = dto.id,
                     organizationId = dto.organizationId,
@@ -382,7 +383,7 @@ class FinanceRepositoryImpl(
             )
             val response = financeApiService.createPurchase(organizationId, request)
             if (response.isSuccessful && response.body() != null) {
-                val dto = response.body()!!
+                val dto = response.body()!!.decodeDataOrSelf<com.bebshaos.app.data.remote.dto.PurchaseDto>()
                 val record = PurchaseRecord(
                     id = dto.id,
                     purchaseNumber = dto.purchaseNumber,
@@ -416,7 +417,7 @@ class FinanceRepositoryImpl(
         try {
             val response = financeApiService.getExpenseCategories(organizationId)
             if (response.isSuccessful && response.body() != null) {
-                val list = response.body()!!.map { dto ->
+                val list = response.body()!!.decodeDataOrSelf<List<com.bebshaos.app.data.remote.dto.ExpenseCategoryDto>>().map { dto ->
                     ExpenseCategory(
                         id = dto.id,
                         name = dto.name,
@@ -506,7 +507,7 @@ class FinanceRepositoryImpl(
             )
             val response = financeApiService.createExpense(organizationId, request)
             if (response.isSuccessful && response.body() != null) {
-                val dto = response.body()!!
+                val dto = response.body()!!.decodeDataOrSelf<com.bebshaos.app.data.remote.dto.ExpenseDto>()
                 val record = ExpenseRecord(
                     id = dto.id,
                     expenseNumber = dto.expenseNumber,
@@ -535,7 +536,7 @@ class FinanceRepositoryImpl(
         try {
             val response = financeApiService.getLedgerAccounts(organizationId)
             if (response.isSuccessful && response.body() != null) {
-                val list = response.body()!!.map { dto ->
+                val list = response.body()!!.decodeDataOrSelf<List<com.bebshaos.app.data.remote.dto.LedgerAccountDto>>().map { dto ->
                     LedgerAccount(
                         id = dto.id,
                         code = dto.code,
@@ -647,7 +648,7 @@ class FinanceRepositoryImpl(
         try {
             val response = financeApiService.getJournalEntries(organizationId, page, limit)
             if (response.isSuccessful && response.body() != null) {
-                val list = response.body()!!.entries.map { dto ->
+                val list = response.body()!!.decodeDataOrSelf<com.bebshaos.app.data.remote.dto.JournalEntriesPageDto>().entries.map { dto ->
                     com.bebshaos.app.domain.model.JournalEntry(
                         id = dto.id,
                         organizationId = dto.organizationId,
@@ -683,13 +684,13 @@ class FinanceRepositoryImpl(
         try {
             val response = financeApiService.getSubscriptionUsage(organizationId)
             if (response.isSuccessful && response.body() != null) {
-                val dto = response.body()!!
+                val dto = response.body()!!.decodeDataOrSelf<com.bebshaos.app.data.remote.dto.SubscriptionUsageDto>()
                 val usage = com.bebshaos.app.domain.model.SubscriptionUsage(
-                    branchCount = dto.branches?.current ?: 0,
+                    branchCount = dto.branches?.value ?: 0,
                     maxBranches = dto.branches?.limit,
-                    staffCount = dto.staff?.current ?: 0,
+                    staffCount = dto.staff?.value ?: 0,
                     maxStaff = dto.staff?.limit,
-                    productCount = dto.products?.current ?: 0,
+                    productCount = dto.products?.value ?: 0,
                     maxProducts = dto.products?.limit
                 )
                 Result.success(usage)

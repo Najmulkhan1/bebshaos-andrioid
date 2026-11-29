@@ -111,6 +111,11 @@ fun BebshaAppNavigation(
                     navController.navigate(Screen.Home.route) {
                         popUpTo(Screen.OrganizationSelect.route) { inclusive = true }
                     }
+                },
+                onLoggedOut = {
+                    navController.navigate(Screen.Login.route) {
+                        popUpTo(Screen.OrganizationSelect.route) { inclusive = true }
+                    }
                 }
             )
         }
@@ -135,7 +140,7 @@ fun BebshaAppNavigation(
                     navController.navigate(Screen.Categories.route)
                 },
                 onNavigateToProducts = {
-                    navController.navigate(Screen.Products.route)
+                    navController.navigate(Screen.Products.createRoute())
                 },
                 onNavigateToCustomers = {
                     navController.navigate(Screen.Customers.route)
@@ -148,6 +153,12 @@ fun BebshaAppNavigation(
                 },
                 onNavigateToExpenses = {
                     navController.navigate(Screen.Expenses.route)
+                },
+                onNavigateToLoans = {
+                    navController.navigate(Screen.Loans.route)
+                },
+                onNavigateToHisaberKhata = {
+                    navController.navigate(Screen.HisaberKhata.route)
                 },
                 onNavigateToReports = {
                     navController.navigate(Screen.Reports.route)
@@ -179,6 +190,7 @@ fun BebshaAppNavigation(
                 onNavigateToNotifications = {
                     navController.navigate(Screen.Notifications.route)
                 },
+                onNavigateToRoute = { route -> navController.navigate(route) },
                 onCheckForUpdates = {
                     coroutineScope.launch {
                         Toast.makeText(context, "আপডেট চেক করা হচ্ছে...", Toast.LENGTH_SHORT).show()
@@ -307,7 +319,8 @@ fun BebshaAppNavigation(
                 }
             )
         ) { backStackEntry ->
-            val passedBarcode = backStackEntry.arguments?.getString("barcode")
+            // Ignore an unfilled "{barcode}" placeholder from a raw route string.
+            val passedBarcode = backStackEntry.arguments?.getString("barcode")?.takeUnless { it.startsWith("{") }
             val productViewModel: com.bebshaos.app.ui.product.ProductViewModel = viewModel(
                 factory = com.bebshaos.app.ui.product.ProductViewModel.Factory(
                     masterDataRepository = appContainer.masterDataRepository,
@@ -378,7 +391,8 @@ fun BebshaAppNavigation(
             )
             com.bebshaos.app.ui.khata.CustomerKhataScreen(
                 viewModel = khataViewModel,
-                onNavigateBack = { navController.popBackStack() }
+                onNavigateBack = { navController.popBackStack() },
+                onOpenDetails = { navController.navigate(Screen.CustomerDetail.createRoute(customerId, customerName)) }
             )
         }
 
@@ -391,7 +405,9 @@ fun BebshaAppNavigation(
             )
             com.bebshaos.app.ui.supplier.SupplierListScreen(
                 viewModel = supplierViewModel,
-                onNavigateBack = { navController.popBackStack() }
+                onNavigateBack = { navController.popBackStack() },
+                onSupplierClick = { id -> navController.navigate(Screen.SupplierDetail.createRoute(id)) },
+                onOpenArchived = { navController.navigate(Screen.SupplierArchive.route) }
             )
         }
 
@@ -406,7 +422,8 @@ fun BebshaAppNavigation(
             )
             com.bebshaos.app.ui.purchase.PurchaseListScreen(
                 viewModel = purchaseViewModel,
-                onNavigateBack = { navController.popBackStack() }
+                onNavigateBack = { navController.popBackStack() },
+                onPurchaseClick = { id -> navController.navigate(Screen.PurchaseDetail.createRoute(id)) }
             )
         }
 
@@ -415,12 +432,14 @@ fun BebshaAppNavigation(
                 factory = com.bebshaos.app.ui.expense.ExpenseViewModel.Factory(
                     financeRepository = appContainer.financeRepository,
                     salesRepository = appContainer.salesRepository,
-                    secureStorage = appContainer.secureStorage
+                    secureStorage = appContainer.secureStorage,
+                    operationsRepository = appContainer.operationsRepository
                 )
             )
             com.bebshaos.app.ui.expense.ExpenseListScreen(
                 viewModel = expenseViewModel,
-                onNavigateBack = { navController.popBackStack() }
+                onNavigateBack = { navController.popBackStack() },
+                onOpenCategories = { navController.navigate(Screen.ExpenseCategories.route) }
             )
         }
 
@@ -435,9 +454,11 @@ fun BebshaAppNavigation(
             )
             com.bebshaos.app.ui.report.DashboardReportScreen(
                 viewModel = reportViewModel,
+                financeApiService = appContainer.financeApiService,
+                secureStorage = appContainer.secureStorage,
                 onNavigateBack = { navController.popBackStack() },
                 onNavigateToSales = { navController.navigate(Screen.Sales.route) },
-                onNavigateToProducts = { navController.navigate(Screen.Products.route) },
+                onNavigateToProducts = { navController.navigate(Screen.Products.createRoute()) },
                 onNavigateToCustomers = { navController.navigate(Screen.Customers.route) },
                 onNavigateToExpenses = { navController.navigate(Screen.Expenses.route) },
                 onNavigateToInventory = { navController.navigate(Screen.Inventory.route) },
@@ -502,7 +523,7 @@ fun BebshaAppNavigation(
                 viewModel = salesViewModel,
                 onNavigateBack = { navController.popBackStack() },
                 onSaleClick = { sale ->
-                    navController.navigate(Screen.Receipt.createRoute(sale.id))
+                    navController.navigate(Screen.SaleDetail.createRoute(sale.id))
                 },
                 onNavigateToHome = {
                     navController.navigate(Screen.Home.route) {
@@ -562,7 +583,8 @@ fun BebshaAppNavigation(
             val journalViewModel: com.bebshaos.app.ui.journal.JournalViewModel = viewModel(
                 factory = com.bebshaos.app.ui.journal.JournalViewModel.Factory(
                     financeRepository = appContainer.financeRepository,
-                    secureStorage = appContainer.secureStorage
+                    secureStorage = appContainer.secureStorage,
+                    operationsRepository = appContainer.operationsRepository
                 )
             )
             com.bebshaos.app.ui.journal.JournalScreen(
@@ -574,7 +596,7 @@ fun BebshaAppNavigation(
         composable(Screen.Subscription.route) {
             val subViewModel: com.bebshaos.app.ui.subscription.SubscriptionViewModel = viewModel(
                 factory = com.bebshaos.app.ui.subscription.SubscriptionViewModel.Factory(
-                    financeRepository = appContainer.financeRepository,
+                    operationsRepository = appContainer.operationsRepository,
                     secureStorage = appContainer.secureStorage
                 )
             )
@@ -588,7 +610,8 @@ fun BebshaAppNavigation(
             val teamViewModel: com.bebshaos.app.ui.team.TeamViewModel = viewModel(
                 factory = com.bebshaos.app.ui.team.TeamViewModel.Factory(
                     financeRepository = appContainer.financeRepository,
-                    secureStorage = appContainer.secureStorage
+                    secureStorage = appContainer.secureStorage,
+                    operationsRepository = appContainer.operationsRepository
                 )
             )
             com.bebshaos.app.ui.team.TeamScreen(
@@ -601,7 +624,8 @@ fun BebshaAppNavigation(
             val branchViewModel: com.bebshaos.app.ui.branch.BranchViewModel = viewModel(
                 factory = com.bebshaos.app.ui.branch.BranchViewModel.Factory(
                     salesRepository = appContainer.salesRepository,
-                    secureStorage = appContainer.secureStorage
+                    secureStorage = appContainer.secureStorage,
+                    operationsRepository = appContainer.operationsRepository
                 )
             )
             com.bebshaos.app.ui.branch.BranchListScreen(
@@ -620,6 +644,171 @@ fun BebshaAppNavigation(
                 viewModel = notificationViewModel,
                 onNavigateBack = { navController.popBackStack() }
             )
+        }
+
+        composable(Screen.Loans.route) {
+            com.bebshaos.app.ui.loans.LoansScreen(
+                financeApiService = appContainer.financeApiService,
+                secureStorage = appContainer.secureStorage,
+                onNavigateBack = { navController.popBackStack() }
+            )
+        }
+
+        composable(Screen.HisaberKhata.route) {
+            com.bebshaos.app.ui.khata.HisaberKhataScreen(
+                financeApiService = appContainer.financeApiService,
+                masterDataApiService = appContainer.masterDataApiService,
+                secureStorage = appContainer.secureStorage,
+                onNavigateBack = { navController.popBackStack() }
+            )
+        }
+
+        // ─── Website parity screens ──────────────────────────────────────────
+        composable(
+            route = Screen.SaleDetail.route,
+            arguments = listOf(androidx.navigation.navArgument("saleId") { type = androidx.navigation.NavType.StringType })
+        ) { entry ->
+            val saleId = entry.arguments?.getString("saleId").orEmpty()
+            val vm: com.bebshaos.app.ui.sales.SaleDetailViewModel = viewModel(
+                factory = com.bebshaos.app.ui.sales.SaleDetailViewModel.Factory(saleId, appContainer.operationsRepository, appContainer.secureStorage)
+            )
+            com.bebshaos.app.ui.sales.SaleDetailScreen(
+                viewModel = vm,
+                onNavigateBack = { navController.popBackStack() },
+                onOpenReceipt = { id -> navController.navigate(Screen.Receipt.createRoute(id)) }
+            )
+        }
+
+        composable(
+            route = Screen.PurchaseDetail.route,
+            arguments = listOf(androidx.navigation.navArgument("purchaseId") { type = androidx.navigation.NavType.StringType })
+        ) { entry ->
+            val purchaseId = entry.arguments?.getString("purchaseId").orEmpty()
+            val vm: com.bebshaos.app.ui.purchase.PurchaseDetailViewModel = viewModel(
+                factory = com.bebshaos.app.ui.purchase.PurchaseDetailViewModel.Factory(purchaseId, appContainer.operationsRepository, appContainer.secureStorage)
+            )
+            com.bebshaos.app.ui.purchase.PurchaseDetailScreen(viewModel = vm, onNavigateBack = { navController.popBackStack() })
+        }
+
+        composable(
+            route = Screen.SupplierDetail.route,
+            arguments = listOf(androidx.navigation.navArgument("supplierId") { type = androidx.navigation.NavType.StringType })
+        ) { entry ->
+            val supplierId = entry.arguments?.getString("supplierId").orEmpty()
+            val vm: com.bebshaos.app.ui.supplier.SupplierDetailViewModel = viewModel(
+                factory = com.bebshaos.app.ui.supplier.SupplierDetailViewModel.Factory(supplierId, appContainer.operationsRepository, appContainer.secureStorage)
+            )
+            com.bebshaos.app.ui.supplier.SupplierDetailScreen(
+                viewModel = vm,
+                onNavigateBack = { navController.popBackStack() },
+                onOpenPurchase = { id -> navController.navigate(Screen.PurchaseDetail.createRoute(id)) }
+            )
+        }
+
+        composable(Screen.SupplierArchive.route) {
+            val vm: com.bebshaos.app.ui.supplier.SupplierArchiveViewModel = viewModel(
+                factory = com.bebshaos.app.ui.supplier.SupplierArchiveViewModel.Factory(appContainer.operationsRepository, appContainer.secureStorage)
+            )
+            com.bebshaos.app.ui.supplier.SupplierArchiveScreen(
+                viewModel = vm,
+                onNavigateBack = { navController.popBackStack() },
+                onOpenSupplier = { id -> navController.navigate(Screen.SupplierDetail.createRoute(id)) }
+            )
+        }
+
+        composable(
+            route = Screen.CustomerDetail.route,
+            arguments = listOf(
+                androidx.navigation.navArgument("customerId") { type = androidx.navigation.NavType.StringType },
+                androidx.navigation.navArgument("customerName") { type = androidx.navigation.NavType.StringType }
+            )
+        ) { entry ->
+            val customerId = entry.arguments?.getString("customerId").orEmpty()
+            val customerName = java.net.URLDecoder.decode(entry.arguments?.getString("customerName").orEmpty(), "UTF-8")
+            val vm: com.bebshaos.app.ui.customer.CustomerDetailViewModel = viewModel(
+                factory = com.bebshaos.app.ui.customer.CustomerDetailViewModel.Factory(
+                    customerId, customerName, appContainer.operationsRepository, appContainer.secureStorage
+                )
+            )
+            com.bebshaos.app.ui.customer.CustomerDetailScreen(
+                viewModel = vm,
+                onNavigateBack = { navController.popBackStack() },
+                onOpenKhata = { navController.popBackStack() },
+                onOpenSale = { id -> navController.navigate(Screen.SaleDetail.createRoute(id)) }
+            )
+        }
+
+        composable(Screen.ProductArchive.route) {
+            val vm: com.bebshaos.app.ui.product.ProductArchiveViewModel = viewModel(
+                factory = com.bebshaos.app.ui.product.ProductArchiveViewModel.Factory(appContainer.operationsRepository, appContainer.secureStorage)
+            )
+            com.bebshaos.app.ui.product.ProductArchiveScreen(viewModel = vm, onNavigateBack = { navController.popBackStack() })
+        }
+
+        composable(Screen.StockOperations.route) {
+            val vm: com.bebshaos.app.ui.inventory.StockOperationsViewModel = viewModel(
+                factory = com.bebshaos.app.ui.inventory.StockOperationsViewModel.Factory(
+                    appContainer.operationsRepository, appContainer.masterDataRepository, appContainer.salesRepository, appContainer.secureStorage
+                )
+            )
+            com.bebshaos.app.ui.inventory.StockOperationsScreen(viewModel = vm, onNavigateBack = { navController.popBackStack() })
+        }
+
+        composable(Screen.ExpenseCategories.route) {
+            val vm: com.bebshaos.app.ui.expense.ExpenseCategoryViewModel = viewModel(
+                factory = com.bebshaos.app.ui.expense.ExpenseCategoryViewModel.Factory(appContainer.operationsRepository, appContainer.secureStorage)
+            )
+            com.bebshaos.app.ui.expense.ExpenseCategoryScreen(viewModel = vm, onNavigateBack = { navController.popBackStack() })
+        }
+
+        composable(Screen.LedgerStatement.route) {
+            val vm: com.bebshaos.app.ui.ledger.LedgerStatementViewModel = viewModel(
+                factory = com.bebshaos.app.ui.ledger.LedgerStatementViewModel.Factory(appContainer.operationsRepository, appContainer.secureStorage)
+            )
+            com.bebshaos.app.ui.ledger.LedgerStatementScreen(viewModel = vm, onNavigateBack = { navController.popBackStack() })
+        }
+
+        composable(Screen.ChartOfAccounts.route) {
+            val vm: com.bebshaos.app.ui.ledger.ChartOfAccountsViewModel = viewModel(
+                factory = com.bebshaos.app.ui.ledger.ChartOfAccountsViewModel.Factory(appContainer.operationsRepository, appContainer.secureStorage)
+            )
+            com.bebshaos.app.ui.ledger.ChartOfAccountsScreen(viewModel = vm, onNavigateBack = { navController.popBackStack() })
+        }
+
+        composable(Screen.Capital.route) {
+            val vm: com.bebshaos.app.ui.capital.CapitalViewModel = viewModel(
+                factory = com.bebshaos.app.ui.capital.CapitalViewModel.Factory(
+                    appContainer.operationsRepository, appContainer.financeRepository, appContainer.secureStorage
+                )
+            )
+            com.bebshaos.app.ui.capital.CapitalScreen(viewModel = vm, onNavigateBack = { navController.popBackStack() })
+        }
+
+        composable(Screen.FinancialReports.route) {
+            val vm: com.bebshaos.app.ui.report.FinancialReportsViewModel = viewModel(
+                factory = com.bebshaos.app.ui.report.FinancialReportsViewModel.Factory(appContainer.operationsRepository, appContainer.secureStorage)
+            )
+            com.bebshaos.app.ui.report.FinancialReportsScreen(viewModel = vm, onNavigateBack = { navController.popBackStack() })
+        }
+
+        composable(Screen.OrganizationSettings.route) {
+            val vm: com.bebshaos.app.ui.organization.OrganizationSettingsViewModel = viewModel(
+                factory = com.bebshaos.app.ui.organization.OrganizationSettingsViewModel.Factory(appContainer.operationsRepository, appContainer.secureStorage)
+            )
+            com.bebshaos.app.ui.organization.OrganizationSettingsScreen(
+                viewModel = vm,
+                onNavigateBack = { navController.popBackStack() },
+                onChangeOrganization = { navController.navigate(Screen.OrganizationSelect.route) }
+            )
+        }
+
+        composable(Screen.BarcodeLabels.route) {
+            val vm: com.bebshaos.app.ui.barcode.BarcodeLabelViewModel = viewModel(
+                factory = com.bebshaos.app.ui.barcode.BarcodeLabelViewModel.Factory(
+                    appContainer.masterDataRepository, appContainer.bluetoothPrinterManager, appContainer.secureStorage
+                )
+            )
+            com.bebshaos.app.ui.barcode.BarcodeLabelScreen(viewModel = vm, onNavigateBack = { navController.popBackStack() })
         }
     }
 

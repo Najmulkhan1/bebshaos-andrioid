@@ -60,7 +60,8 @@ import java.util.Locale
 fun ExpenseListScreen(
     viewModel: ExpenseViewModel,
     onNavigateBack: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onOpenCategories: (() -> Unit)? = null
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
 
@@ -74,6 +75,9 @@ fun ExpenseListScreen(
                     }
                 },
                 actions = {
+                    if (onOpenCategories != null) {
+                        androidx.compose.material3.TextButton(onClick = onOpenCategories) { Text("ক্যাটাগরি") }
+                    }
                     IconButton(onClick = { viewModel.loadExpenses() }, enabled = !state.isLoading) {
                         if (state.isLoading) {
                             CircularProgressIndicator(
@@ -129,7 +133,12 @@ fun ExpenseListScreen(
                     modifier = Modifier.fillMaxSize()
                 ) {
                     items(state.expenses, key = { it.id }) { expense ->
-                        ExpenseItemCard(expense = expense)
+                        ExpenseItemCard(
+                            expense = expense,
+                            onCancel = if (viewModel.isCancellable(expense)) {
+                                { viewModel.requestCancelExpense(expense) }
+                            } else null
+                        )
                     }
                 }
             }
@@ -150,10 +159,22 @@ fun ExpenseListScreen(
             onDismiss = viewModel::dismissCreateExpenseDialog
         )
     }
+
+    state.cancelTarget?.let { target ->
+        com.bebshaos.app.ui.components.ConfirmActionDialog(
+            title = "${target.expenseNumber} বাতিল করবেন?",
+            message = "এই খরচ বাতিল হবে এবং খাতার এন্ট্রি উল্টে যাবে। এটি আর ফেরানো যাবে না।",
+            confirmLabel = "বাতিল করুন",
+            reasonLabel = "কারণ (ঐচ্ছিক)",
+            isWorking = state.isCancelling,
+            onConfirm = viewModel::confirmCancelExpense,
+            onDismiss = viewModel::dismissCancelExpense
+        )
+    }
 }
 
 @Composable
-fun ExpenseItemCard(expense: ExpenseRecord) {
+fun ExpenseItemCard(expense: ExpenseRecord, onCancel: (() -> Unit)? = null) {
     Card(
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
@@ -214,6 +235,11 @@ fun ExpenseItemCard(expense: ExpenseRecord) {
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.error
                 )
+            }
+            if (onCancel != null) {
+                androidx.compose.material3.TextButton(onClick = onCancel, modifier = Modifier.align(Alignment.End)) {
+                    Text("বাতিল করুন", color = MaterialTheme.colorScheme.error)
+                }
             }
         }
     }

@@ -9,6 +9,11 @@ data class LoginRequestDto(
 )
 
 @Serializable
+data class GoogleLoginRequestDto(
+    val idToken: String
+)
+
+@Serializable
 data class RegisterRequestDto(
     val name: String,
     val email: String,
@@ -115,4 +120,9 @@ data class PasswordResetVerifyResponseDto(
 data class PasswordResetConfirmDto(
     val resetToken: String,
     val newPassword: String
+)
+
+@Serializable
+data class DeleteAccountRequestDto(
+    val password: String? = null
 )

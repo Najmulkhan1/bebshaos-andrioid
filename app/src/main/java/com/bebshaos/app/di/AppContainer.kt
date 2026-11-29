@@ -145,6 +145,18 @@ class AppContainer(private val context: Context) {
         com.bebshaos.app.data.repository.FinanceRepositoryImpl(financeApiService)
     }
 
+    val operationsApiService: com.bebshaos.app.data.remote.api.OperationsApiService by lazy {
+        retrofit.create(com.bebshaos.app.data.remote.api.OperationsApiService::class.java)
+    }
+
+    val operationsRepository: com.bebshaos.app.domain.repository.OperationsRepository by lazy {
+        com.bebshaos.app.data.repository.OperationsRepositoryImpl(
+            api = operationsApiService,
+            productDao = database.productDao(),
+            customerDao = database.customerDao()
+        )
+    }
+
     val notificationApiService: com.bebshaos.app.data.remote.api.NotificationApiService by lazy {
         retrofit.create(com.bebshaos.app.data.remote.api.NotificationApiService::class.java)
     }

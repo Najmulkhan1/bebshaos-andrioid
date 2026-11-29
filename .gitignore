@@ -7,3 +7,8 @@
 .envrc
 .venv/
 venv/
+
+# Android release signing (never commit)
+keystore.properties
+*.jks
+*.keystore

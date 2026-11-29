@@ -28,9 +28,11 @@ import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.automirrored.filled.ExitToApp
 import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.automirrored.filled.MenuBook
+import androidx.compose.material.icons.filled.AccountBalance
 import androidx.compose.material.icons.filled.AccountBalanceWallet
 import androidx.compose.material.icons.filled.BarChart
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.DeleteForever
 import androidx.compose.material.icons.filled.GridOn
 import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.Group
@@ -58,6 +60,7 @@ import androidx.compose.material.icons.filled.SystemUpdate
 import com.bebshaos.app.BuildConfig
 
 import androidx.compose.material.icons.outlined.CalendarMonth
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenu
@@ -90,6 +93,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -125,6 +129,8 @@ fun HomeScreen(
     onNavigateToSuppliers: () -> Unit = {},
     onNavigateToPurchases: () -> Unit = {},
     onNavigateToExpenses: () -> Unit = {},
+    onNavigateToLoans: () -> Unit = {},
+    onNavigateToHisaberKhata: () -> Unit = {},
     onNavigateToReports: () -> Unit = {},
     onNavigateToTrialBalance: () -> Unit = {},
     onNavigateToSales: () -> Unit = {},
@@ -135,6 +141,7 @@ fun HomeScreen(
     onNavigateToBranches: () -> Unit = {},
     onNavigateToSync: () -> Unit,
     onNavigateToNotifications: () -> Unit = {},
+    onNavigateToRoute: (String) -> Unit = {},
     onCheckForUpdates: () -> Unit = {},
     onLogoutSuccess: () -> Unit,
     modifier: Modifier = Modifier
@@ -142,6 +149,7 @@ fun HomeScreen(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     var showAccountMenu by remember { mutableStateOf(false) }
     var showDateMenu by remember { mutableStateOf(false) }
+    var showDeleteAccountDialog by remember { mutableStateOf(false) }
 
     LaunchedEffect(uiState.isLoggedOut) {
         if (uiState.isLoggedOut) {
@@ -152,6 +160,15 @@ fun HomeScreen(
     val avatarInitial = remember(uiState.user?.name) {
         val name = uiState.user?.name?.trim() ?: "Nazmul"
         if (name.isNotEmpty()) name.first().uppercase() else "N"
+    }
+
+    if (showDeleteAccountDialog) {
+        DeleteAccountDialog(
+            isDeleting = uiState.isDeletingAccount,
+            errorMessage = uiState.deleteAccountError,
+            onConfirm = { password -> viewModel.deleteAccount(password) },
+            onDismiss = { if (!uiState.isDeletingAccount) showDeleteAccountDialog = false }
+        )
     }
 
     Scaffold(
@@ -170,7 +187,11 @@ fun HomeScreen(
                 onNavigateToNotifications = onNavigateToNotifications,
                 onChangeOrganization = onChangeOrganization,
                 onLogout = { viewModel.logout() },
-                onLogoutAll = { viewModel.logoutAll() }
+                onLogoutAll = { viewModel.logoutAll() },
+                onDeleteAccount = {
+                    viewModel.clearDeleteAccountError()
+                    showDeleteAccountDialog = true
+                }
             )
         },
         bottomBar = {
@@ -214,6 +235,8 @@ fun HomeScreen(
                         onNavigateToCustomers = onNavigateToCustomers,
                         onNavigateToSuppliers = onNavigateToSuppliers,
                         onNavigateToExpenses = onNavigateToExpenses,
+                        onNavigateToLoans = onNavigateToLoans,
+                        onNavigateToHisaberKhata = onNavigateToHisaberKhata,
                         onNavigateToReports = onNavigateToReports,
                         onNavigateToSales = onNavigateToSales,
                         onOpenMenuTab = { viewModel.selectTab(HomeTab.MORE) }
@@ -230,6 +253,8 @@ fun HomeScreen(
                         onNavigateToSuppliers = onNavigateToSuppliers,
                         onNavigateToPurchases = onNavigateToPurchases,
                         onNavigateToExpenses = onNavigateToExpenses,
+                        onNavigateToLoans = onNavigateToLoans,
+                        onNavigateToHisaberKhata = onNavigateToHisaberKhata,
                         onNavigateToReports = onNavigateToReports,
                         onNavigateToTrialBalance = onNavigateToTrialBalance,
                         onNavigateToSales = onNavigateToSales,
@@ -240,6 +265,7 @@ fun HomeScreen(
                         onNavigateToTeam = onNavigateToTeam,
                         onNavigateToBranches = onNavigateToBranches,
                         onNavigateToSync = onNavigateToSync,
+                        onNavigateToRoute = onNavigateToRoute,
                         onCheckForUpdates = onCheckForUpdates
                     )
                 }
@@ -265,7 +291,8 @@ private fun HomeTopBar(
     onNavigateToNotifications: () -> Unit = {},
     onChangeOrganization: () -> Unit,
     onLogout: () -> Unit,
-    onLogoutAll: () -> Unit
+    onLogoutAll: () -> Unit,
+    onDeleteAccount: () -> Unit
 ) {
     Row(
         modifier = Modifier
@@ -449,6 +476,23 @@ private fun HomeTopBar(
                             onLogoutAll()
                         }
                     )
+
+                    HorizontalDivider()
+
+                    DropdownMenuItem(
+                        text = { Text("অ্যাকাউন্ট মুছে ফেলুন", style = MaterialTheme.typography.bodyMedium, color = Color(0xFFDC2626)) },
+                        leadingIcon = {
+                            Icon(
+                                imageVector = Icons.Default.DeleteForever,
+                                contentDescription = null,
+                                tint = Color(0xFFDC2626)
+                            )
+                        },
+                        onClick = {
+                            onShowAccountMenuChange(false)
+                            onDeleteAccount()
+                        }
+                    )
                 }
             }
         }
@@ -472,6 +516,8 @@ private fun HomeScreenContent(
     onNavigateToCustomers: () -> Unit,
     onNavigateToSuppliers: () -> Unit,
     onNavigateToExpenses: () -> Unit,
+    onNavigateToLoans: () -> Unit,
+    onNavigateToHisaberKhata: () -> Unit,
     onNavigateToReports: () -> Unit,
     onNavigateToSales: () -> Unit,
     onOpenMenuTab: () -> Unit
@@ -1594,6 +1640,8 @@ private fun MenuScreenContent(
     onNavigateToSuppliers: () -> Unit,
     onNavigateToPurchases: () -> Unit,
     onNavigateToExpenses: () -> Unit,
+    onNavigateToLoans: () -> Unit,
+    onNavigateToHisaberKhata: () -> Unit,
     onNavigateToReports: () -> Unit,
     onNavigateToTrialBalance: () -> Unit,
     onNavigateToSales: () -> Unit,
@@ -1604,6 +1652,7 @@ private fun MenuScreenContent(
     onNavigateToTeam: () -> Unit,
     onNavigateToBranches: () -> Unit,
     onNavigateToSync: () -> Unit,
+    onNavigateToRoute: (String) -> Unit = {},
     onCheckForUpdates: () -> Unit = {}
 ) {
     Column(
@@ -1722,12 +1771,12 @@ private fun MenuScreenContent(
             horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             MenuBigTile(
-                title = "খাতা",
-                subtitle = "বকেয়া হিসাব",
+                title = "হিসাবের খাতা",
+                subtitle = "বাকি ও নগদ বিক্রি",
                 icon = Icons.AutoMirrored.Filled.MenuBook,
                 iconBg = Color(0xFFFFF8E1),
                 iconTint = Color(0xFFF57F17),
-                onClick = onNavigateToCustomers,
+                onClick = onNavigateToHisaberKhata,
                 modifier = Modifier.weight(1f)
             )
             MenuBigTile(
@@ -1745,6 +1794,29 @@ private fun MenuScreenContent(
             horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             MenuBigTile(
+                title = "লোন ও কিস্তি",
+                subtitle = "ব্যাংক/ব্যক্তিগত ঋণ",
+                icon = Icons.Default.AccountBalance,
+                iconBg = Color(0xFFEDE7F6),
+                iconTint = Color(0xFF5E35B1),
+                onClick = onNavigateToLoans,
+                modifier = Modifier.weight(1f)
+            )
+            MenuBigTile(
+                title = "কাস্টমার খাতা",
+                subtitle = "বকেয়া টাকা সংগ্রহ",
+                icon = Icons.Default.AccountBalanceWallet,
+                iconBg = Color(0xFFFFF9C4),
+                iconTint = Color(0xFFF57F17),
+                onClick = onNavigateToCustomers,
+                modifier = Modifier.weight(1f)
+            )
+        }
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            MenuBigTile(
                 title = "লেনদেন",
                 subtitle = "সব লেনদেন দেখুন",
                 icon = Icons.Default.SwapHoriz,
@@ -1753,15 +1825,7 @@ private fun MenuScreenContent(
                 onClick = onNavigateToJournal,
                 modifier = Modifier.weight(1f)
             )
-            MenuBigTile(
-                title = "পেমেন্ট সংগ্রহ",
-                subtitle = "বকেয়া টাকা সংগ্রহ",
-                icon = Icons.Default.AccountBalanceWallet,
-                iconBg = Color(0xFFFFF9C4),
-                iconTint = Color(0xFFF57F17),
-                onClick = onNavigateToCustomers,
-                modifier = Modifier.weight(1f)
-            )
+            Spacer(modifier = Modifier.weight(1f))
         }
 
         // Section 3: রিপোর্ট ও বিশ্লেষণ
@@ -1788,6 +1852,39 @@ private fun MenuScreenContent(
                 onClick = onNavigateToTrialBalance,
                 modifier = Modifier.weight(1f)
             )
+        }
+
+        // Section: হিসাব, স্টক ও টুলস (website parity)
+        MenuSectionHeader("হিসাব, স্টক ও টুলস")
+        val parityTiles = listOf(
+            Triple("আর্থিক রিপোর্ট", "লাভ-ক্ষতি, ক্রয়, খরচ, স্টক", com.bebshaos.app.ui.navigation.Screen.FinancialReports.route) to Icons.Default.BarChart,
+            Triple("মূলধন ও তহবিল", "সম্পদ ও ফান্ড জমা", com.bebshaos.app.ui.navigation.Screen.Capital.route) to Icons.Default.AccountBalanceWallet,
+            Triple("হিসাবের লেনদেন", "অ্যাকাউন্ট লেজার", com.bebshaos.app.ui.navigation.Screen.LedgerStatement.route) to Icons.Default.SwapHoriz,
+            Triple("হিসাবের তালিকা", "চার্ট অফ অ্যাকাউন্টস", com.bebshaos.app.ui.navigation.Screen.ChartOfAccounts.route) to Icons.Default.PieChart,
+            Triple("স্টক আউট / ট্রান্সফার", "নষ্ট পণ্য ও শাখা ট্রান্সফার", com.bebshaos.app.ui.navigation.Screen.StockOperations.route) to Icons.Default.Storefront,
+            Triple("পণ্য আর্কাইভ", "আর্কাইভ ও রিস্টোর", com.bebshaos.app.ui.navigation.Screen.ProductArchive.route) to Icons.Default.Settings,
+            Triple("খরচের ক্যাটাগরি", "নতুন খাত যোগ", com.bebshaos.app.ui.navigation.Screen.ExpenseCategories.route) to Icons.Default.AccountBalanceWallet,
+            Triple("বারকোড লেবেল", "লেবেল তৈরি ও প্রিন্ট", com.bebshaos.app.ui.navigation.Screen.BarcodeLabels.route) to Icons.Default.Settings,
+            Triple("প্রতিষ্ঠানের সেটিংস", "নাম ও তথ্য", com.bebshaos.app.ui.navigation.Screen.OrganizationSettings.route) to Icons.Default.ManageAccounts
+        )
+        parityTiles.chunked(2).forEach { rowTiles ->
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                rowTiles.forEach { (info, icon) ->
+                    MenuBigTile(
+                        title = info.first,
+                        subtitle = info.second,
+                        icon = icon,
+                        iconBg = Color(0xFFFFF3E0),
+                        iconTint = Color(0xFFE65100),
+                        onClick = { onNavigateToRoute(info.third) },
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+                if (rowTiles.size == 1) Spacer(modifier = Modifier.weight(1f))
+            }
         }
 
         // Section 4: সেটআপ ও অন্যান্য
@@ -1997,3 +2094,60 @@ private fun QuickActionTile(
 }
 
 
+@Composable
+private fun DeleteAccountDialog(
+    isDeleting: Boolean,
+    errorMessage: String?,
+    onConfirm: (String?) -> Unit,
+    onDismiss: () -> Unit
+) {
+    var password by remember { mutableStateOf("") }
+    var confirmText by remember { mutableStateOf("") }
+    val canDelete = confirmText.trim().equals("DELETE", ignoreCase = true) && !isDeleting
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        icon = { Icon(Icons.Default.DeleteForever, contentDescription = null, tint = Color(0xFFDC2626)) },
+        title = { Text("অ্যাকাউন্ট মুছে ফেলবেন?") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(
+                    "আপনার অ্যাকাউন্ট সাথে সাথে বন্ধ হয়ে যাবে এবং আর লগইন করা যাবে না। " +
+                        "যেসব ব্যবসার আপনি একমাত্র মালিক, সেগুলোও বন্ধ হয়ে যাবে।\n\n" +
+                        "৩০ দিনের মধ্যে support@bebshaos.com এ যোগাযোগ করলে অ্যাকাউন্ট ও সব ডেটা ফেরত পাবেন। " +
+                        "৩০ দিন পর সব ডেটা স্থায়ীভাবে মুছে ফেলা হবে।",
+                    style = MaterialTheme.typography.bodyMedium
+                )
+                OutlinedTextField(
+                    value = password,
+                    onValueChange = { password = it },
+                    label = { Text("পাসওয়ার্ড") },
+                    supportingText = { Text("Google দিয়ে লগইন করলে খালি রাখুন") },
+                    visualTransformation = PasswordVisualTransformation(),
+                    singleLine = true,
+                    enabled = !isDeleting,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                OutlinedTextField(
+                    value = confirmText,
+                    onValueChange = { confirmText = it },
+                    label = { Text("নিশ্চিত করতে DELETE লিখুন") },
+                    singleLine = true,
+                    enabled = !isDeleting,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                if (errorMessage != null) {
+                    Text(errorMessage, color = Color(0xFFDC2626), style = MaterialTheme.typography.bodySmall)
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = { onConfirm(password) }, enabled = canDelete) {
+                Text(if (isDeleting) "মুছে ফেলা হচ্ছে..." else "অ্যাকাউন্ট মুছুন", color = if (canDelete) Color(0xFFDC2626) else Color.Gray)
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss, enabled = !isDeleting) { Text("বাদ দিন") }
+        }
+    )
+}

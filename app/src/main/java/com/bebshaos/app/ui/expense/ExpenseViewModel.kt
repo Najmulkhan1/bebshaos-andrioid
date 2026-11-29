@@ -36,13 +36,16 @@ data class ExpenseUiState(
     val expenseAmount: String = "",
     val expenseReference: String = "",
     val expenseNote: String = "",
-    val activeIdempotencyKey: String = UUID.randomUUID().toString()
+    val activeIdempotencyKey: String = UUID.randomUUID().toString(),
+    val cancelTarget: ExpenseRecord? = null,
+    val isCancelling: Boolean = false
 )
 
 class ExpenseViewModel(
     private val financeRepository: FinanceRepository,
     private val salesRepository: SalesRepository,
-    private val secureStorage: SecureStorage
+    private val secureStorage: SecureStorage,
+    private val operationsRepository: com.bebshaos.app.domain.repository.OperationsRepository? = null
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(ExpenseUiState())
@@ -194,14 +197,43 @@ class ExpenseViewModel(
         }
     }
 
+    // ─── Cancel expense (website parity) ─────────────────────────────────────
+
+    fun isCancellable(expense: ExpenseRecord): Boolean =
+        operationsRepository != null && !expense.status.equals("CANCELLED", true)
+
+    fun requestCancelExpense(expense: ExpenseRecord) {
+        if (isCancellable(expense)) _uiState.update { it.copy(cancelTarget = expense) }
+    }
+
+    fun dismissCancelExpense() = _uiState.update { it.copy(cancelTarget = null) }
+
+    fun confirmCancelExpense(reason: String) {
+        val repo = operationsRepository ?: return
+        val orgId = secureStorage.getActiveOrganizationId() ?: return
+        val expense = _uiState.value.cancelTarget ?: return
+        _uiState.update { it.copy(isCancelling = true) }
+        viewModelScope.launch {
+            repo.cancelExpense(orgId, expense.id, reason)
+                .onSuccess {
+                    _uiState.update {
+                        it.copy(isCancelling = false, cancelTarget = null, expenseSuccessMessage = "${expense.expenseNumber} বাতিল হয়েছে")
+                    }
+                    loadExpenses()
+                }
+                .onFailure { e -> _uiState.update { it.copy(isCancelling = false, cancelTarget = null, errorMessage = e.message) } }
+        }
+    }
+
     class Factory(
         private val financeRepository: FinanceRepository,
         private val salesRepository: SalesRepository,
-        private val secureStorage: SecureStorage
+        private val secureStorage: SecureStorage,
+        private val operationsRepository: com.bebshaos.app.domain.repository.OperationsRepository? = null
     ) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>): T {
-            return ExpenseViewModel(financeRepository, salesRepository, secureStorage) as T
+            return ExpenseViewModel(financeRepository, salesRepository, secureStorage, operationsRepository) as T
         }
     }
 }

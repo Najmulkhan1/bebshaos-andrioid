@@ -37,6 +37,22 @@ interface MasterDataRepository {
         status: String = "ACTIVE"
     ): Result<Product>
 
+    suspend fun updateProduct(
+        organizationId: String,
+        productId: String,
+        name: String,
+        categoryId: String? = null,
+        sku: String? = null,
+        barcode: String? = null,
+        brand: String? = null,
+        unit: String = "pcs",
+        purchasePrice: Double = 0.0,
+        sellingPrice: Double = 0.0,
+        taxRate: Double = 0.0,
+        minStock: Int = 0,
+        status: String = "ACTIVE"
+    ): Result<Product>
+
     suspend fun createCategory(
         organizationId: String,
         name: String,

@@ -16,8 +16,12 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Business
+import androidx.compose.material.icons.filled.Storefront
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -43,6 +47,7 @@ import com.bebshaos.app.ui.components.FullScreenLoading
 fun OrganizationSelectScreen(
     viewModel: OrganizationSelectViewModel,
     onOrganizationSelected: () -> Unit,
+    onLoggedOut: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -50,6 +55,12 @@ fun OrganizationSelectScreen(
     LaunchedEffect(uiState.isOrganizationSelected) {
         if (uiState.isOrganizationSelected) {
             onOrganizationSelected()
+        }
+    }
+
+    LaunchedEffect(uiState.isLoggedOut) {
+        if (uiState.isLoggedOut) {
+            onLoggedOut()
         }
     }
 
@@ -95,14 +106,53 @@ fun OrganizationSelectScreen(
                         verticalArrangement = Arrangement.Center,
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
-                        Text(
-                            text = "No organizations found",
-                            style = MaterialTheme.typography.titleMedium,
-                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
+                        Icon(
+                            imageVector = Icons.Default.Storefront,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(56.dp)
                         )
                         Spacer(modifier = Modifier.height(16.dp))
-                        Button(onClick = { viewModel.loadOrganizations() }) {
-                            Text("Refresh")
+                        Text(
+                            text = "আপনার দোকান তৈরি করুন",
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Text(
+                            text = "এই অ্যাকাউন্টে এখনো কোনো দোকান নেই। দোকানের নাম দিয়ে শুরু করুন।",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
+                        )
+                        Spacer(modifier = Modifier.height(20.dp))
+                        OutlinedTextField(
+                            value = uiState.newStoreName,
+                            onValueChange = viewModel::onNewStoreNameChange,
+                            label = { Text("দোকানের নাম") },
+                            singleLine = true,
+                            enabled = !uiState.isCreatingStore,
+                            isError = uiState.createStoreError != null,
+                            supportingText = uiState.createStoreError?.let { err -> { Text(err) } },
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        Spacer(modifier = Modifier.height(12.dp))
+                        Button(
+                            onClick = viewModel::createStore,
+                            enabled = !uiState.isCreatingStore,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            if (uiState.isCreatingStore) {
+                                CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
+                            } else {
+                                Text("দোকান তৈরি করুন")
+                            }
+                        }
+                        Spacer(modifier = Modifier.height(8.dp))
+                        TextButton(onClick = { viewModel.loadOrganizations() }, enabled = !uiState.isCreatingStore) {
+                            Text("আবার চেক করুন")
+                        }
+                        TextButton(onClick = viewModel::logout, enabled = !uiState.isCreatingStore) {
+                            Text("অন্য অ্যাকাউন্টে লগইন করুন")
                         }
                     }
                 }
