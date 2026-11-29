@@ -16,7 +16,11 @@ data class OrganizationSelectUiState(
     val activeOrganization: Organization? = null,
     val isLoading: Boolean = false,
     val errorMessage: String? = null,
-    val isOrganizationSelected: Boolean = false
+    val isOrganizationSelected: Boolean = false,
+    val newStoreName: String = "",
+    val isCreatingStore: Boolean = false,
+    val createStoreError: String? = null,
+    val isLoggedOut: Boolean = false
 )
 
 class OrganizationSelectViewModel(
@@ -66,6 +70,49 @@ class OrganizationSelectViewModel(
                     isOrganizationSelected = true
                 )
             }
+        }
+    }
+
+    fun onNewStoreNameChange(value: String) {
+        _uiState.update { it.copy(newStoreName = value, createStoreError = null) }
+    }
+
+    /** First-time users (e.g. a new Google sign-in) have no organization yet; let them create one here. */
+    fun createStore() {
+        val name = _uiState.value.newStoreName.trim()
+        if (name.length < 2) {
+            _uiState.update { it.copy(createStoreError = "দোকানের নাম কমপক্ষে ২ অক্ষরের হতে হবে") }
+            return
+        }
+        if (_uiState.value.isCreatingStore) return
+        viewModelScope.launch {
+            _uiState.update { it.copy(isCreatingStore = true, createStoreError = null) }
+            authRepository.createOrganization(name)
+                .onSuccess { org ->
+                    _uiState.update {
+                        it.copy(
+                            isCreatingStore = false,
+                            organizations = listOf(org),
+                            activeOrganization = org,
+                            isOrganizationSelected = true
+                        )
+                    }
+                }
+                .onFailure { e ->
+                    _uiState.update {
+                        it.copy(
+                            isCreatingStore = false,
+                            createStoreError = e.localizedMessage ?: "দোকান তৈরি করা যায়নি"
+                        )
+                    }
+                }
+        }
+    }
+
+    fun logout() {
+        viewModelScope.launch {
+            authRepository.logout()
+            _uiState.update { it.copy(isLoggedOut = true) }
         }
     }
 

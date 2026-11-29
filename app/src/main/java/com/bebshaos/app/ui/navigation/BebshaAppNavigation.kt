@@ -111,6 +111,11 @@ fun BebshaAppNavigation(
                     navController.navigate(Screen.Home.route) {
                         popUpTo(Screen.OrganizationSelect.route) { inclusive = true }
                     }
+                },
+                onLoggedOut = {
+                    navController.navigate(Screen.Login.route) {
+                        popUpTo(Screen.OrganizationSelect.route) { inclusive = true }
+                    }
                 }
             )
         }
