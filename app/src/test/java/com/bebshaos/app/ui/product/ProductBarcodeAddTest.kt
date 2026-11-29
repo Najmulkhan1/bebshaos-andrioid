@@ -34,6 +34,8 @@ class ProductBarcodeAddTest {
         every { secureStorage.getActiveOrganizationId() } returns "org-test-1"
         every { masterDataRepository.observeProducts("org-test-1") } returns flowOf(emptyList())
         every { masterDataRepository.observeCategories("org-test-1") } returns flowOf(emptyList())
+        coEvery { masterDataRepository.refreshProducts(any()) } returns Result.success(Unit)
+        coEvery { masterDataRepository.getInventory(any(), any(), any()) } returns Result.success(emptyList())
     }
 
     @After

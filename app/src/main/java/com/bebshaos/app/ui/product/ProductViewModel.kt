@@ -28,6 +28,8 @@ data class ProductUiState(
     val errorMessage: String? = null,
     val successMessage: String? = null,
     val categories: List<Category> = emptyList(),
+    /** Real on-hand quantity per product (summed over branches); missing = no stock record = 0. */
+    val stockByProductId: Map<String, Double> = emptyMap(),
     // Form fields
     val newProductName: String = "",
     val newProductSku: String = "",
@@ -99,6 +101,10 @@ class ProductViewModel(
                 if (!isBackground) {
                     _uiState.update { it.copy(errorMessage = error.localizedMessage ?: "Failed to refresh products") }
                 }
+            }
+            masterDataRepository.getInventory(organizationId = orgId).onSuccess { items ->
+                val stock = items.groupBy { it.productId }.mapValues { (_, rows) -> rows.sumOf { it.quantity } }
+                _uiState.update { it.copy(stockByProductId = stock) }
             }
             if (!isBackground) {
                 _uiState.update { it.copy(isRefreshing = false) }

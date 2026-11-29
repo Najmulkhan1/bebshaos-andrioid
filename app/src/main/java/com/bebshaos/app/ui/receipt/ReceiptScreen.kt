@@ -140,7 +140,7 @@ fun ReceiptScreen(
                         )
                         if (sale.completedAt != null) {
                             Text(
-                                text = "Date: ${sale.completedAt}",
+                                text = "Date: ${com.bebshaos.app.util.DisplayDates.receiptDateTime(sale.completedAt)}",
                                 style = MaterialTheme.typography.bodySmall
                             )
                         }

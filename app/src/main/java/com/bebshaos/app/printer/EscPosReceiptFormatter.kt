@@ -51,7 +51,7 @@ object EscPosReceiptFormatter {
         write(ESC_ALIGN_LEFT)
         writeLine(formatTwoColumn("Receipt:", sale.saleNumber, cpl))
         sale.completedAt?.let {
-            writeLine(formatTwoColumn("Date:", it.take(19).replace("T", " "), cpl))
+            writeLine(formatTwoColumn("Date:", com.bebshaos.app.util.DisplayDates.receiptDateTime(it) ?: it, cpl))
         }
         val customerText = sale.customerName ?: "Walk-in Customer"
         writeLine(formatTwoColumn("Customer:", customerText, cpl))

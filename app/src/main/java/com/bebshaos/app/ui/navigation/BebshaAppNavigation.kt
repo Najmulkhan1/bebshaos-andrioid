@@ -140,7 +140,7 @@ fun BebshaAppNavigation(
                     navController.navigate(Screen.Categories.route)
                 },
                 onNavigateToProducts = {
-                    navController.navigate(Screen.Products.route)
+                    navController.navigate(Screen.Products.createRoute())
                 },
                 onNavigateToCustomers = {
                     navController.navigate(Screen.Customers.route)
@@ -319,7 +319,8 @@ fun BebshaAppNavigation(
                 }
             )
         ) { backStackEntry ->
-            val passedBarcode = backStackEntry.arguments?.getString("barcode")
+            // Ignore an unfilled "{barcode}" placeholder from a raw route string.
+            val passedBarcode = backStackEntry.arguments?.getString("barcode")?.takeUnless { it.startsWith("{") }
             val productViewModel: com.bebshaos.app.ui.product.ProductViewModel = viewModel(
                 factory = com.bebshaos.app.ui.product.ProductViewModel.Factory(
                     masterDataRepository = appContainer.masterDataRepository,
@@ -457,7 +458,7 @@ fun BebshaAppNavigation(
                 secureStorage = appContainer.secureStorage,
                 onNavigateBack = { navController.popBackStack() },
                 onNavigateToSales = { navController.navigate(Screen.Sales.route) },
-                onNavigateToProducts = { navController.navigate(Screen.Products.route) },
+                onNavigateToProducts = { navController.navigate(Screen.Products.createRoute()) },
                 onNavigateToCustomers = { navController.navigate(Screen.Customers.route) },
                 onNavigateToExpenses = { navController.navigate(Screen.Expenses.route) },
                 onNavigateToInventory = { navController.navigate(Screen.Inventory.route) },
