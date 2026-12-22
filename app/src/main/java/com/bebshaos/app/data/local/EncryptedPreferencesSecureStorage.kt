@@ -44,6 +44,7 @@ class EncryptedPreferencesSecureStorage(context: Context) : SecureStorage {
                 .remove(KEY_ACTIVE_ORG_NAME)
                 .remove(KEY_ACTIVE_ORG_SLUG)
                 .remove(KEY_ACTIVE_ORG_ROLE)
+                .remove(KEY_ACTIVE_ORG_BUSINESS_TYPE)
                 .apply()
         } else {
             sharedPreferences.edit().putString(KEY_ACTIVE_ORG_ID, orgId).apply()
@@ -59,6 +60,7 @@ class EncryptedPreferencesSecureStorage(context: Context) : SecureStorage {
                 .remove(KEY_ACTIVE_ORG_NAME)
                 .remove(KEY_ACTIVE_ORG_SLUG)
                 .remove(KEY_ACTIVE_ORG_ROLE)
+                .remove(KEY_ACTIVE_ORG_BUSINESS_TYPE)
         } else {
             editor.putString(KEY_ACTIVE_ORG_ID, orgId)
             if (name != null) editor.putString(KEY_ACTIVE_ORG_NAME, name) else editor.remove(KEY_ACTIVE_ORG_NAME)
@@ -74,6 +76,16 @@ class EncryptedPreferencesSecureStorage(context: Context) : SecureStorage {
 
     override fun getActiveOrganizationRole(): String? = sharedPreferences.getString(KEY_ACTIVE_ORG_ROLE, null)
 
+    override fun saveActiveOrganizationBusinessType(businessType: String?) {
+        val editor = sharedPreferences.edit()
+        if (businessType.isNullOrBlank()) editor.remove(KEY_ACTIVE_ORG_BUSINESS_TYPE)
+        else editor.putString(KEY_ACTIVE_ORG_BUSINESS_TYPE, businessType)
+        editor.apply()
+    }
+
+    override fun getActiveOrganizationBusinessType(): String? =
+        sharedPreferences.getString(KEY_ACTIVE_ORG_BUSINESS_TYPE, null)
+
     override fun clear() {
         sharedPreferences.edit().clear().apply()
     }
@@ -87,5 +99,6 @@ class EncryptedPreferencesSecureStorage(context: Context) : SecureStorage {
         private const val KEY_ACTIVE_ORG_NAME = "active_org_name"
         private const val KEY_ACTIVE_ORG_SLUG = "active_org_slug"
         private const val KEY_ACTIVE_ORG_ROLE = "active_org_role"
+        private const val KEY_ACTIVE_ORG_BUSINESS_TYPE = "active_org_business_type"
     }
 }

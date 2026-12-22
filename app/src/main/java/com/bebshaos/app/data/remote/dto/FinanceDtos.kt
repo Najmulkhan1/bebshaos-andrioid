@@ -244,7 +244,12 @@ data class CreatePurchaseItemRequestDto(
     val quantity: Double,
     val unitCost: Double,
     val discount: Double? = 0.0,
-    val tax: Double? = 0.0
+    val tax: Double? = 0.0,
+    val batchNo: String? = null,
+    val expiryDate: String? = null,
+    val manufactureDate: String? = null,
+    /** Base units per entered unit; left out for plain pieces. */
+    val unitFactor: Int? = null
 )
 
 @Serializable
@@ -276,10 +281,14 @@ data class PurchaseItemDto(
     val productId: String,
     val quantity: Double,
     val unitCost: Double,
-    val subtotal: Double,
+    // The server sends `lineTotal` for purchase items; subtotal/total are optional so the
+    // purchase (and the list) still decodes.
+    val subtotal: Double = 0.0,
     val discount: Double = 0.0,
     val tax: Double = 0.0,
-    val total: Double,
+    val total: Double = 0.0,
+    val lineTotal: Double = 0.0,
+    val batchId: String? = null,
     val product: PurchaseProductInfoDto? = null
 )
 

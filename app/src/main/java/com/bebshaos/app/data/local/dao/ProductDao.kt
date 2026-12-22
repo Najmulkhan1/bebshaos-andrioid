@@ -24,7 +24,9 @@ interface ProductDao {
           AND (name LIKE '%' || :query || '%' 
                OR sku LIKE '%' || :query || '%' 
                OR barcode LIKE '%' || :query || '%' 
-               OR brand LIKE '%' || :query || '%')
+               OR brand LIKE '%' || :query || '%'
+               OR genericName LIKE '%' || :query || '%'
+               OR unitsJson LIKE '%"barcode":"' || :query || '"%')
         ORDER BY name ASC
     """)
     fun searchProductsFlow(organizationId: String, query: String): Flow<List<ProductEntity>>

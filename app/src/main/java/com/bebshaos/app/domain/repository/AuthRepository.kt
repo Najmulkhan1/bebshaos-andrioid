@@ -17,7 +17,7 @@ interface AuthRepository {
     suspend fun register(name: String, email: String, password: String): Result<RegisterResponseDto>
     suspend fun verifyEmailOtp(userId: String, otp: String): Result<Unit>
     suspend fun resendEmailOtp(userId: String): Result<Unit>
-    suspend fun createOrganization(name: String): Result<Organization>
+    suspend fun createOrganization(name: String, businessType: String = "RETAIL"): Result<Organization>
     suspend fun logout(): Result<Unit>
     suspend fun logoutAll(): Result<Unit>
     suspend fun deleteAccount(password: String?): Result<Unit>

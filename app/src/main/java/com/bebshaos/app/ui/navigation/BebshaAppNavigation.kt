@@ -745,6 +745,13 @@ fun BebshaAppNavigation(
             com.bebshaos.app.ui.product.ProductArchiveScreen(viewModel = vm, onNavigateBack = { navController.popBackStack() })
         }
 
+        composable(Screen.Expiry.route) {
+            val vm: com.bebshaos.app.ui.inventory.ExpiryViewModel = viewModel(
+                factory = com.bebshaos.app.ui.inventory.ExpiryViewModel.Factory(appContainer.operationsRepository)
+            )
+            com.bebshaos.app.ui.inventory.ExpiryScreen(viewModel = vm, onNavigateBack = { navController.popBackStack() })
+        }
+
         composable(Screen.StockOperations.route) {
             val vm: com.bebshaos.app.ui.inventory.StockOperationsViewModel = viewModel(
                 factory = com.bebshaos.app.ui.inventory.StockOperationsViewModel.Factory(

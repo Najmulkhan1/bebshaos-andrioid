@@ -18,6 +18,7 @@ data class OrganizationSelectUiState(
     val errorMessage: String? = null,
     val isOrganizationSelected: Boolean = false,
     val newStoreName: String = "",
+    val newStoreBusinessType: String = com.bebshaos.app.domain.model.BusinessTypes.RETAIL,
     val isCreatingStore: Boolean = false,
     val createStoreError: String? = null,
     val isLoggedOut: Boolean = false
@@ -78,6 +79,10 @@ class OrganizationSelectViewModel(
     }
 
     /** First-time users (e.g. a new Google sign-in) have no organization yet; let them create one here. */
+    fun onNewStoreBusinessTypeChange(value: String) {
+        _uiState.update { it.copy(newStoreBusinessType = value) }
+    }
+
     fun createStore() {
         val name = _uiState.value.newStoreName.trim()
         if (name.length < 2) {
@@ -87,7 +92,7 @@ class OrganizationSelectViewModel(
         if (_uiState.value.isCreatingStore) return
         viewModelScope.launch {
             _uiState.update { it.copy(isCreatingStore = true, createStoreError = null) }
-            authRepository.createOrganization(name)
+            authRepository.createOrganization(name, _uiState.value.newStoreBusinessType)
                 .onSuccess { org ->
                     _uiState.update {
                         it.copy(

@@ -167,6 +167,10 @@ class LoginViewModel(
         }
     }
 
+    fun onBusinessTypeChanged(value: String) {
+        _uiState.update { it.copy(businessType = value) }
+    }
+
     fun onOwnerNameChanged(newName: String) {
         _uiState.update {
             it.copy(
@@ -367,7 +371,8 @@ class LoginViewModel(
 
             // 3. Create Store (Organization)
             val orgRes = authRepository.createOrganization(
-                name = currentState.storeName.trim()
+                name = currentState.storeName.trim(),
+                businessType = currentState.businessType
             )
 
             // Even if org creation was already completed or returned an org, we are logged in with active org

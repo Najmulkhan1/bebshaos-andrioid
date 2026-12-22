@@ -368,7 +368,11 @@ class FinanceRepositoryImpl(
                     quantity = item.quantity.toDouble(),
                     unitCost = item.unitCost.toDouble(),
                     discount = item.discount.toDouble(),
-                    tax = item.tax.toDouble()
+                    tax = item.tax.toDouble(),
+                    batchNo = item.batchNo?.trim()?.ifBlank { null },
+                    expiryDate = item.expiryDate?.trim()?.ifBlank { null },
+                    manufactureDate = item.manufactureDate?.trim()?.ifBlank { null },
+                    unitFactor = item.unitFactor.takeIf { it > 1 }
                 )
             }
             val request = CreatePurchaseRequestDto(

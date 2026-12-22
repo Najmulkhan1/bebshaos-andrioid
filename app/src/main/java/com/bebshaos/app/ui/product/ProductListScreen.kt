@@ -1,5 +1,29 @@
 package com.bebshaos.app.ui.product
 
+import com.bebshaos.app.ui.theme.BsBadge
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.HorizontalDivider
+import com.bebshaos.app.ui.theme.BsCard
+import com.bebshaos.app.ui.theme.BsChip
+import com.bebshaos.app.ui.theme.BsColors
+import com.bebshaos.app.ui.theme.BsDivider
+import com.bebshaos.app.ui.theme.BsDropdownField
+import com.bebshaos.app.ui.theme.BsPrimaryButton
+import com.bebshaos.app.ui.theme.BsRadius
+import com.bebshaos.app.ui.theme.BsSecondaryButton
+import com.bebshaos.app.ui.theme.BsTextButton
+import com.bebshaos.app.ui.theme.BsTextField
+import com.bebshaos.app.ui.theme.BsTone
+import com.bebshaos.app.ui.theme.BsTopBar
+import com.bebshaos.app.ui.theme.BsType
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -93,12 +117,12 @@ import java.util.Locale
 import androidx.compose.foundation.layout.statusBarsPadding
 
 // Design Palette
-private val ScreenBg = Color(0xFFF9F7F4)
-private val CardBg = Color(0xFFFFFFFF)
-private val BrandTerracotta = Color(0xFF8B3A14)
-private val TextDark = Color(0xFF2C1810)
-private val TextMuted = Color(0xFF8D7B70)
-private val BorderColor = Color(0xFFECE7E0)
+private val ScreenBg = BsColors.Canvas
+private val CardBg = BsColors.Surface
+private val BrandTerracotta = BsColors.Brand
+private val TextDark = BsColors.Ink
+private val TextMuted = BsColors.InkMuted
+private val BorderColor = BsColors.Border
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -149,6 +173,7 @@ fun ProductListScreen(
             onMinStockChange = { viewModel.onProductFieldChanged(minStock = it) },
             onStatusChange = { viewModel.onProductFieldChanged(status = it) },
             onCategorySelected = { viewModel.onProductFieldChanged(categoryId = it) },
+            onPharmacyChange = viewModel::onPharmacyFormChanged,
             onSave = viewModel::saveProduct,
             onDismiss = viewModel::dismissAddProductDialog
         )
@@ -156,55 +181,22 @@ fun ProductListScreen(
     }
 
     Scaffold(
-        modifier = modifier
-            .fillMaxSize()
-            .background(ScreenBg),
+        modifier = modifier.fillMaxSize(),
         containerColor = ScreenBg,
         topBar = {
-            // Header matching Mockup Screen 3: Back Arrow + পণ্য (Products) + Add (+) Brown Circle Button
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(ScreenBg)
-                    .statusBarsPadding()
-                    .padding(horizontal = 8.dp, vertical = 6.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    IconButton(onClick = onNavigateBack) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Back",
-                            tint = TextDark
-                        )
-                    }
-                    Spacer(modifier = Modifier.width(4.dp))
-                    Text(
-                        text = "পণ্য (Products)",
-                        fontSize = 18.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = TextDark
+            BsTopBar(
+                title = if (uiState.isPharmacy) "ওষুধ ও পণ্য" else "পণ্য",
+                subtitle = "${products.size} টি",
+                onBack = onNavigateBack,
+                actions = {
+                    BsPrimaryButton(
+                        text = "নতুন",
+                        leadingIcon = Icons.Default.Add,
+                        onClick = { viewModel.showAddProductDialog() },
+                        modifier = Modifier.padding(end = 8.dp).height(40.dp)
                     )
                 }
-
-                // Brown Circular Add Button (+) matching Screen 3
-                Box(
-                    modifier = Modifier
-                        .padding(end = 8.dp)
-                        .size(36.dp)
-                        .background(BrandTerracotta, shape = CircleShape)
-                        .clickable { viewModel.showAddProductDialog() },
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Add,
-                        contentDescription = "Add Product",
-                        tint = Color.White,
-                        modifier = Modifier.size(20.dp)
-                    )
-                }
-            }
+            )
         },
         bottomBar = {
             BebshaBottomNavBar(
@@ -232,96 +224,43 @@ fun ProductListScreen(
             val inStock = products.count { stockOf(it.id) > 0 }
             val outStock = totalCount - inStock
 
+            val pScanContext = androidx.compose.ui.platform.LocalContext.current
+            BsTextField(
+                value = uiState.searchQuery,
+                onValueChange = viewModel::onSearchQueryChanged,
+                placeholder = "নাম, কোড বা বারকোড",
+                leadingIcon = Icons.Default.Search,
+                trailing = {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        if (uiState.searchQuery.isNotBlank()) {
+                            IconButton(onClick = { viewModel.onSearchQueryChanged("") }) {
+                                Icon(Icons.Default.Clear, contentDescription = "মুছুন", tint = TextMuted, modifier = Modifier.size(18.dp))
+                            }
+                        }
+                        IconButton(onClick = {
+                            com.bebshaos.app.util.BarcodeScannerHelper.scanBarcode(
+                                context = pScanContext,
+                                onSuccess = { barcode -> viewModel.onSearchQueryChanged(barcode) }
+                            )
+                        }) {
+                            Icon(Icons.Default.QrCodeScanner, contentDescription = "বারকোড স্ক্যান", tint = BrandTerracotta, modifier = Modifier.size(22.dp))
+                        }
+                    }
+                },
+                modifier = Modifier.padding(top = 12.dp)
+            )
+
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .horizontalScroll(rememberScrollState())
-                    .padding(vertical = 4.dp),
+                    .padding(vertical = 12.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                // Tab 1: সব (Count)
-                StockFilterPill(
-                    title = "সব ($totalCount)",
-                    isSelected = selectedStockTab == "সব",
-                    onClick = { selectedStockTab = "সব" }
-                )
-                // Tab 2: স্টকে আছে (Count)
-                StockFilterPill(
-                    title = "স্টকে আছে ($inStock)",
-                    isSelected = selectedStockTab == "স্টকে আছে",
-                    onClick = { selectedStockTab = "স্টকে আছে" }
-                )
-                // Tab 3: স্টক শেষ (Count)
-                StockFilterPill(
-                    title = "স্টক শেষ ($outStock)",
-                    isSelected = selectedStockTab == "স্টক শেষ",
-                    onClick = { selectedStockTab = "স্টক শেষ" }
-                )
+                StockFilterPill("সব · $totalCount", selectedStockTab == "সব") { selectedStockTab = "সব" }
+                StockFilterPill("স্টকে আছে · $inStock", selectedStockTab == "স্টকে আছে") { selectedStockTab = "স্টকে আছে" }
+                StockFilterPill("স্টক শেষ · $outStock", selectedStockTab == "স্টক শেষ") { selectedStockTab = "স্টক শেষ" }
             }
-
-            // Search Bar with Filter Icon matching Mockup Screen 3
-            OutlinedTextField(
-                value = uiState.searchQuery,
-                onValueChange = viewModel::onSearchQueryChanged,
-                placeholder = {
-                    Text(
-                        text = "পণ্য খুঁজুন... (নাম, কোড, বারকোড)",
-                        fontSize = 13.sp,
-                        color = TextMuted
-                    )
-                },
-                leadingIcon = {
-                    Icon(
-                        imageVector = Icons.Default.Search,
-                        contentDescription = null,
-                        tint = TextDark,
-                        modifier = Modifier.size(20.dp)
-                    )
-                },
-                trailingIcon = {
-                    val pContext = androidx.compose.ui.platform.LocalContext.current
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        if (uiState.searchQuery.isNotBlank()) {
-                            IconButton(onClick = { viewModel.onSearchQueryChanged("") }) {
-                                Icon(
-                                    imageVector = Icons.Default.Clear,
-                                    contentDescription = "Clear",
-                                    tint = TextMuted,
-                                    modifier = Modifier.size(18.dp)
-                                )
-                            }
-                        }
-                        IconButton(
-                            onClick = {
-                                com.bebshaos.app.util.BarcodeScannerHelper.scanBarcode(
-                                    context = pContext,
-                                    onSuccess = { barcode ->
-                                        viewModel.onSearchQueryChanged(barcode)
-                                    }
-                                )
-                            }
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.QrCodeScanner,
-                                contentDescription = "Scan Barcode",
-                                tint = BrandTerracotta,
-                                modifier = Modifier.size(20.dp)
-                            )
-                        }
-                    }
-                },
-                singleLine = true,
-                shape = RoundedCornerShape(14.dp),
-                colors = OutlinedTextFieldDefaults.colors(
-                    focusedContainerColor = CardBg,
-                    unfocusedContainerColor = CardBg,
-                    focusedBorderColor = BrandTerracotta,
-                    unfocusedBorderColor = BorderColor
-                ),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(vertical = 8.dp)
-            )
 
             uiState.errorMessage?.let { msg ->
                 ErrorBanner(
@@ -333,15 +272,19 @@ fun ProductListScreen(
 
             if (filteredProducts.isEmpty() && !uiState.isRefreshing) {
                 EmptyStateView(
-                    message = if (uiState.searchQuery.isNotBlank()) "কোনো পণ্য পাওয়া যায়নি: \"${uiState.searchQuery}\"" else "কোনো পণ্য নেই। উপরে + আইকনে ক্লিক করে পণ্য যোগ করুন।"
+                    message = if (uiState.searchQuery.isNotBlank()) "\"${uiState.searchQuery}\" নামে কোনো পণ্য পাওয়া যায়নি" else "এখনো কোনো পণ্য নেই। উপরে \"নতুন\" চেপে পণ্য যোগ করুন।"
                 )
             } else {
                 LazyColumn(
-                    modifier = Modifier.fillMaxSize(),
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
-                    contentPadding = PaddingValues(top = 4.dp, bottom = 16.dp)
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .clip(RoundedCornerShape(topStart = BsRadius.card, topEnd = BsRadius.card))
+                        .background(BsColors.Surface)
+                        .border(1.dp, BorderColor, RoundedCornerShape(topStart = BsRadius.card, topEnd = BsRadius.card)),
+                    contentPadding = PaddingValues(bottom = 16.dp)
                 ) {
-                    items(filteredProducts, key = { it.id }) { product ->
+                    itemsIndexed(filteredProducts, key = { _, p -> p.id }) { index, product ->
+                        if (index > 0) BsDivider(inset = 72.dp)
                         ProductItemCardView(
                             product = product,
                             stockQuantity = stockOf(product.id),
@@ -360,21 +303,7 @@ private fun StockFilterPill(
     isSelected: Boolean,
     onClick: () -> Unit
 ) {
-    Box(
-        modifier = Modifier
-            .clip(RoundedCornerShape(16.dp))
-            .background(if (isSelected) BrandTerracotta else CardBg)
-            .border(1.dp, if (isSelected) BrandTerracotta else BorderColor, RoundedCornerShape(16.dp))
-            .clickable(onClick = onClick)
-            .padding(horizontal = 14.dp, vertical = 6.dp)
-    ) {
-        Text(
-            text = title,
-            fontSize = 12.5.sp,
-            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-            color = if (isSelected) Color.White else TextDark
-        )
-    }
+    BsChip(label = title, selected = isSelected, onClick = onClick)
 }
 
 @Composable
@@ -385,106 +314,70 @@ private fun ProductItemCardView(
 ) {
     val stockText = if (stockQuantity % 1.0 == 0.0) stockQuantity.toLong().toString() else stockQuantity.toString()
     val priceFormatted = NumberFormat.getNumberInstance(Locale.US).format(product.sellingPrice)
-    var menuExpanded by remember { mutableStateOf(false) }
+    val (stockLabel, stockTone) = when {
+        stockQuantity <= 0 -> "স্টক শেষ" to BsTone.Danger
+        stockQuantity <= product.minStock -> "কম: $stockText ${product.unit}" to BsTone.Warning
+        else -> "$stockText ${product.unit}" to BsTone.Success
+    }
+    val subText = listOfNotNull(
+        product.sku?.takeIf { it.isNotBlank() },
+        product.categoryName?.takeIf { it.isNotBlank() }
+    ).joinToString(" · ")
+    val medicine = com.bebshaos.app.util.PharmacyText.medicineLine(product)
+    val shelf = com.bebshaos.app.util.PharmacyText.shelfLabel(product)
 
-    Card(
-        shape = RoundedCornerShape(14.dp),
-        colors = CardDefaults.cardColors(containerColor = CardBg),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
+    Row(
         modifier = Modifier
             .fillMaxWidth()
-            .border(1.dp, BorderColor, shape = RoundedCornerShape(14.dp))
             .clickable(onClick = onEditClick)
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.Top
     ) {
-        Row(
+        Box(
             modifier = Modifier
-                .fillMaxWidth()
-                .padding(14.dp),
-            verticalAlignment = Alignment.CenterVertically
+                .size(40.dp)
+                .clip(RoundedCornerShape(BsRadius.sm))
+                .background(BsColors.SurfaceSunken),
+            contentAlignment = Alignment.Center
         ) {
-            // Product Icon box
-            Box(
-                modifier = Modifier
-                    .size(46.dp)
-                    .background(Color(0xFFF4EDE7), shape = RoundedCornerShape(10.dp)),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = Icons.Default.Inventory2,
-                    contentDescription = null,
-                    tint = BrandTerracotta,
-                    modifier = Modifier.size(24.dp)
-                )
+            Text(
+                text = product.name.trim().take(1).uppercase().ifEmpty { "?" },
+                style = MaterialTheme.typography.titleMedium,
+                color = BsColors.InkSecondary
+            )
+        }
+
+        Spacer(modifier = Modifier.width(12.dp))
+
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(
+                text = product.name,
+                style = MaterialTheme.typography.titleSmall,
+                color = TextDark,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
+            if (subText.isNotEmpty()) {
+                Text(text = subText, style = MaterialTheme.typography.bodySmall, color = TextMuted, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
-
-            Spacer(modifier = Modifier.width(12.dp))
-
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = product.name,
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = TextDark,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                val subText = buildString {
-                    if (!product.sku.isNullOrBlank()) append("SKU: ${product.sku}")
-                    if (!product.barcode.isNullOrBlank()) {
-                        if (isNotEmpty()) append(" • ")
-                        append("বারকোড: ${product.barcode}")
-                    }
-                    if (isEmpty()) append(product.categoryName ?: "N/A")
-                }
-                Text(
-                    text = subText,
-                    fontSize = 11.5.sp,
-                    color = TextMuted
-                )
-                Text(
-                    text = if (stockQuantity > 0) "স্টক: $stockText" else "স্টক নেই",
-                    fontSize = 11.5.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = if (stockQuantity > 0) Color(0xFF047857) else Color(0xFFDC2626),
-                    modifier = Modifier.padding(top = 2.dp)
-                )
-            }
-
-            // Price on right + 3 dots icon
-            Column(horizontalAlignment = Alignment.End) {
-                Box {
-                    IconButton(
-                        onClick = { menuExpanded = true },
-                        modifier = Modifier.size(28.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.MoreVert,
-                            contentDescription = "Options",
-                            tint = TextMuted,
-                            modifier = Modifier.size(20.dp)
-                        )
-                    }
-                    DropdownMenu(
-                        expanded = menuExpanded,
-                        onDismissRequest = { menuExpanded = false }
-                    ) {
-                        DropdownMenuItem(
-                            text = { Text("Edit Product") },
-                            onClick = {
-                                menuExpanded = false
-                                onEditClick()
-                            }
-                        )
+            if (medicine.isNotEmpty() || product.requiresPrescription) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    if (product.requiresPrescription) BsBadge("Rx", tone = BsTone.Danger)
+                    if (medicine.isNotEmpty()) {
+                        Text(medicine, style = MaterialTheme.typography.bodySmall, color = BsColors.Info, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }
-                Spacer(modifier = Modifier.height(6.dp))
-                Text(
-                    text = "৳ $priceFormatted",
-                    fontSize = 14.5.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = TextDark
-                )
             }
+            if (shelf.isNotEmpty()) {
+                Text(text = "তাক: $shelf", style = MaterialTheme.typography.bodySmall, color = TextMuted)
+            }
+        }
+
+        Spacer(modifier = Modifier.width(12.dp))
+
+        Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(text = "৳ $priceFormatted", style = BsType.Amount, color = TextDark)
+            BsBadge(stockLabel, tone = stockTone)
         }
     }
 }
@@ -497,7 +390,40 @@ private data class SellingCostItem(
     val units: String = "1"
 )
 
-@OptIn(ExperimentalMaterial3Api::class)
+private val CostMethodLabels = listOf(
+    "Per Unit" to "প্রতি একক",
+    "Per Order" to "প্রতি অর্ডার",
+    "Per Campaign" to "প্রতি ক্যাম্পেইন",
+    "Shared Overhead" to "সাধারণ খরচ"
+)
+
+/** Preset extra costs and the allocation method each one usually uses. */
+private val CostPresets = listOf(
+    "প্যাকেজিং ও লেবেল" to "Per Unit",
+    "বিজ্ঞাপন" to "Per Campaign",
+    "ডেলিভারি খরচ" to "Per Order",
+    "পেমেন্ট / COD চার্জ" to "Per Order",
+    "বিক্রয় কমিশন" to "Per Unit",
+    "শ্রমিক খরচ" to "Per Unit",
+    "গুদাম ও অন্যান্য" to "Shared Overhead"
+)
+
+private val StandardUnitOptions = listOf(
+    "pcs" to "পিস (pcs)",
+    "kg" to "কেজি",
+    "gm" to "গ্রাম",
+    "litre" to "লিটার",
+    "dorjon" to "ডজন",
+    "bosta" to "বস্তা",
+    "packet" to "প্যাকেট",
+    "box" to "বক্স / কার্টুন",
+    "metre" to "মিটার",
+    "gaj" to "গজ",
+    "hali" to "হালি",
+    "other" to "অন্য একক…"
+)
+
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 private fun AddProductPage(
     uiState: ProductUiState,
@@ -512,60 +438,30 @@ private fun AddProductPage(
     onMinStockChange: (String) -> Unit,
     onStatusChange: (String) -> Unit,
     onCategorySelected: (String) -> Unit,
+    onPharmacyChange: ((PharmacyForm) -> PharmacyForm) -> Unit = {},
     onSave: () -> Unit,
     onDismiss: () -> Unit
 ) {
     val context = androidx.compose.ui.platform.LocalContext.current
-    var categoryExpanded by remember { mutableStateOf(false) }
-    var unitExpanded by remember { mutableStateOf(false) }
-
-    val standardUnitOptions = listOf(
-        Pair("pcs", "Pieces (pcs / টি / পিস)"),
-        Pair("kg", "Kilogram (কেজি)"),
-        Pair("gm", "Gram (গ্রাম)"),
-        Pair("litre", "Litre (লিটার)"),
-        Pair("dorjon", "Dozen (ডজন)"),
-        Pair("bosta", "Sack / Bag (বস্তা)"),
-        Pair("packet", "Packet (প্যাকেট)"),
-        Pair("box", "Box (বক্স / কার্টুন)"),
-        Pair("metre", "Metre (মিটার)"),
-        Pair("gaj", "Yard (গজ)"),
-        Pair("hali", "Hali (হালি)"),
-        Pair("other", "Custom Unit... (কাস্টম একক)")
-    )
 
     val isCustomUnit = uiState.newProductUnit.isNotBlank() &&
-            standardUnitOptions.none { it.first == uiState.newProductUnit }
-
-    val selectedUnitLabel = if (isCustomUnit) {
-        "Custom (${uiState.newProductUnit})"
-    } else {
-        standardUnitOptions.firstOrNull { it.first == uiState.newProductUnit }?.second ?: "Pieces (pcs / টি / পিস)"
+            StandardUnitOptions.none { it.first == uiState.newProductUnit }
+    val selectedUnitKey = when {
+        uiState.newProductUnit.isBlank() || isCustomUnit -> "other"
+        else -> uiState.newProductUnit
     }
 
-    val selectedCategoryName = uiState.categories.firstOrNull { it.id == uiState.selectedCategoryId }?.name
-        ?: "No Category"
+    val noCategory = "__CLEAR__" to "ক্যাটাগরি নেই"
+    val categoryOptions = listOf(noCategory) + uiState.categories.map { it.id to it.name }
+    val selectedCategory = categoryOptions.firstOrNull { it.first == uiState.selectedCategoryId }
 
-    // Section C & D calculations matching Web App
-    val standardCostPresets = listOf(
-        "Packaging, Labels & Inserts",
-        "Advertising (FB/Insta/Google)",
-        "Delivery Subsidy / Shipping",
-        "Payment Gateway / COD Fee",
-        "Sales Commission",
-        "Direct Labour / Finishing",
-        "Storage & Shared Overhead"
-    )
-
+    // Optional extra-cost planner (kept on screen only, not saved with the product)
+    var showCostPlanner by remember { mutableStateOf(false) }
     var costItems by remember { mutableStateOf<List<SellingCostItem>>(emptyList()) }
     var customExpenseName by remember { mutableStateOf("") }
-    var customExpenseMethod by remember { mutableStateOf("Per Unit") }
-    var customExpenseMethodExpanded by remember { mutableStateOf(false) }
 
     val sellingPriceVal = uiState.newProductSellingPrice.toDoubleOrNull() ?: 0.0
     val purchasePriceVal = uiState.newProductPurchasePrice.toDoubleOrNull() ?: 0.0
-
-    // Additional selling costs allocated per unit
     val additionalSellingCostPerUnit = costItems.sumOf { item ->
         val amt = item.amount.toDoubleOrNull() ?: 0.0
         val u = (item.units.toDoubleOrNull() ?: 1.0).coerceAtLeast(1.0)
@@ -574,106 +470,44 @@ private fun AddProductPage(
             else -> amt
         }
     }
-
     val totalCostPerUnit = purchasePriceVal + additionalSellingCostPerUnit
     val profitPerUnit = sellingPriceVal - totalCostPerUnit
     val profitMarginPct = if (sellingPriceVal > 0.0) (profitPerUnit / sellingPriceVal) * 100.0 else null
-    val breakEvenPrice = totalCostPerUnit
-
-    val isCalculationIncomplete = sellingPriceVal <= 0.0 || purchasePriceVal <= 0.0
-
-    // Common styling colors from screenshot
-    val sectionBorderColor = Color(0xFFF3ECE4)
-    val sectionHeaderBg = Color(0xFFFFF8F1)
-    val primaryAmber = Color(0xFFD97706)
-    val textPrimary = Color(0xFF1E293B)
-    val textMutedColor = Color(0xFF64748B)
+    val money = NumberFormat.getNumberInstance(Locale.US).apply { maximumFractionDigits = 2 }
 
     val isEditing = uiState.editingProductId != null
 
     Scaffold(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(Color(0xFFF8FAFC)),
-        containerColor = Color(0xFFF8FAFC),
+        modifier = Modifier.fillMaxSize(),
+        containerColor = BsColors.Canvas,
         topBar = {
-            TopAppBar(
-                title = {
-                    Column {
-                        Text(
-                            text = if (isEditing) "Edit Product" else "Add New Product",
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 18.sp,
-                            color = Color(0xFF1E1E1E)
-                        )
-                        Text(
-                            text = if (isEditing) "Update product details in your catalog." else "Enter product details to add it to your catalog.",
-                            fontSize = 12.sp,
-                            color = textMutedColor
-                        )
-                    }
-                },
-                navigationIcon = {
-                    IconButton(onClick = onDismiss) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Back",
-                            tint = Color(0xFF1E293B)
-                        )
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = Color.White
-                )
+            BsTopBar(
+                title = if (isEditing) "পণ্য সম্পাদনা" else "নতুন পণ্য",
+                onBack = onDismiss
             )
         },
         bottomBar = {
-            Surface(
-                color = Color.White,
-                shadowElevation = 8.dp,
-                border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFE2E8F0)),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .navigationBarsPadding()
-            ) {
+            Column(modifier = Modifier.fillMaxWidth().background(BsColors.Surface)) {
+                HorizontalDivider(thickness = 1.dp, color = BsColors.Border)
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .navigationBarsPadding()
                         .padding(horizontal = 16.dp, vertical = 12.dp),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    verticalAlignment = Alignment.CenterVertically
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    OutlinedButton(
+                    BsSecondaryButton(
+                        text = "বাতিল",
                         onClick = onDismiss,
                         enabled = !uiState.isSavingProduct,
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(48.dp),
-                        shape = RoundedCornerShape(8.dp),
-                        border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFE2E8F0))
-                    ) {
-                        Text("Cancel", fontSize = 14.sp, color = textPrimary)
-                    }
-
-                    Button(
+                        modifier = Modifier.weight(1f)
+                    )
+                    BsPrimaryButton(
+                        text = if (isEditing) "পরিবর্তন সংরক্ষণ" else "পণ্য সংরক্ষণ",
                         onClick = onSave,
-                        enabled = !uiState.isSavingProduct,
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(48.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = primaryAmber),
-                        shape = RoundedCornerShape(8.dp)
-                    ) {
-                        Text(
-                            text = if (uiState.isSavingProduct) {
-                                if (isEditing) "Updating..." else "Creating..."
-                            } else {
-                                if (isEditing) "Update Product" else "Create Product"
-                            },
-                            fontSize = 14.sp,
-                            fontWeight = FontWeight.Bold
-                        )
-                    }
+                        loading = uiState.isSavingProduct,
+                        modifier = Modifier.weight(1.4f)
+                    )
                 }
             }
         }
@@ -686,1026 +520,348 @@ private fun AddProductPage(
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-                uiState.errorMessage?.let { error ->
-                    ErrorBanner(
-                        errorMessage = error,
-                        modifier = Modifier.fillMaxWidth()
+            uiState.errorMessage?.let { error ->
+                ErrorBanner(errorMessage = error, modifier = Modifier.fillMaxWidth())
+            }
+
+            // ── Basic info ──
+            FormSection(title = "মূল তথ্য") {
+                BsTextField(
+                    value = uiState.newProductName,
+                    onValueChange = onNameChange,
+                    label = if (uiState.isPharmacy) "ওষুধ / পণ্যের নাম" else "পণ্যের নাম",
+                    required = true,
+                    placeholder = if (uiState.isPharmacy) "যেমন Napa 500mg" else "যেমন মিনিকেট চাল ৫ কেজি"
+                )
+                BsDropdownField(
+                    selected = selectedCategory,
+                    options = categoryOptions,
+                    optionLabel = { it.second },
+                    onSelect = { onCategorySelected(it.first) },
+                    label = "ক্যাটাগরি",
+                    placeholder = "ক্যাটাগরি নেই"
+                )
+                BsTextField(
+                    value = uiState.newProductBrand,
+                    onValueChange = onBrandChange,
+                    label = if (uiState.isPharmacy) "কোম্পানি / প্রস্তুতকারক" else "ব্র্যান্ড",
+                    placeholder = "ঐচ্ছিক"
+                )
+                BsDropdownField(
+                    selected = StandardUnitOptions.firstOrNull { it.first == selectedUnitKey },
+                    options = StandardUnitOptions,
+                    optionLabel = { it.second },
+                    onSelect = { opt -> onUnitChange(if (opt.first == "other") "" else opt.first) },
+                    label = "বিক্রির একক"
+                )
+                if (selectedUnitKey == "other") {
+                    BsTextField(
+                        value = uiState.newProductUnit,
+                        onValueChange = onUnitChange,
+                        label = "এককের নাম",
+                        placeholder = "যেমন রোল, বান্ডিল, রিম"
                     )
                 }
+            }
 
-                // ═════════════════════════════════════════════════════════════════════
-                // SECTION A: BASIC PRODUCT INFORMATION
-                // ═════════════════════════════════════════════════════════════════════
-                Card(
-                    shape = RoundedCornerShape(12.dp),
-                    colors = CardDefaults.cardColors(containerColor = Color.White),
-                    border = androidx.compose.foundation.BorderStroke(1.dp, sectionBorderColor),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Column(
-                        modifier = Modifier.padding(14.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        // Section Header
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(10.dp)
-                        ) {
-                            Box(
-                                modifier = Modifier
-                                    .size(32.dp)
-                                    .clip(RoundedCornerShape(8.dp))
-                                    .background(Color(0xFFFFF7ED)),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Default.Inventory2,
-                                    contentDescription = null,
-                                    tint = primaryAmber,
-                                    modifier = Modifier.size(18.dp)
-                                )
-                            }
-                            Column {
-                                Text(
-                                    text = "SECTION A: BASIC PRODUCT INFORMATION",
-                                    fontSize = 11.5.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = Color(0xFF1E293B)
-                                )
-                                Text(
-                                    text = "Core catalog specifications, SKU identifiers, and classification",
-                                    fontSize = 10.5.sp,
-                                    color = textMutedColor
-                                )
-                            }
-                        }
-
-                        // Product Name
-                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Row {
-                                Text("Product Name ", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = textPrimary)
-                                Text("*", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color(0xFFEF4444))
-                            }
-                            OutlinedTextField(
-                                value = uiState.newProductName,
-                                onValueChange = onNameChange,
-                                placeholder = { Text("e.g. Wireless Barcode Scanner", fontSize = 13.sp) },
-                                singleLine = true,
-                                shape = RoundedCornerShape(8.dp),
-                                colors = OutlinedTextFieldDefaults.colors(
-                                    unfocusedBorderColor = Color(0xFFE2E8F0),
-                                    focusedBorderColor = primaryAmber
-                                ),
-                                modifier = Modifier.fillMaxWidth()
-                            )
-                        }
-
-                        // SKU Code (Optional) + Generate Button
-                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Text("SKU Code (Optional)", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = textPrimary)
-                                Row(
-                                    modifier = Modifier
-                                        .clip(RoundedCornerShape(4.dp))
-                                        .clickable {
-                                            val generated = "SKU-" + (100000..999999).random()
-                                            onSkuChange(generated)
-                                        }
-                                        .padding(horizontal = 4.dp, vertical = 2.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(2.dp)
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Default.AutoAwesome,
-                                        contentDescription = null,
-                                        tint = primaryAmber,
-                                        modifier = Modifier.size(13.dp)
-                                    )
-                                    Text("Generate", fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold, color = primaryAmber)
-                                }
-                            }
-                            OutlinedTextField(
-                                value = uiState.newProductSku,
-                                onValueChange = onSkuChange,
-                                placeholder = { Text("Auto-generated if empty", fontSize = 13.sp) },
-                                singleLine = true,
-                                shape = RoundedCornerShape(8.dp),
-                                colors = OutlinedTextFieldDefaults.colors(
-                                    unfocusedBorderColor = Color(0xFFE2E8F0),
-                                    focusedBorderColor = primaryAmber
-                                ),
-                                modifier = Modifier.fillMaxWidth()
-                            )
-                        }
-
-                        // Barcode / QR Code + Generate Button
-                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Text("Barcode / QR Code", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = textPrimary)
-                                Row(
-                                    modifier = Modifier
-                                        .clip(RoundedCornerShape(4.dp))
-                                        .clickable {
-                                            val randomBarcode = "200" + (100000000L..999999999L).random()
-                                            onBarcodeChange(randomBarcode)
-                                            if (uiState.newProductSku.isBlank()) {
-                                                onSkuChange("SKU-${randomBarcode.takeLast(6).uppercase()}")
-                                            }
-                                        }
-                                        .padding(horizontal = 4.dp, vertical = 2.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(3.dp)
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Default.QrCode,
-                                        contentDescription = null,
-                                        tint = Color(0xFF059669),
-                                        modifier = Modifier.size(13.dp)
-                                    )
-                                    Text("Generate Barcode/QR", fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold, color = Color(0xFF059669))
-                                }
-                            }
-                            OutlinedTextField(
-                                value = uiState.newProductBarcode,
-                                onValueChange = onBarcodeChange,
-                                placeholder = { Text("Scan or click generate button", fontSize = 13.sp) },
-                                singleLine = true,
-                                shape = RoundedCornerShape(8.dp),
-                                trailingIcon = {
-                                    IconButton(onClick = {
-                                        com.bebshaos.app.util.BarcodeScannerHelper.scanBarcode(
-                                            context = context,
-                                            onSuccess = { scanned ->
-                                                onBarcodeChange(scanned)
-                                                if (uiState.newProductSku.isBlank()) {
-                                                    onSkuChange("SKU-${scanned.takeLast(6).uppercase()}")
-                                                }
-                                            }
-                                        )
-                                    }) {
-                                        Icon(
-                                            imageVector = Icons.Default.QrCodeScanner,
-                                            contentDescription = "Scan",
-                                            tint = textMutedColor,
-                                            modifier = Modifier.size(19.dp)
-                                        )
-                                    }
-                                },
-                                colors = OutlinedTextFieldDefaults.colors(
-                                    unfocusedBorderColor = Color(0xFFE2E8F0),
-                                    focusedBorderColor = primaryAmber
-                                ),
-                                modifier = Modifier.fillMaxWidth()
-                            )
-                            Text(
-                                text = "If product lacks a code, click Generate to assign a unique barcode/QR code.",
-                                fontSize = 10.5.sp,
-                                color = textMutedColor
-                            )
-                        }
-
-                        // Category Dropdown
-                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Text("Category", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = textPrimary)
-                            Box(modifier = Modifier.fillMaxWidth()) {
-                                OutlinedTextField(
-                                    value = selectedCategoryName,
-                                    onValueChange = {},
-                                    readOnly = true,
-                                    shape = RoundedCornerShape(8.dp),
-                                    trailingIcon = {
-                                        Icon(
-                                            Icons.Default.ArrowDropDown,
-                                            contentDescription = null,
-                                            modifier = Modifier.clickable { categoryExpanded = !categoryExpanded }
-                                        )
-                                    },
-                                    colors = OutlinedTextFieldDefaults.colors(
-                                        unfocusedBorderColor = Color(0xFFE2E8F0),
-                                        focusedBorderColor = primaryAmber
-                                    ),
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .clickable { categoryExpanded = true }
-                                )
-                                DropdownMenu(
-                                    expanded = categoryExpanded,
-                                    onDismissRequest = { categoryExpanded = false }
-                                ) {
-                                    DropdownMenuItem(
-                                        text = { Text("No Category") },
-                                        onClick = {
-                                            onCategorySelected("__CLEAR__")
-                                            categoryExpanded = false
-                                        }
-                                    )
-                                    uiState.categories.forEach { cat ->
-                                        DropdownMenuItem(
-                                            text = { Text(cat.name) },
-                                            onClick = {
-                                                onCategorySelected(cat.id)
-                                                categoryExpanded = false
-                                            }
-                                        )
-                                    }
-                                }
-                            }
-                        }
-
-                        // Brand (Optional)
-                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Text("Brand (Optional)", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = textPrimary)
-                            OutlinedTextField(
-                                value = uiState.newProductBrand,
-                                onValueChange = onBrandChange,
-                                placeholder = { Text("e.g. Acme Retail", fontSize = 13.sp) },
-                                singleLine = true,
-                                shape = RoundedCornerShape(8.dp),
-                                colors = OutlinedTextFieldDefaults.colors(
-                                    unfocusedBorderColor = Color(0xFFE2E8F0),
-                                    focusedBorderColor = primaryAmber
-                                ),
-                                modifier = Modifier.fillMaxWidth()
-                            )
-                        }
-
-                        // Unit of Measure
-                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Text("Unit of Measure", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = textPrimary)
-                            Box(modifier = Modifier.fillMaxWidth()) {
-                                OutlinedTextField(
-                                    value = selectedUnitLabel,
-                                    onValueChange = {},
-                                    readOnly = true,
-                                    shape = RoundedCornerShape(8.dp),
-                                    trailingIcon = {
-                                        Icon(
-                                            Icons.Default.ArrowDropDown,
-                                            contentDescription = null,
-                                            modifier = Modifier.clickable { unitExpanded = !unitExpanded }
-                                        )
-                                    },
-                                    colors = OutlinedTextFieldDefaults.colors(
-                                        unfocusedBorderColor = Color(0xFFE2E8F0),
-                                        focusedBorderColor = primaryAmber
-                                    ),
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .clickable { unitExpanded = true }
-                                )
-                                DropdownMenu(
-                                    expanded = unitExpanded,
-                                    onDismissRequest = { unitExpanded = false }
-                                ) {
-                                    standardUnitOptions.forEach { opt ->
-                                        DropdownMenuItem(
-                                            text = { Text(opt.second) },
-                                            onClick = {
-                                                if (opt.first == "other") {
-                                                    onUnitChange("")
-                                                } else {
-                                                    onUnitChange(opt.first)
-                                                }
-                                                unitExpanded = false
-                                            }
-                                        )
-                                    }
-                                }
-                            }
-
-                            if (isCustomUnit || uiState.newProductUnit.isBlank()) {
-                                OutlinedTextField(
-                                    value = uiState.newProductUnit,
-                                    onValueChange = onUnitChange,
-                                    placeholder = { Text("Enter custom unit (e.g. roll, bundle, rim)", fontSize = 13.sp) },
-                                    singleLine = true,
-                                    shape = RoundedCornerShape(8.dp),
-                                    colors = OutlinedTextFieldDefaults.colors(
-                                        unfocusedBorderColor = Color(0xFFE2E8F0),
-                                        focusedBorderColor = primaryAmber
-                                    ),
-                                    modifier = Modifier.fillMaxWidth()
-                                )
-                            }
-                        }
-
-                        // Min Stock Alert Level
-                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Text("Min Stock Alert Level", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = textPrimary)
-                            OutlinedTextField(
-                                value = uiState.newProductMinStock,
-                                onValueChange = onMinStockChange,
-                                placeholder = { Text("0", fontSize = 13.sp) },
-                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                                singleLine = true,
-                                shape = RoundedCornerShape(8.dp),
-                                colors = OutlinedTextFieldDefaults.colors(
-                                    unfocusedBorderColor = Color(0xFFE2E8F0),
-                                    focusedBorderColor = primaryAmber
-                                ),
-                                modifier = Modifier.fillMaxWidth()
-                            )
-                        }
-                    }
+            // ── Price ──
+            FormSection(title = "দাম") {
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    BsTextField(
+                        value = uiState.newProductSellingPrice,
+                        onValueChange = onSellingPriceChange,
+                        label = "বিক্রয় মূল্য",
+                        required = true,
+                        prefix = "৳ ",
+                        placeholder = "0",
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                        modifier = Modifier.weight(1f)
+                    )
+                    BsTextField(
+                        value = uiState.newProductPurchasePrice,
+                        onValueChange = onPurchasePriceChange,
+                        label = "ক্রয় মূল্য",
+                        prefix = "৳ ",
+                        placeholder = "0",
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                        modifier = Modifier.weight(1f)
+                    )
                 }
-
-                // ═════════════════════════════════════════════════════════════════════
-                // SECTION B: PRICING & PURCHASE COST REFERENCE
-                // ═════════════════════════════════════════════════════════════════════
-                Card(
-                    shape = RoundedCornerShape(12.dp),
-                    colors = CardDefaults.cardColors(containerColor = Color.White),
-                    border = androidx.compose.foundation.BorderStroke(1.dp, sectionBorderColor),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Column(
-                        modifier = Modifier.padding(14.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                Text(
+                    "ক্রয় মূল্য আনুমানিক। স্টকের আসল খরচ ক্রয় এন্ট্রি থেকে হিসাব হয়।",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = BsColors.InkMuted
+                )
+                if (sellingPriceVal > 0.0 && purchasePriceVal > 0.0) {
+                    val good = profitPerUnit >= 0
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(BsRadius.control))
+                            .background(if (good) BsColors.SuccessSubtle else BsColors.DangerSubtle)
+                            .padding(horizontal = 14.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        // Section Header
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(10.dp)
-                        ) {
-                            Box(
-                                modifier = Modifier
-                                    .size(32.dp)
-                                    .clip(RoundedCornerShape(8.dp))
-                                    .background(Color(0xFFECFDF5)),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Default.MonetizationOn,
-                                    contentDescription = null,
-                                    tint = Color(0xFF059669),
-                                    modifier = Modifier.size(18.dp)
-                                )
-                            }
-                            Column {
-                                Text(
-                                    text = "SECTION B: PRICING & PURCHASE COST REFERENCE",
-                                    fontSize = 11.5.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = Color(0xFF1E293B)
-                                )
-                                Text(
-                                    text = "Baseline purchase reference and retail sales pricing",
-                                    fontSize = 10.5.sp,
-                                    color = textMutedColor
-                                )
-                            }
-                        }
-
-                        // Accounting Principle Banner
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(8.dp))
-                                .background(Color(0xFFFFFBEB))
-                                .border(1.dp, Color(0xFFFDE68A), RoundedCornerShape(8.dp))
-                                .padding(12.dp)
-                        ) {
-                            Row(
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                verticalAlignment = Alignment.Top
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Default.Security,
-                                    contentDescription = null,
-                                    tint = primaryAmber,
-                                    modifier = Modifier.size(16.dp)
-                                )
-                                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                    Text(
-                                        text = "Accounting & Inventory Cost Principle:",
-                                        fontSize = 11.5.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        color = Color(0xFFB45309)
-                                    )
-                                    Text(
-                                        text = "The Purchase Reference Price entered here is a catalog benchmark. Actual financial inventory valuation and Cost of Goods Sold (COGS) are governed by recorded Purchase Orders and BebshaOS's Branch-level Moving Weighted-Average Costing (MWAC) including capitalized landed charges.",
-                                        fontSize = 10.5.sp,
-                                        color = Color(0xFF92400E),
-                                        lineHeight = 15.sp
-                                    )
-                                }
-                            }
-                        }
-
-                        // Target Selling Price (BDT) *
-                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Row {
-                                Text("Target Selling Price (BDT) ", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = textPrimary)
-                                Text("*", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color(0xFFEF4444))
-                            }
-                            OutlinedTextField(
-                                value = uiState.newProductSellingPrice,
-                                onValueChange = onSellingPriceChange,
-                                placeholder = { Text("0.00", fontSize = 13.sp) },
-                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                                singleLine = true,
-                                shape = RoundedCornerShape(8.dp),
-                                colors = OutlinedTextFieldDefaults.colors(
-                                    unfocusedBorderColor = Color(0xFFE2E8F0),
-                                    focusedBorderColor = primaryAmber
-                                ),
-                                modifier = Modifier.fillMaxWidth()
-                            )
-                            Text(
-                                text = "Standard POS / ecommerce retail sales price",
-                                fontSize = 10.5.sp,
-                                color = textMutedColor
-                            )
-                        }
-
-                        // Purchase Reference Price (BDT)
-                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Text("Purchase Reference Price (BDT)", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = textPrimary)
-                            OutlinedTextField(
-                                value = uiState.newProductPurchasePrice,
-                                onValueChange = onPurchasePriceChange,
-                                placeholder = { Text("0.00", fontSize = 13.sp) },
-                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                                singleLine = true,
-                                shape = RoundedCornerShape(8.dp),
-                                colors = OutlinedTextFieldDefaults.colors(
-                                    unfocusedBorderColor = Color(0xFFE2E8F0),
-                                    focusedBorderColor = primaryAmber
-                                ),
-                                modifier = Modifier.fillMaxWidth()
-                            )
-                            Text(
-                                text = "Catalog benchmark unit acquisition estimate",
-                                fontSize = 10.5.sp,
-                                color = textMutedColor
-                            )
-                        }
-                    }
-                }
-
-                // ═════════════════════════════════════════════════════════════════════
-                // SECTION C: OPTIONAL SELLING & OPERATIONAL COST ESTIMATES
-                // ═════════════════════════════════════════════════════════════════════
-                Card(
-                    shape = RoundedCornerShape(12.dp),
-                    colors = CardDefaults.cardColors(containerColor = Color.White),
-                    border = androidx.compose.foundation.BorderStroke(1.dp, sectionBorderColor),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Column(
-                        modifier = Modifier.padding(14.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        // Section Header
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(10.dp)
-                        ) {
-                            Box(
-                                modifier = Modifier
-                                    .size(32.dp)
-                                    .clip(RoundedCornerShape(8.dp))
-                                    .background(Color(0xFFFFFBEB)),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Default.Layers,
-                                    contentDescription = null,
-                                    tint = primaryAmber,
-                                    modifier = Modifier.size(18.dp)
-                                )
-                            }
-                            Column {
-                                Text(
-                                    text = "Section C: Optional Selling & Operational Cost Estimates",
-                                    fontSize = 11.5.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = Color(0xFF1E293B)
-                                )
-                                Text(
-                                    text = "Plan marketing, shipping, gateway, and fulfillment fees. These are purely planning estimates and will never post ledger entries.",
-                                    fontSize = 10.5.sp,
-                                    color = textMutedColor,
-                                    lineHeight = 15.sp
-                                )
-                            }
-                        }
-
-                        // Quick Add Standard Categories
                         Text(
-                            text = "✨ Quick Add Standard Categories:",
-                            fontSize = 11.5.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            color = primaryAmber
+                            text = if (good) "প্রতি এককে লাভ" else "প্রতি এককে লোকসান",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = BsColors.InkSecondary,
+                            modifier = Modifier.weight(1f)
+                        )
+                        Text(
+                            text = "৳ ${money.format(kotlin.math.abs(profitPerUnit))}" +
+                                (profitMarginPct?.let { " · ${String.format(Locale.US, "%.1f", it)}%" } ?: ""),
+                            style = BsType.Amount,
+                            color = if (good) BsColors.Success else BsColors.Danger
+                        )
+                    }
+                }
+            }
+
+            // ── Codes & stock alert ──
+            FormSection(title = "কোড ও স্টক") {
+                BsTextField(
+                    value = uiState.newProductSku,
+                    onValueChange = onSkuChange,
+                    label = "SKU কোড",
+                    placeholder = "খালি রাখলে নিজে তৈরি হবে",
+                    trailing = {
+                        BsTextButton(text = "তৈরি করুন", onClick = { onSkuChange("SKU-" + (100000..999999).random()) })
+                    }
+                )
+                BsTextField(
+                    value = uiState.newProductBarcode,
+                    onValueChange = onBarcodeChange,
+                    label = "বারকোড",
+                    placeholder = "স্ক্যান করুন বা টাইপ করুন",
+                    trailing = {
+                        IconButton(onClick = {
+                            com.bebshaos.app.util.BarcodeScannerHelper.scanBarcode(
+                                context = context,
+                                onSuccess = { scanned ->
+                                    onBarcodeChange(scanned)
+                                    if (uiState.newProductSku.isBlank()) {
+                                        onSkuChange("SKU-${scanned.takeLast(6).uppercase()}")
+                                    }
+                                }
+                            )
+                        }) {
+                            Icon(Icons.Default.QrCodeScanner, contentDescription = "বারকোড স্ক্যান", tint = BsColors.Brand)
+                        }
+                    }
+                )
+                Text(
+                    text = "পণ্যে বারকোড না থাকলে নতুন বারকোড তৈরি করুন",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = BsColors.Brand,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(BsRadius.xs))
+                        .clickable {
+                            val randomBarcode = "200" + (100000000L..999999999L).random()
+                            onBarcodeChange(randomBarcode)
+                            if (uiState.newProductSku.isBlank()) {
+                                onSkuChange("SKU-${randomBarcode.takeLast(6).uppercase()}")
+                            }
+                        }
+                        .padding(vertical = 4.dp)
+                )
+                BsTextField(
+                    value = uiState.newProductMinStock,
+                    onValueChange = onMinStockChange,
+                    label = "স্টক কম হলে সতর্ক করুন",
+                    placeholder = "0",
+                    helper = "স্টক এই সংখ্যার নিচে নামলে \"স্টক কম\" দেখাবে",
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
+                )
+            }
+
+            if (uiState.showPharmacySection) {
+                PharmacyProductSection(
+                    form = uiState.pharmacyForm,
+                    baseUnit = uiState.newProductUnit,
+                    sellingPrice = uiState.newProductSellingPrice,
+                    onChange = onPharmacyChange
+                )
+            }
+
+            // ── Optional extra-cost planner, collapsed by default ──
+            BsCard(contentPadding = PaddingValues(0.dp)) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { showCostPlanner = !showCostPlanner }
+                        .padding(16.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text("বাড়তি খরচ ধরে লাভ দেখুন", style = MaterialTheme.typography.titleSmall, color = BsColors.Ink)
+                        Text(
+                            if (costItems.isEmpty()) "ঐচ্ছিক · প্যাকেজিং, ডেলিভারি, বিজ্ঞাপন" else "${costItems.size} টি খরচ · প্রতি একক ৳ ${money.format(additionalSellingCostPerUnit)}",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = BsColors.InkMuted
+                        )
+                    }
+                    Icon(
+                        imageVector = if (showCostPlanner) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown,
+                        contentDescription = null,
+                        tint = BsColors.InkMuted
+                    )
+                }
+                AnimatedVisibility(visible = showCostPlanner) {
+                    Column(
+                        modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        Text(
+                            "শুধু হিসাবের জন্য; পণ্যের সাথে সংরক্ষণ হয় না।",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = BsColors.InkMuted
                         )
 
-                        // Preset Category Pills
-                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            standardCostPresets.forEach { preset ->
-                                val isAdded = costItems.any { it.name == preset }
-                                if (!isAdded) {
-                                    Box(
-                                        modifier = Modifier
-                                            .clip(RoundedCornerShape(6.dp))
-                                            .border(1.dp, Color(0xFFE2E8F0), RoundedCornerShape(6.dp))
-                                            .background(Color(0xFFF8FAFC))
-                                            .clickable {
-                                                val defaultMethod = when (preset) {
-                                                    "Advertising (FB/Insta/Google)" -> "Per Campaign"
-                                                    "Delivery Subsidy / Shipping", "Payment Gateway / COD Fee" -> "Per Order"
-                                                    "Storage & Shared Overhead" -> "Shared Overhead"
-                                                    else -> "Per Unit"
-                                                }
-                                                val defaultUnits = when (preset) {
-                                                    "Advertising (FB/Insta/Google)" -> "100"
-                                                    "Storage & Shared Overhead" -> "500"
-                                                    else -> "1"
-                                                }
-                                                costItems = costItems + SellingCostItem(
-                                                    id = "cost_${System.currentTimeMillis()}_${(100..999).random()}",
-                                                    name = preset,
-                                                    method = defaultMethod,
-                                                    amount = "",
-                                                    units = defaultUnits
-                                                )
-                                            }
-                                            .padding(horizontal = 10.dp, vertical = 6.dp)
-                                    ) {
-                                        Text(
-                                            text = "+ $preset",
-                                            fontSize = 11.sp,
-                                            fontWeight = FontWeight.Medium,
-                                            color = Color(0xFF334155)
-                                        )
-                                    }
-                                }
-                            }
+                        costItems.forEach { item ->
+                            CostItemEditor(
+                                item = item,
+                                onChange = { updated -> costItems = costItems.map { if (it.id == item.id) updated else it } },
+                                onRemove = { costItems = costItems.filter { it.id != item.id } }
+                            )
                         }
 
-                        // Added Cost Items List
-                        if (costItems.isEmpty()) {
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clip(RoundedCornerShape(8.dp))
-                                    .background(Color(0xFFFAFAFA))
-                                    .border(1.dp, Color(0xFFF1F5F9), RoundedCornerShape(8.dp))
-                                    .padding(14.dp),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Text(
-                                    text = "No optional selling costs added. Click any quick-add category above or add a custom category below.",
-                                    fontSize = 11.sp,
-                                    color = textMutedColor,
-                                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                                    lineHeight = 16.sp
-                                )
-                            }
-                        } else {
-                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                costItems.forEach { item ->
-                                    Card(
-                                        shape = RoundedCornerShape(8.dp),
-                                        colors = CardDefaults.cardColors(containerColor = Color(0xFFF8FAFC)),
-                                        border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFE2E8F0)),
-                                        modifier = Modifier.fillMaxWidth()
-                                    ) {
-                                        Column(
-                                            modifier = Modifier.padding(10.dp),
-                                            verticalArrangement = Arrangement.spacedBy(6.dp)
-                                        ) {
-                                            Row(
-                                                modifier = Modifier.fillMaxWidth(),
-                                                horizontalArrangement = Arrangement.SpaceBetween,
-                                                verticalAlignment = Alignment.CenterVertically
-                                            ) {
-                                                Text(item.name, fontSize = 11.5.sp, fontWeight = FontWeight.Bold, color = textPrimary)
-                                                IconButton(
-                                                    onClick = { costItems = costItems.filter { it.id != item.id } },
-                                                    modifier = Modifier.size(24.dp)
-                                                ) {
-                                                    Icon(Icons.Default.Delete, contentDescription = "Remove", tint = Color(0xFFEF4444), modifier = Modifier.size(16.dp))
-                                                }
-                                            }
-                                            Row(
-                                                modifier = Modifier.fillMaxWidth(),
-                                                horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                            ) {
-                                                OutlinedTextField(
-                                                    value = item.amount,
-                                                    onValueChange = { newAmt ->
-                                                        costItems = costItems.map { if (it.id == item.id) it.copy(amount = newAmt) else it }
-                                                    },
-                                                    label = { Text("Amount (BDT)", fontSize = 10.sp) },
-                                                    placeholder = { Text("0.00", fontSize = 11.sp) },
-                                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                                                    singleLine = true,
-                                                    shape = RoundedCornerShape(6.dp),
-                                                    modifier = Modifier.weight(1f)
-                                                )
-                                                if (item.method != "Per Unit") {
-                                                    OutlinedTextField(
-                                                        value = item.units,
-                                                        onValueChange = { newU ->
-                                                            costItems = costItems.map { if (it.id == item.id) it.copy(units = newU) else it }
-                                                        },
-                                                        label = { Text(if (item.method == "Per Order") "Units / Order" else "Batch Units", fontSize = 10.sp) },
-                                                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                                                        singleLine = true,
-                                                        shape = RoundedCornerShape(6.dp),
-                                                        modifier = Modifier.weight(1f)
-                                                    )
-                                                }
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                        }
-
-                        // Add Custom Expense Category Box
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(8.dp))
-                                .border(1.dp, Color(0xFFF1F5F9), RoundedCornerShape(8.dp))
-                                .padding(10.dp)
-                        ) {
-                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                Text("+ Add Custom Expense Category", fontSize = 11.5.sp, fontWeight = FontWeight.Bold, color = textPrimary)
-                                OutlinedTextField(
-                                    value = customExpenseName,
-                                    onValueChange = { customExpenseName = it },
-                                    placeholder = { Text("e.g. Custom influencer gifted boxes", fontSize = 12.sp) },
-                                    singleLine = true,
-                                    shape = RoundedCornerShape(6.dp),
-                                    colors = OutlinedTextFieldDefaults.colors(
-                                        unfocusedBorderColor = Color(0xFFE2E8F0),
-                                        focusedBorderColor = primaryAmber
-                                    ),
-                                    modifier = Modifier.fillMaxWidth()
-                                )
-
-                                // Scope Dropdown
-                                Box(modifier = Modifier.fillMaxWidth()) {
-                                    OutlinedTextField(
-                                        value = customExpenseMethod,
-                                        onValueChange = {},
-                                        readOnly = true,
-                                        shape = RoundedCornerShape(6.dp),
-                                        trailingIcon = {
-                                            Icon(Icons.Default.ArrowDropDown, contentDescription = null, modifier = Modifier.clickable { customExpenseMethodExpanded = !customExpenseMethodExpanded })
-                                        },
-                                        colors = OutlinedTextFieldDefaults.colors(
-                                            unfocusedBorderColor = Color(0xFFE2E8F0),
-                                            focusedBorderColor = primaryAmber
-                                        ),
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .clickable { customExpenseMethodExpanded = true }
-                                    )
-                                    DropdownMenu(
-                                        expanded = customExpenseMethodExpanded,
-                                        onDismissRequest = { customExpenseMethodExpanded = false }
-                                    ) {
-                                        listOf("Per Unit", "Per Order", "Per Campaign", "Shared Overhead").forEach { m ->
-                                            DropdownMenuItem(
-                                                text = { Text(m) },
-                                                onClick = {
-                                                    customExpenseMethod = m
-                                                    customExpenseMethodExpanded = false
-                                                }
-                                            )
-                                        }
-                                    }
-                                }
-
-                                Button(
-                                    onClick = {
-                                        if (customExpenseName.isNotBlank()) {
-                                            costItems = costItems + SellingCostItem(
-                                                id = "custom_${System.currentTimeMillis()}",
-                                                name = customExpenseName.trim(),
-                                                method = customExpenseMethod,
-                                                amount = "",
-                                                units = "1"
-                                            )
-                                            customExpenseName = ""
-                                        }
-                                    },
-                                    enabled = customExpenseName.isNotBlank(),
-                                    colors = ButtonDefaults.buttonColors(
-                                        containerColor = Color(0xFFFFFBEB),
-                                        contentColor = primaryAmber,
-                                        disabledContainerColor = Color(0xFFF1F5F9),
-                                        disabledContentColor = Color(0xFF94A3B8)
-                                    ),
-                                    shape = RoundedCornerShape(6.dp),
-                                    modifier = Modifier.fillMaxWidth()
-                                ) {
-                                    Text("+ Add Category", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-                                }
-                            }
-                        }
-                    }
-                }
-
-                // ═════════════════════════════════════════════════════════════════════
-                // SECTION D: ESTIMATED PROFIT & MARGIN PREVIEW
-                // ═════════════════════════════════════════════════════════════════════
-                Card(
-                    shape = RoundedCornerShape(12.dp),
-                    colors = CardDefaults.cardColors(containerColor = Color.White),
-                    border = androidx.compose.foundation.BorderStroke(1.dp, sectionBorderColor),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Column(
-                        modifier = Modifier.padding(14.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        // Section Header
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(10.dp)
-                        ) {
-                            Box(
-                                modifier = Modifier
-                                    .size(32.dp)
-                                    .clip(RoundedCornerShape(8.dp))
-                                    .background(Color(0xFFFFFBEB)),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Default.Layers,
-                                    contentDescription = null,
-                                    tint = primaryAmber,
-                                    modifier = Modifier.size(18.dp)
-                                )
-                            }
-                            Column {
-                                Text(
-                                    text = "SECTION D: ESTIMATED PROFIT & MARGIN PREVIEW",
-                                    fontSize = 11.5.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = Color(0xFF1E293B)
-                                )
-                                Text(
-                                    text = "Pre-sale projection only • Actual profit realized via completed POS / sales orders",
-                                    fontSize = 10.5.sp,
-                                    color = textMutedColor,
-                                    lineHeight = 15.sp
-                                )
-                            }
-                        }
-
-                        // Completeness Pill Tag
-                        Box(
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(16.dp))
-                                .background(if (isCalculationIncomplete) Color(0xFFFEF3C7) else Color(0xFFDCFCE7))
-                                .border(1.dp, if (isCalculationIncomplete) Color(0xFFFDE68A) else Color(0xFF86EFAC), RoundedCornerShape(16.dp))
-                                .padding(horizontal = 10.dp, vertical = 4.dp)
-                        ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(4.dp)
-                            ) {
-                                Icon(
-                                    imageVector = if (isCalculationIncomplete) Icons.Default.HelpOutline else Icons.Default.AutoAwesome,
-                                    contentDescription = null,
-                                    tint = if (isCalculationIncomplete) primaryAmber else Color(0xFF059669),
-                                    modifier = Modifier.size(13.dp)
-                                )
-                                Text(
-                                    text = if (isCalculationIncomplete) "Incomplete Inputs" else "Estimate Ready",
-                                    fontSize = 11.sp,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = if (isCalculationIncomplete) Color(0xFF92400E) else Color(0xFF166534)
-                                )
-                            }
-                        }
-
-                        // Calculation Incomplete Warning Box
-                        if (isCalculationIncomplete) {
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clip(RoundedCornerShape(8.dp))
-                                    .background(Color(0xFFFFFBEB))
-                                    .border(1.dp, Color(0xFFFDE68A), RoundedCornerShape(8.dp))
-                                    .padding(12.dp)
-                            ) {
-                                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                    Row(
-                                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                        verticalAlignment = Alignment.CenterVertically
-                                    ) {
-                                        Icon(Icons.Default.Info, contentDescription = null, tint = primaryAmber, modifier = Modifier.size(14.dp))
-                                        Text("Calculation is incomplete:", fontSize = 11.5.sp, fontWeight = FontWeight.Bold, color = Color(0xFFB45309))
-                                    }
-                                    if (sellingPriceVal <= 0.0) {
-                                        Text("• Selling price is not set or zero.", fontSize = 10.5.sp, color = Color(0xFF92400E))
-                                    }
-                                    if (purchasePriceVal <= 0.0) {
-                                        Text("• No purchase reference price or branch inventory average cost entered.", fontSize = 10.5.sp, color = Color(0xFF92400E))
-                                    }
-                                }
-                            }
-                        }
-
-                        // 4 Metric KPI Cards Grid
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            // 1. EST. UNIT PROFIT
-                            Card(
-                                shape = RoundedCornerShape(8.dp),
-                                colors = CardDefaults.cardColors(containerColor = Color(0xFFFAFAFA)),
-                                border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFE2E8F0)),
-                                modifier = Modifier.weight(1f)
-                            ) {
-                                Column(
-                                    modifier = Modifier.padding(10.dp),
-                                    verticalArrangement = Arrangement.spacedBy(2.dp)
-                                ) {
-                                    Text("EST. UNIT PROFIT", fontSize = 9.sp, fontWeight = FontWeight.Bold, color = textMutedColor)
-                                    Text(
-                                        text = if (isCalculationIncomplete) "—" else "BDT ${String.format(Locale.US, "%.2f", profitPerUnit)}",
-                                        fontSize = 13.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        color = if (profitPerUnit >= 0) Color(0xFF0F172A) else Color(0xFFEF4444)
-                                    )
-                                    Text("Selling Price – Total Cost", fontSize = 8.5.sp, color = textMutedColor)
-                                }
-                            }
-
-                            // 2. EST. PROFIT MARGIN
-                            Card(
-                                shape = RoundedCornerShape(8.dp),
-                                colors = CardDefaults.cardColors(containerColor = Color(0xFFFAFAFA)),
-                                border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFE2E8F0)),
-                                modifier = Modifier.weight(1f)
-                            ) {
-                                Column(
-                                    modifier = Modifier.padding(10.dp),
-                                    verticalArrangement = Arrangement.spacedBy(2.dp)
-                                ) {
-                                    Text("EST. PROFIT MARGIN", fontSize = 9.sp, fontWeight = FontWeight.Bold, color = textMutedColor)
-                                    Text(
-                                        text = if (profitMarginPct == null) "—" else "${String.format(Locale.US, "%.1f", profitMarginPct)}%",
-                                        fontSize = 13.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        color = if ((profitMarginPct ?: 0.0) >= 0) Color(0xFF0F172A) else Color(0xFFEF4444)
-                                    )
-                                    Text("Profit ÷ Selling Price", fontSize = 8.5.sp, color = textMutedColor)
-                                }
-                            }
-                        }
-
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            // 3. EST. TOTAL COST / UNIT
-                            Card(
-                                shape = RoundedCornerShape(8.dp),
-                                colors = CardDefaults.cardColors(containerColor = Color(0xFFFAFAFA)),
-                                border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFE2E8F0)),
-                                modifier = Modifier.weight(1f)
-                            ) {
-                                Column(
-                                    modifier = Modifier.padding(10.dp),
-                                    verticalArrangement = Arrangement.spacedBy(2.dp)
-                                ) {
-                                    Text("EST. TOTAL COST / UNIT", fontSize = 9.sp, fontWeight = FontWeight.Bold, color = textMutedColor)
-                                    Text(
-                                        text = "BDT ${String.format(Locale.US, "%.2f", totalCostPerUnit)}",
-                                        fontSize = 13.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        color = Color(0xFF0F172A)
-                                    )
-                                    Text("Base Cost + Selling Ops", fontSize = 8.5.sp, color = textMutedColor)
-                                }
-                            }
-
-                            // 4. BREAK-EVEN PRICE
-                            Card(
-                                shape = RoundedCornerShape(8.dp),
-                                colors = CardDefaults.cardColors(containerColor = Color(0xFFFAFAFA)),
-                                border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFE2E8F0)),
-                                modifier = Modifier.weight(1f)
-                            ) {
-                                Column(
-                                    modifier = Modifier.padding(10.dp),
-                                    verticalArrangement = Arrangement.spacedBy(2.dp)
-                                ) {
-                                    Text("BREAK-EVEN PRICE", fontSize = 9.sp, fontWeight = FontWeight.Bold, color = textMutedColor)
-                                    Text(
-                                        text = "BDT ${String.format(Locale.US, "%.2f", breakEvenPrice)}",
-                                        fontSize = 13.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        color = Color(0xFF0F172A)
-                                    )
-                                    Text("Zero profit threshold", fontSize = 8.5.sp, color = textMutedColor)
-                                }
-                            }
-                        }
-
-                        // Cost Composition Breakdown (Per Unit) Box
-                        Card(
-                            shape = RoundedCornerShape(8.dp),
-                            colors = CardDefaults.cardColors(containerColor = Color(0xFFFAFAFA)),
-                            border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFE2E8F0)),
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Column(
-                                modifier = Modifier.padding(12.dp),
+                        val unusedPresets = CostPresets.filter { p -> costItems.none { it.name == p.first } }
+                        if (unusedPresets.isNotEmpty()) {
+                            FlowRow(
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
                                 verticalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Text(
-                                        text = "COST COMPOSITION BREAKDOWN (PER UNIT)",
-                                        fontSize = 11.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        color = Color(0xFF1E293B),
-                                        modifier = Modifier.weight(1f, fill = false)
-                                    )
-                                    Text(
-                                        text = "BASE: CATALOG REF PRICE",
-                                        fontSize = 10.sp,
-                                        fontWeight = FontWeight.SemiBold,
-                                        color = textMutedColor
-                                    )
-                                }
-
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Text("1. Base Product Cost:", fontSize = 11.sp, color = Color(0xFF334155))
-                                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                                        Box(
-                                            modifier = Modifier
-                                                .clip(RoundedCornerShape(4.dp))
-                                                .background(Color(0xFFFEF3C7))
-                                                .padding(horizontal = 4.dp, vertical = 2.dp)
-                                        ) {
-                                            Text("Catalog Reference", fontSize = 9.sp, color = Color(0xFF78350F))
+                                unusedPresets.forEach { (name, method) ->
+                                    BsChip(
+                                        label = name,
+                                        selected = false,
+                                        leadingIcon = Icons.Default.Add,
+                                        onClick = {
+                                            costItems = costItems + SellingCostItem(
+                                                id = java.util.UUID.randomUUID().toString(),
+                                                name = name,
+                                                method = method
+                                            )
                                         }
-                                        Text("BDT ${String.format(Locale.US, "%.2f", purchasePriceVal)}", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color(0xFF0F172A))
-                                    }
-                                }
-
-                                if (costItems.isNotEmpty()) {
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.SpaceBetween
-                                    ) {
-                                        Text("2. Additional Selling Ops:", fontSize = 11.sp, color = Color(0xFF334155))
-                                        Text("BDT ${String.format(Locale.US, "%.2f", additionalSellingCostPerUnit)}", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color(0xFF0F172A))
-                                    }
-                                }
-
-                                Box(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .height(1.dp)
-                                        .background(Color(0xFFE2E8F0))
-                                )
-
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.SpaceBetween
-                                ) {
-                                    Text("Total Estimated Cost per Unit:", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color(0xFF1E293B))
-                                    Text("BDT ${String.format(Locale.US, "%.2f", totalCostPerUnit)}", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color(0xFF0F172A))
-                                }
-
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.SpaceBetween
-                                ) {
-                                    Text("Target Selling Price:", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color(0xFF1E293B))
-                                    Text("BDT ${String.format(Locale.US, "%.2f", sellingPriceVal)}", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color(0xFF0F172A))
+                                    )
                                 }
                             }
+                        }
+
+                        Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            BsTextField(
+                                value = customExpenseName,
+                                onValueChange = { customExpenseName = it },
+                                label = "অন্য খরচ",
+                                placeholder = "খরচের নাম",
+                                modifier = Modifier.weight(1f)
+                            )
+                            BsSecondaryButton(
+                                text = "যোগ",
+                                enabled = customExpenseName.isNotBlank(),
+                                onClick = {
+                                    costItems = costItems + SellingCostItem(
+                                        id = java.util.UUID.randomUUID().toString(),
+                                        name = customExpenseName.trim()
+                                    )
+                                    customExpenseName = ""
+                                },
+                                modifier = Modifier.height(56.dp)
+                            )
+                        }
+
+                        if (sellingPriceVal > 0.0) {
+                            BsDivider()
+                            SummaryLine("ক্রয় মূল্য", "৳ ${money.format(purchasePriceVal)}")
+                            SummaryLine("বাড়তি খরচ (প্রতি একক)", "৳ ${money.format(additionalSellingCostPerUnit)}")
+                            SummaryLine("মোট খরচ (প্রতি একক)", "৳ ${money.format(totalCostPerUnit)}", strong = true)
+                            SummaryLine("বিক্রয় মূল্য", "৳ ${money.format(sellingPriceVal)}")
+                            SummaryLine(
+                                if (profitPerUnit >= 0) "লাভ (প্রতি একক)" else "লোকসান (প্রতি একক)",
+                                "৳ ${money.format(kotlin.math.abs(profitPerUnit))}",
+                                strong = true,
+                                color = if (profitPerUnit >= 0) BsColors.Success else BsColors.Danger
+                            )
                         }
                     }
                 }
             }
+
+            Spacer(modifier = Modifier.height(8.dp))
         }
     }
+}
+
+@Composable
+private fun FormSection(title: String, content: @Composable ColumnScope.() -> Unit) {
+    BsCard {
+        Text(title, style = MaterialTheme.typography.titleMedium, color = BsColors.Ink)
+        Spacer(modifier = Modifier.height(12.dp))
+        Column(verticalArrangement = Arrangement.spacedBy(14.dp), content = content)
+    }
+}
+
+@Composable
+private fun SummaryLine(label: String, value: String, strong: Boolean = false, color: Color = BsColors.Ink) {
+    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            label,
+            style = if (strong) MaterialTheme.typography.titleSmall else MaterialTheme.typography.bodyMedium,
+            color = if (strong) BsColors.Ink else BsColors.InkSecondary,
+            modifier = Modifier.weight(1f)
+        )
+        Text(value, style = BsType.Amount.copy(fontSize = 14.sp), color = color)
+    }
+}
+
+@Composable
+private fun CostItemEditor(
+    item: SellingCostItem,
+    onChange: (SellingCostItem) -> Unit,
+    onRemove: () -> Unit
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(BsRadius.control))
+            .border(1.dp, BsColors.Border, RoundedCornerShape(BsRadius.control))
+            .padding(12.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(item.name, style = MaterialTheme.typography.titleSmall, color = BsColors.Ink, modifier = Modifier.weight(1f))
+            IconButton(onClick = onRemove, modifier = Modifier.size(32.dp)) {
+                Icon(Icons.Default.Close, contentDescription = "খরচ মুছুন", tint = BsColors.InkMuted, modifier = Modifier.size(18.dp))
+            }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            BsTextField(
+                value = item.amount,
+                onValueChange = { onChange(item.copy(amount = it)) },
+                label = "টাকা",
+                prefix = "৳ ",
+                placeholder = "0",
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                modifier = Modifier.weight(1f)
+            )
+            BsDropdownField(
+                selected = CostMethodLabels.firstOrNull { it.first == item.method },
+                options = CostMethodLabels,
+                optionLabel = { it.second },
+                onSelect = { onChange(item.copy(method = it.first)) },
+                label = "হিসাব",
+                modifier = Modifier.weight(1f)
+            )
+        }
+        if (item.method != "Per Unit") {
+            BsTextField(
+                value = item.units,
+                onValueChange = { onChange(item.copy(units = it)) },
+                label = if (item.method == "Per Order") "প্রতি অর্ডারে কয়টি" else "কয়টি এককে ভাগ হবে",
+                placeholder = "1",
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
+            )
+        }
+    }
+}

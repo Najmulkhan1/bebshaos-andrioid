@@ -126,12 +126,30 @@ class PurchaseViewModel(
         _uiState.update { it.copy(selectedSupplierId = supplierId) }
     }
 
-    fun addProductItem(product: Product, quantity: Double, unitCost: Double) {
+    /**
+     * Adds a line. With [unitFactor] > 1, [quantity] and [unitCost] are per pack (e.g. per box of 100);
+     * the server stores pieces. Batch fields are needed for products that track batches.
+     */
+    fun addProductItem(
+        product: Product,
+        quantity: Double,
+        unitCost: Double,
+        unitFactor: Int = 1,
+        batchNo: String? = null,
+        expiryDate: String? = null,
+        manufactureDate: String? = null
+    ) {
+        val pack = product.units.firstOrNull { it.factor == unitFactor }
         val line = PurchaseItemLine(
             productId = product.id,
             productName = product.name,
             quantity = BigDecimal.valueOf(quantity),
-            unitCost = BigDecimal.valueOf(unitCost)
+            unitCost = BigDecimal.valueOf(unitCost),
+            unitFactor = if (pack != null) unitFactor else 1,
+            packName = pack?.name,
+            batchNo = batchNo?.trim()?.ifBlank { null },
+            expiryDate = expiryDate?.trim()?.ifBlank { null },
+            manufactureDate = manufactureDate?.trim()?.ifBlank { null }
         )
         _uiState.update { state ->
             val existing = state.draftItems.indexOfFirst { it.productId == product.id }

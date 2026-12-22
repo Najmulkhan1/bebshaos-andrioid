@@ -1,5 +1,7 @@
 package com.bebshaos.app.data.repository
 
+import com.bebshaos.app.data.mapper.toEntity
+
 import androidx.room.withTransaction
 import com.bebshaos.app.data.local.BebshaDatabase
 import com.bebshaos.app.data.local.dao.SyncQueueDao
@@ -266,26 +268,10 @@ class SyncRepositoryImpl(
                     )
                 }
 
+                val localPacks = if (body.products.isEmpty()) emptyMap()
+                else productDao.getProductsList(organizationId).associate { it.id to it.unitsJson }
                 val productEntities = body.products.map {
-                    ProductEntity(
-                        id = it.id,
-                        organizationId = it.organizationId,
-                        categoryId = it.categoryId,
-                        categoryName = it.category?.name,
-                        name = it.name,
-                        sku = it.sku,
-                        barcode = it.barcode,
-                        brand = it.brand,
-                        unit = it.unit,
-                        purchasePrice = it.purchasePrice,
-                        sellingPrice = it.sellingPrice,
-                        taxRate = it.taxRate,
-                        minStock = it.minStock,
-                        status = it.status,
-                        createdAt = it.createdAt,
-                        updatedAt = it.updatedAt,
-                        syncedAt = System.currentTimeMillis()
-                    )
+                    it.toEntity(it.organizationId, existingUnitsJson = localPacks[it.id])
                 }
 
                 val customerEntities = body.customers.map {

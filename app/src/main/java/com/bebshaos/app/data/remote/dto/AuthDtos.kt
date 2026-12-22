@@ -39,7 +39,8 @@ data class ResendOtpRequestDto(
 
 @Serializable
 data class CreateOrganizationRequestDto(
-    val name: String
+    val name: String,
+    val businessType: String? = null
 )
 
 @Serializable
@@ -96,6 +97,7 @@ data class OrganizationDto(
     val name: String,
     val slug: String,
     val status: String,
+    val businessType: String = "RETAIL",
     val members: List<OrganizationMemberDto>? = null
 )
 

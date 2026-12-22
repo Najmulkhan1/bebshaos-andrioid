@@ -454,6 +454,63 @@ class OperationsRepositoryImpl(
 
     // ─── Inventory ───────────────────────────────────────────────────────────
 
+    override suspend fun getBatches(
+        filter: com.bebshaos.app.domain.model.BatchFilter,
+        withinDays: Int,
+        search: String?
+    ): Result<Pair<List<com.bebshaos.app.domain.model.ProductBatch>, com.bebshaos.app.domain.model.BatchSummary?>> =
+        withContext(ioDispatcher) {
+            try {
+                val response = api.getBatches(
+                    status = filter.serverValue,
+                    withinDays = withinDays,
+                    search = search?.trim()?.ifBlank { null }
+                )
+                val body = response.body()
+                if (!response.isSuccessful || body == null) {
+                    val msg = parseApiErrorMessage(response.errorBody()?.string())
+                    return@withContext Result.failure(Exception(msg ?: "ব্যাচের তালিকা আনা যায়নি (${response.code()})"))
+                }
+                val batches = body.data.map { dto ->
+                    com.bebshaos.app.domain.model.ProductBatch(
+                        id = dto.id,
+                        productId = dto.productId,
+                        productName = dto.product?.name ?: "পণ্য",
+                        unit = dto.product?.unit,
+                        branchName = dto.branch?.name,
+                        batchNo = dto.batchNo,
+                        expiryDate = dto.expiryDate.take(10),
+                        quantity = dto.quantity ?: 0.0,
+                        unitCost = dto.unitCost ?: 0.0,
+                        daysToExpiry = dto.daysToExpiry,
+                        isExpired = dto.isExpired
+                    )
+                }
+                val summary = body.meta?.summary?.let {
+                    com.bebshaos.app.domain.model.BatchSummary(
+                        withinDays = it.withinDays,
+                        expiredCount = it.expiredCount,
+                        expiredValue = it.expiredValue ?: 0.0,
+                        expiringCount = it.expiringCount,
+                        expiringValue = it.expiringValue ?: 0.0
+                    )
+                }
+                Result.success(batches to summary)
+            } catch (e: Exception) {
+                Result.failure(e)
+            }
+        }
+
+    override suspend fun writeOffBatch(batchId: String, quantity: Double, note: String?, idempotencyKey: String): Result<Unit> {
+        if (quantity <= 0) return Result.failure(IllegalArgumentException("সঠিক পরিমাণ লিখুন"))
+        return perform("ব্যাচ বাদ দেওয়া যায়নি") {
+            api.writeOffBatch(
+                batchId,
+                com.bebshaos.app.data.remote.dto.BatchWriteOffRequestDto(quantity, note?.trim()?.ifBlank { null }, idempotencyKey)
+            )
+        }
+    }
+
     override suspend fun stockOut(
         branchId: String,
         productId: String,

@@ -24,7 +24,47 @@ data class Product(
     val sellingPrice: Double,
     val taxRate: Double,
     val minStock: Int,
-    val status: String
+    val status: String,
+    // Pharmacy (all optional; ignored by other business types)
+    val trackBatch: Boolean = false,
+    val genericName: String? = null,
+    val strength: String? = null,
+    val dosageForm: String? = null,
+    val requiresPrescription: Boolean = false,
+    val rack: String? = null,
+    val shelfRow: String? = null,
+    /** Packs of the base unit, e.g. পাতা = 10, বক্স = 100. Stock and prices stay in the base unit. */
+    val units: List<ProductPack> = emptyList()
+)
+
+/** Pharmacy fields sent when a product is saved. */
+data class ProductPharmacyFields(
+    val trackBatch: Boolean = false,
+    val genericName: String? = null,
+    val strength: String? = null,
+    val dosageForm: String? = null,
+    val requiresPrescription: Boolean = false,
+    val rack: String? = null,
+    val shelfRow: String? = null,
+    val units: List<ProductPack> = emptyList()
+)
+
+fun Product.pharmacyFields(): ProductPharmacyFields = ProductPharmacyFields(
+    trackBatch = trackBatch,
+    genericName = genericName,
+    strength = strength,
+    dosageForm = dosageForm,
+    requiresPrescription = requiresPrescription,
+    rack = rack,
+    shelfRow = shelfRow,
+    units = units
+)
+
+/** A pack of a product's base unit: [factor] base units, optionally with its own barcode. */
+data class ProductPack(
+    val name: String,
+    val factor: Int,
+    val barcode: String? = null
 )
 
 data class Customer(

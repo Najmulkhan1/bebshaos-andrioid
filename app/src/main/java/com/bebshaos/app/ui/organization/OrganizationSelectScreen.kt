@@ -1,5 +1,14 @@
 package com.bebshaos.app.ui.organization
 
+import com.bebshaos.app.domain.model.BusinessTypes
+import com.bebshaos.app.ui.theme.BsCard
+import com.bebshaos.app.ui.theme.BsColors
+import com.bebshaos.app.ui.theme.BsIconBadge
+import com.bebshaos.app.ui.theme.BsPrimaryButton
+import com.bebshaos.app.ui.theme.BsTextButton
+import com.bebshaos.app.ui.theme.BsTextField
+import com.bebshaos.app.ui.theme.BsTone
+import com.bebshaos.app.ui.theme.BsTopBar
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -66,10 +75,9 @@ fun OrganizationSelectScreen(
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text("Select Organization") }
-            )
+            BsTopBar(title = "দোকান বাছুন")
         },
+        containerColor = BsColors.Canvas,
         modifier = modifier.fillMaxSize()
     ) { innerPadding ->
         Box(
@@ -92,9 +100,7 @@ fun OrganizationSelectScreen(
                     ) {
                         ErrorBanner(errorMessage = uiState.errorMessage!!)
                         Spacer(modifier = Modifier.height(16.dp))
-                        Button(onClick = { viewModel.loadOrganizations() }) {
-                            Text("Retry")
-                        }
+                        BsPrimaryButton(text = "আবার চেষ্টা করুন", onClick = { viewModel.loadOrganizations() })
                     }
                 }
 
@@ -106,68 +112,60 @@ fun OrganizationSelectScreen(
                         verticalArrangement = Arrangement.Center,
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
-                        Icon(
-                            imageVector = Icons.Default.Storefront,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(56.dp)
-                        )
+                        BsIconBadge(icon = Icons.Default.Storefront, tone = BsTone.Brand, size = 56.dp)
                         Spacer(modifier = Modifier.height(16.dp))
                         Text(
                             text = "আপনার দোকান তৈরি করুন",
                             style = MaterialTheme.typography.titleLarge,
-                            fontWeight = FontWeight.SemiBold
+                            color = BsColors.Ink
                         )
                         Spacer(modifier = Modifier.height(8.dp))
                         Text(
                             text = "এই অ্যাকাউন্টে এখনো কোনো দোকান নেই। দোকানের নাম দিয়ে শুরু করুন।",
                             style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
+                            color = BsColors.InkMuted,
+                            textAlign = androidx.compose.ui.text.style.TextAlign.Center
                         )
                         Spacer(modifier = Modifier.height(20.dp))
-                        OutlinedTextField(
+                        BsTextField(
                             value = uiState.newStoreName,
                             onValueChange = viewModel::onNewStoreNameChange,
-                            label = { Text("দোকানের নাম") },
-                            singleLine = true,
+                            label = "দোকানের নাম",
+                            required = true,
                             enabled = !uiState.isCreatingStore,
-                            isError = uiState.createStoreError != null,
-                            supportingText = uiState.createStoreError?.let { err -> { Text(err) } },
+                            error = uiState.createStoreError,
                             modifier = Modifier.fillMaxWidth()
                         )
-                        Spacer(modifier = Modifier.height(12.dp))
-                        Button(
-                            onClick = viewModel::createStore,
-                            enabled = !uiState.isCreatingStore,
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            if (uiState.isCreatingStore) {
-                                CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
-                            } else {
-                                Text("দোকান তৈরি করুন")
-                            }
-                        }
                         Spacer(modifier = Modifier.height(8.dp))
-                        TextButton(onClick = { viewModel.loadOrganizations() }, enabled = !uiState.isCreatingStore) {
-                            Text("আবার চেক করুন")
-                        }
-                        TextButton(onClick = viewModel::logout, enabled = !uiState.isCreatingStore) {
-                            Text("অন্য অ্যাকাউন্টে লগইন করুন")
-                        }
+                        com.bebshaos.app.ui.components.BusinessTypePicker(
+                            value = uiState.newStoreBusinessType,
+                            onValueChange = viewModel::onNewStoreBusinessTypeChange,
+                            enabled = !uiState.isCreatingStore
+                        )
+                        Spacer(modifier = Modifier.height(12.dp))
+                        BsPrimaryButton(
+                            text = "দোকান তৈরি করুন",
+                            onClick = viewModel::createStore,
+                            loading = uiState.isCreatingStore,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        Spacer(modifier = Modifier.height(8.dp))
+                        BsTextButton(text = "আবার চেক করুন", onClick = { viewModel.loadOrganizations() }, enabled = !uiState.isCreatingStore)
+                        BsTextButton(text = "অন্য অ্যাকাউন্টে লগইন করুন", onClick = viewModel::logout, enabled = !uiState.isCreatingStore)
                     }
                 }
 
                 else -> {
                     LazyColumn(
                         contentPadding = PaddingValues(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
                         modifier = Modifier.fillMaxSize()
                     ) {
                         item {
                             Text(
-                                text = "Choose the organization you want to work with:",
+                                text = "কোন দোকানে কাজ করবেন, বেছে নিন",
                                 style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
+                                color = BsColors.InkMuted,
                                 modifier = Modifier.padding(bottom = 8.dp)
                             )
                         }
@@ -193,52 +191,42 @@ private fun OrganizationCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Card(
-        colors = CardDefaults.cardColors(
-            containerColor = if (isSelected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface
-        ),
-        elevation = CardDefaults.cardElevation(defaultElevation = if (isSelected) 4.dp else 1.dp),
-        modifier = modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick)
+    BsCard(
+        onClick = onClick,
+        modifier = modifier.fillMaxWidth(),
+        borderColor = if (isSelected) BsColors.Brand else BsColors.Border,
+        contentPadding = PaddingValues(16.dp)
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Icon(
-                imageVector = Icons.Default.Business,
-                contentDescription = "Organization Icon",
-                tint = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(36.dp)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            BsIconBadge(
+                icon = Icons.Default.Business,
+                tone = if (isSelected) BsTone.Brand else BsTone.Neutral
             )
-
             Column(
                 modifier = Modifier
                     .weight(1f)
-                    .padding(horizontal = 16.dp)
+                    .padding(horizontal = 12.dp)
             ) {
                 Text(
                     text = organization.name,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface
+                    style = MaterialTheme.typography.titleSmall,
+                    color = BsColors.Ink
                 )
                 Text(
-                    text = "Slug: ${organization.slug} • Role: ${organization.roleName ?: "MEMBER"}",
+                    text = listOfNotNull(
+                        BusinessTypes.options.firstOrNull { it.first == organization.businessType }?.second,
+                        organization.roleName
+                    ).joinToString(" · "),
                     style = MaterialTheme.typography.bodySmall,
-                    color = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f) else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+                    color = BsColors.InkMuted
                 )
             }
-
             if (isSelected) {
                 Icon(
                     imageVector = Icons.Default.CheckCircle,
-                    contentDescription = "Selected",
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(24.dp)
+                    contentDescription = "বাছাই করা",
+                    tint = BsColors.Brand,
+                    modifier = Modifier.size(22.dp)
                 )
             }
         }

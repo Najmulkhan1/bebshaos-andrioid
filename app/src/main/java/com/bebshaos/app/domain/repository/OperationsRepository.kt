@@ -92,6 +92,18 @@ interface OperationsRepository {
     suspend fun restoreProduct(organizationId: String, productId: String): Result<Unit>
 
     // Inventory
+    /** Batches of batch-tracked products, soonest expiry first, with expired/expiring totals. */
+    suspend fun getBatches(
+        filter: com.bebshaos.app.domain.model.BatchFilter,
+        withinDays: Int = 90,
+        search: String? = null
+    ): Result<Pair<List<com.bebshaos.app.domain.model.ProductBatch>, com.bebshaos.app.domain.model.BatchSummary?>> =
+        Result.failure(UnsupportedOperationException("getBatches"))
+
+    /** Removes stock of one batch (expired or damaged). */
+    suspend fun writeOffBatch(batchId: String, quantity: Double, note: String?, idempotencyKey: String): Result<Unit> =
+        Result.failure(UnsupportedOperationException("writeOffBatch"))
+
     suspend fun stockOut(
         branchId: String,
         productId: String,

@@ -210,6 +210,21 @@ interface OperationsApiService {
     @POST("inventory/stock-out")
     suspend fun stockOut(@Body request: StockOutRequestDto): Response<DataEnvelope<JsonElement>>
 
+    @GET("inventory/batches")
+    suspend fun getBatches(
+        @Query("status") status: String? = null,
+        @Query("withinDays") withinDays: Int? = null,
+        @Query("search") search: String? = null,
+        @Query("page") page: Int = 1,
+        @Query("limit") limit: Int = 100
+    ): Response<com.bebshaos.app.data.remote.dto.BatchPageEnvelope>
+
+    @POST("inventory/batches/{batchId}/write-off")
+    suspend fun writeOffBatch(
+        @Path("batchId") batchId: String,
+        @Body request: com.bebshaos.app.data.remote.dto.BatchWriteOffRequestDto
+    ): Response<DataEnvelope<JsonElement>>
+
     @POST("inventory/transfer")
     suspend fun transferStock(@Body request: StockTransferRequestDto): Response<DataEnvelope<StockTransferResultDto>>
 

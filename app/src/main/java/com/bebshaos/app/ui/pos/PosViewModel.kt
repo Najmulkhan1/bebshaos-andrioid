@@ -154,18 +154,20 @@ class PosViewModel(
         }
     }
 
-    fun addProductToCart(product: Product) {
+    /** Adds [step] base units (1, or a pack's size such as 10 for a পাতা). */
+    fun addProductToCart(product: Product, step: Int = 1) {
+        if (step <= 0) return
         _uiState.update { current ->
             val existingIndex = current.cart.items.indexOfFirst { it.product.id == product.id }
             val updatedItems = if (existingIndex >= 0) {
                 current.cart.items.mapIndexed { index, item ->
-                    if (index == existingIndex) item.copy(quantity = item.quantity + 1)
+                    if (index == existingIndex) item.copy(quantity = item.quantity + step)
                     else item
                 }
             } else {
                 current.cart.items + CartItem(
                     product = product,
-                    quantity = 1,
+                    quantity = step,
                     unitPrice = BigDecimal.valueOf(product.sellingPrice),
                     taxRate = BigDecimal.valueOf(product.taxRate)
                 )

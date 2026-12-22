@@ -82,7 +82,8 @@ class AuthRepositoryImpl(
                 name = activeOrgName ?: "My Business",
                 slug = activeOrgSlug ?: activeOrgId,
                 status = "ACTIVE",
-                roleName = activeOrgRole
+                roleName = activeOrgRole,
+                businessType = secureStorage.getActiveOrganizationBusinessType() ?: "RETAIL"
             )
             _activeOrganizationState.value = restoredOrg
             _organizationsState.value = listOf(restoredOrg)
@@ -227,10 +228,10 @@ class AuthRepositoryImpl(
         }
     }
 
-    override suspend fun createOrganization(name: String): Result<Organization> = withContext(Dispatchers.IO) {
+    override suspend fun createOrganization(name: String, businessType: String): Result<Organization> = withContext(Dispatchers.IO) {
         try {
             val response = authApiService.createOrganization(
-                CreateOrganizationRequestDto(name = name.trim())
+                CreateOrganizationRequestDto(name = name.trim(), businessType = businessType.takeIf { it != "RETAIL" })
             )
 
             val dto = response.body()?.data
@@ -240,7 +241,8 @@ class AuthRepositoryImpl(
                     name = dto.name,
                     slug = dto.slug,
                     status = dto.status,
-                    roleName = dto.members?.firstOrNull()?.role?.name ?: "OWNER"
+                    roleName = dto.members?.firstOrNull()?.role?.name ?: "OWNER",
+                    businessType = dto.businessType
                 )
 
                 val updatedList = _organizationsState.value.filter { it.id != org.id } + org
@@ -342,7 +344,8 @@ class AuthRepositoryImpl(
                         name = dto.name,
                         slug = dto.slug,
                         status = dto.status,
-                        roleName = dto.members?.firstOrNull()?.role?.name
+                        roleName = dto.members?.firstOrNull()?.role?.name,
+                        businessType = dto.businessType
                     )
                 }
                 _organizationsState.value = orgs
@@ -390,6 +393,7 @@ class AuthRepositoryImpl(
             slug = organization.slug,
             roleName = organization.roleName
         )
+        secureStorage.saveActiveOrganizationBusinessType(organization.businessType)
         _activeOrganizationState.value = organization
         _sessionState.value = _sessionState.value?.copy(activeOrganizationId = organization.id)
     }
