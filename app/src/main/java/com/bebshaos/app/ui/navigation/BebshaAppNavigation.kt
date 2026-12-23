@@ -227,7 +227,8 @@ fun BebshaAppNavigation(
                 factory = com.bebshaos.app.ui.pos.PosViewModel.Factory(
                     masterDataRepository = appContainer.masterDataRepository,
                     salesRepository = appContainer.salesRepository,
-                    secureStorage = appContainer.secureStorage
+                    secureStorage = appContainer.secureStorage,
+                    metalRateRepository = appContainer.metalRateRepository
                 )
             )
             com.bebshaos.app.ui.pos.PosScreen(
@@ -271,7 +272,8 @@ fun BebshaAppNavigation(
                 factory = com.bebshaos.app.ui.pos.PosViewModel.Factory(
                     masterDataRepository = appContainer.masterDataRepository,
                     salesRepository = appContainer.salesRepository,
-                    secureStorage = appContainer.secureStorage
+                    secureStorage = appContainer.secureStorage,
+                    metalRateRepository = appContainer.metalRateRepository
                 )
             )
             val completedSale = posViewModel.uiState.value.completedSale
@@ -324,7 +326,8 @@ fun BebshaAppNavigation(
             val productViewModel: com.bebshaos.app.ui.product.ProductViewModel = viewModel(
                 factory = com.bebshaos.app.ui.product.ProductViewModel.Factory(
                     masterDataRepository = appContainer.masterDataRepository,
-                    secureStorage = appContainer.secureStorage
+                    secureStorage = appContainer.secureStorage,
+                    metalRateRepository = appContainer.metalRateRepository
                 )
             )
             androidx.compose.runtime.LaunchedEffect(passedBarcode) {
@@ -750,6 +753,13 @@ fun BebshaAppNavigation(
                 factory = com.bebshaos.app.ui.inventory.ExpiryViewModel.Factory(appContainer.operationsRepository)
             )
             com.bebshaos.app.ui.inventory.ExpiryScreen(viewModel = vm, onNavigateBack = { navController.popBackStack() })
+        }
+
+        composable(Screen.MetalRates.route) {
+            val vm: com.bebshaos.app.ui.metalrate.MetalRateViewModel = viewModel(
+                factory = com.bebshaos.app.ui.metalrate.MetalRateViewModel.Factory(appContainer.metalRateRepository, appContainer.secureStorage)
+            )
+            com.bebshaos.app.ui.metalrate.MetalRateScreen(viewModel = vm, onNavigateBack = { navController.popBackStack() })
         }
 
         composable(Screen.StockOperations.route) {

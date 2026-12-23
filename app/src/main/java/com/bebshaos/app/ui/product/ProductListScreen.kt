@@ -174,6 +174,7 @@ fun ProductListScreen(
             onStatusChange = { viewModel.onProductFieldChanged(status = it) },
             onCategorySelected = { viewModel.onProductFieldChanged(categoryId = it) },
             onPharmacyChange = viewModel::onPharmacyFormChanged,
+            onJewelleryChange = viewModel::onJewelleryFormChanged,
             onSave = viewModel::saveProduct,
             onDismiss = viewModel::dismissAddProductDialog
         )
@@ -313,7 +314,7 @@ private fun ProductItemCardView(
     onEditClick: () -> Unit
 ) {
     val stockText = if (stockQuantity % 1.0 == 0.0) stockQuantity.toLong().toString() else stockQuantity.toString()
-    val priceFormatted = NumberFormat.getNumberInstance(Locale.US).format(product.sellingPrice)
+    val priceFormatted = NumberFormat.getNumberInstance(Locale.US).format(product.currentPrice)
     val (stockLabel, stockTone) = when {
         stockQuantity <= 0 -> "স্টক শেষ" to BsTone.Danger
         stockQuantity <= product.minStock -> "কম: $stockText ${product.unit}" to BsTone.Warning
@@ -325,6 +326,7 @@ private fun ProductItemCardView(
     ).joinToString(" · ")
     val medicine = com.bebshaos.app.util.PharmacyText.medicineLine(product)
     val shelf = com.bebshaos.app.util.PharmacyText.shelfLabel(product)
+    val metal = com.bebshaos.app.util.Jewellery.line(product)
 
     Row(
         modifier = Modifier
@@ -367,6 +369,9 @@ private fun ProductItemCardView(
                         Text(medicine, style = MaterialTheme.typography.bodySmall, color = BsColors.Info, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }
+            }
+            if (metal.isNotEmpty()) {
+                Text(text = metal, style = MaterialTheme.typography.bodySmall, color = BsColors.Info, maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
             if (shelf.isNotEmpty()) {
                 Text(text = "তাক: $shelf", style = MaterialTheme.typography.bodySmall, color = TextMuted)
@@ -439,6 +444,7 @@ private fun AddProductPage(
     onStatusChange: (String) -> Unit,
     onCategorySelected: (String) -> Unit,
     onPharmacyChange: ((PharmacyForm) -> PharmacyForm) -> Unit = {},
+    onJewelleryChange: ((JewelleryForm) -> JewelleryForm) -> Unit = {},
     onSave: () -> Unit,
     onDismiss: () -> Unit
 ) {
@@ -564,10 +570,15 @@ private fun AddProductPage(
                 }
             }
 
+            if (uiState.showJewellerySection) {
+                JewelleryProductSection(form = uiState.jewelleryForm, rates = uiState.metalRates, onChange = onJewelleryChange)
+            }
+
             // ── Price ──
             FormSection(title = "দাম") {
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    BsTextField(
+                    // Gold/silver takes its price from the weight and today's rate
+                    if (!uiState.isPricedByWeight) BsTextField(
                         value = uiState.newProductSellingPrice,
                         onValueChange = onSellingPriceChange,
                         label = "বিক্রয় মূল্য",

@@ -12,7 +12,9 @@ import com.bebshaos.app.data.remote.dto.CreateSaleRequestDto
 import com.bebshaos.app.data.remote.dto.SaleDto
 import com.bebshaos.app.domain.model.Branch
 import com.bebshaos.app.domain.model.PosCart
+import com.bebshaos.app.domain.model.SaleMetal
 import com.bebshaos.app.domain.model.SaleRecord
+import com.bebshaos.app.domain.model.saleMetal
 import com.bebshaos.app.domain.model.SaleRecordItem
 import com.bebshaos.app.domain.repository.SalesRepository
 import kotlinx.coroutines.Dispatchers
@@ -239,7 +241,8 @@ class SalesRepositoryImpl(
                             quantity = item.quantity.toDouble(),
                             unitPrice = item.unitPrice,
                             lineTotal = item.lineTotal,
-                            unit = item.product.unit
+                            unit = item.product.unit,
+                            metal = item.product.saleMetal()
                         )
                     }
                 )
@@ -396,7 +399,13 @@ class SalesRepositoryImpl(
                     quantity = item.quantity,
                     unitPrice = BigDecimal.valueOf(item.unitPrice).setScale(2, RoundingMode.HALF_UP),
                     lineTotal = BigDecimal.valueOf(item.lineTotal).setScale(2, RoundingMode.HALF_UP),
-                    unit = item.product?.unit ?: "pcs"
+                    unit = item.product?.unit ?: "pcs",
+                    metal = item.metalDetails?.let { m ->
+                        SaleMetal(
+                            m.metalType, m.metalPurity, m.weightGrams.toBigDecimalOrNull() ?: BigDecimal.ZERO,
+                            m.ratePerBhori?.toBigDecimalOrNull(), m.makingCharge?.toBigDecimalOrNull(), m.stonePrice?.toBigDecimalOrNull()
+                        )
+                    }
                 )
             }
         )

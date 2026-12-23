@@ -20,7 +20,7 @@ import java.io.File
 
 /**
  * Builds a version-2 database from the exported Room schema, then opens it with the current
- * database and its migrations. Room checks the migrated tables against version 3 on open.
+ * database and its migrations. Room checks the migrated tables against the current version on open.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
@@ -66,13 +66,13 @@ class BebshaDatabaseMigrationTest {
     }
 
     @Test
-    fun `migrates products from version 2 to 3 and keeps existing rows`() = runBlocking {
+    fun `migrates products from version 2 to the current one and keeps existing rows`() = runBlocking {
         createVersion2()
         val db = Room.databaseBuilder(
             ApplicationProvider.getApplicationContext(),
             BebshaDatabase::class.java,
             dbName
-        ).addMigrations(BebshaDatabase.MIGRATION_1_2, BebshaDatabase.MIGRATION_2_3)
+        ).addMigrations(BebshaDatabase.MIGRATION_1_2, BebshaDatabase.MIGRATION_2_3, BebshaDatabase.MIGRATION_3_4)
             .allowMainThreadQueries()
             .build()
 
@@ -82,6 +82,8 @@ class BebshaDatabaseMigrationTest {
         assertFalse(product.requiresPrescription)
         assertNull(product.genericName)
         assertNull(product.unitsJson)
+        assertNull(product.metalType)
+        assertNull(product.weightGrams)
         db.close()
     }
 }

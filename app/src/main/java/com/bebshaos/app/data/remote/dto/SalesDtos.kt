@@ -76,7 +76,19 @@ data class SaleItemDto(
     val discountAmount: Double = 0.0,
     val taxAmount: Double = 0.0,
     val lineTotal: Double,
-    val product: SaleItemProductDto? = null
+    val product: SaleItemProductDto? = null,
+    val metalDetails: SaleMetalDto? = null
+)
+
+/** Gold/silver details stored with the sale. Amounts are decimal strings, null if no rate was set. */
+@Serializable
+data class SaleMetalDto(
+    val metalType: String = "",
+    val metalPurity: String = "",
+    val weightGrams: String = "0",
+    val ratePerBhori: String? = null,
+    val makingCharge: String? = null,
+    val stonePrice: String? = null
 )
 
 @Serializable

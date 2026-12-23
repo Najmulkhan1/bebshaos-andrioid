@@ -15,5 +15,6 @@ interface SecureStorage {
     fun saveActiveOrganizationBusinessType(businessType: String?) {}
     fun getActiveOrganizationBusinessType(): String? = null
     fun isActiveOrganizationPharmacy(): Boolean = getActiveOrganizationBusinessType() == "PHARMACY"
+    fun isActiveOrganizationJewellery(): Boolean = getActiveOrganizationBusinessType() == "JEWELLERY"
     fun clear()
 }

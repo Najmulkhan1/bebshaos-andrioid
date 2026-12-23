@@ -34,8 +34,15 @@ data class Product(
     val rack: String? = null,
     val shelfRow: String? = null,
     /** Packs of the base unit, e.g. পাতা = 10, বক্স = 100. Stock and prices stay in the base unit. */
-    val units: List<ProductPack> = emptyList()
-)
+    val units: List<ProductPack> = emptyList(),
+    /** Set for gold and silver items, which are priced by weight from the shop's rate. */
+    val metal: ProductMetal? = null,
+    /** Today's price of a gold/silver item; null for other products or when no rate is set. */
+    val metalPricing: MetalPricing? = null
+) {
+    /** What the item sells for now. Use this, not [sellingPrice], wherever a price is shown or charged. */
+    val currentPrice: Double get() = metalPricing?.total?.toDouble() ?: sellingPrice
+}
 
 /** Pharmacy fields sent when a product is saved. */
 data class ProductPharmacyFields(

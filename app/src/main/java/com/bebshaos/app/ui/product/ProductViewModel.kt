@@ -6,9 +6,14 @@ import androidx.lifecycle.viewModelScope
 import com.bebshaos.app.data.local.SecureStorage
 import com.bebshaos.app.domain.model.Category
 import com.bebshaos.app.domain.model.Product
+import com.bebshaos.app.domain.model.MetalRate
+import com.bebshaos.app.domain.model.ProductMetal
+import com.bebshaos.app.domain.model.ProductMetalChange
 import com.bebshaos.app.domain.model.ProductPack
 import com.bebshaos.app.domain.model.ProductPharmacyFields
 import com.bebshaos.app.domain.repository.MasterDataRepository
+import com.bebshaos.app.domain.repository.MetalRateRepository
+import com.bebshaos.app.util.Jewellery
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -43,6 +48,16 @@ data class PharmacyForm(
             listOf(genericName, strength, dosageForm, rack, shelfRow).any { it.isNotBlank() }
 }
 
+/** Gold/silver part of the product form. A blank [metal] means a normally priced product. */
+data class JewelleryForm(
+    val metal: String = "",
+    val purity: String = "K22",
+    val grams: String = "",
+    val makingChargeType: String = "PER_GRAM",
+    val makingCharge: String = "",
+    val stonePrice: String = ""
+)
+
 data class ProductUiState(
     val searchQuery: String = "",
     val isRefreshing: Boolean = false,
@@ -71,14 +86,21 @@ data class ProductUiState(
     val isPharmacy: Boolean = false,
     val pharmacyForm: PharmacyForm = PharmacyForm(),
     /** The product being edited already has pharmacy data (shown and kept even outside a pharmacy). */
-    val editingHasPharmacyData: Boolean = false
+    val editingHasPharmacyData: Boolean = false,
+    /** Active organization is a jewellery shop, or the product being edited is gold/silver. */
+    val showJewellerySection: Boolean = false,
+    val jewelleryForm: JewelleryForm = JewelleryForm(),
+    val metalRates: List<MetalRate> = emptyList()
 ) {
+    /** The price comes from weight and rate, so the selling price field is not used. */
+    val isPricedByWeight: Boolean get() = showJewellerySection && jewelleryForm.metal.isNotBlank()
     val showPharmacySection: Boolean get() = isPharmacy || editingHasPharmacyData
 }
 
 class ProductViewModel(
     private val masterDataRepository: MasterDataRepository,
-    private val secureStorage: SecureStorage
+    private val secureStorage: SecureStorage,
+    private val metalRateRepository: MetalRateRepository? = null
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(ProductUiState(isPharmacy = secureStorage.isActiveOrganizationPharmacy()))
@@ -103,6 +125,12 @@ class ProductViewModel(
     init {
         refresh()
         loadCategories()
+        metalRateRepository?.let { repo ->
+            viewModelScope.launch {
+                repo.observeRates(activeOrgId).collect { rates -> _uiState.update { it.copy(metalRates = rates) } }
+            }
+            if (secureStorage.isActiveOrganizationJewellery()) viewModelScope.launch { repo.refresh(activeOrgId) }
+        }
     }
 
     fun onSearchQueryChanged(newQuery: String) {
@@ -167,7 +195,9 @@ class ProductViewModel(
                 isPharmacy = secureStorage.isActiveOrganizationPharmacy(),
                 // Medicines are bought in batches with an expiry date, so a pharmacy tracks them by default.
                 pharmacyForm = PharmacyForm(trackBatch = secureStorage.isActiveOrganizationPharmacy()),
-                editingHasPharmacyData = false
+                editingHasPharmacyData = false,
+                showJewellerySection = secureStorage.isActiveOrganizationJewellery(),
+                jewelleryForm = JewelleryForm(metal = if (secureStorage.isActiveOrganizationJewellery()) "GOLD" else "")
             )
         }
     }
@@ -205,13 +235,35 @@ class ProductViewModel(
                 selectedCategoryId = product.categoryId,
                 isPharmacy = secureStorage.isActiveOrganizationPharmacy(),
                 pharmacyForm = form,
-                editingHasPharmacyData = form.hasAnyValue
+                editingHasPharmacyData = form.hasAnyValue,
+                showJewellerySection = secureStorage.isActiveOrganizationJewellery() || product.metal != null,
+                jewelleryForm = product.metal?.let { m ->
+                    fun amount(v: Double) = if (v == 0.0) "" else formatNumber(v)
+                    JewelleryForm(m.type, m.purity, formatNumber(m.weightGrams), m.makingChargeType ?: "PER_GRAM", amount(m.makingCharge), amount(m.stonePrice))
+                } ?: JewelleryForm()
             )
         }
     }
 
     fun onPharmacyFormChanged(transform: (PharmacyForm) -> PharmacyForm) {
         _uiState.update { it.copy(pharmacyForm = transform(it.pharmacyForm)) }
+    }
+
+    fun onJewelleryFormChanged(transform: (JewelleryForm) -> JewelleryForm) {
+        _uiState.update { it.copy(jewelleryForm = transform(it.jewelleryForm)) }
+    }
+
+    /** The gold/silver details to save, or an error message in Bangla. */
+    private fun parseMetal(form: JewelleryForm): Pair<ProductMetal?, String?> {
+        if (form.metal.isBlank()) return null to null
+        val grams = Jewellery.number(form.grams)?.setScale(4, java.math.RoundingMode.HALF_UP)
+        if (grams == null || grams.signum() <= 0) return null to "গহনার ওজন দিন।"
+        fun amount(text: String) = if (text.isBlank()) java.math.BigDecimal.ZERO else Jewellery.number(text)
+        val making = amount(form.makingCharge)
+        val stones = amount(form.stonePrice)
+        if (making == null || making.signum() < 0) return null to "মজুরি সঠিক সংখ্যায় দিন।"
+        if (stones == null || stones.signum() < 0) return null to "পাথরের দাম সঠিক সংখ্যায় দিন।"
+        return ProductMetal(form.metal, form.purity, grams.toDouble(), form.makingChargeType, making.toDouble(), stones.toDouble()) to null
     }
 
     /** Checks the pack rows; returns the packs, or an error message in Bangla. */
@@ -316,6 +368,17 @@ class ProductViewModel(
             )
         }
 
+        // Same rule for gold/silver details.
+        var metalChange: ProductMetalChange? = null
+        if (state.showJewellerySection) {
+            val (metal, metalError) = parseMetal(state.jewelleryForm)
+            if (metalError != null) {
+                _uiState.update { it.copy(errorMessage = metalError) }
+                return
+            }
+            metalChange = ProductMetalChange(metal)
+        }
+
         _uiState.update { it.copy(isSavingProduct = true, errorMessage = null) }
         viewModelScope.launch {
             val result = if (editingId != null) {
@@ -333,7 +396,8 @@ class ProductViewModel(
                     taxRate = taxRate,
                     minStock = minStock,
                     status = state.newProductStatus,
-                    pharmacy = pharmacy
+                    pharmacy = pharmacy,
+                    metalChange = metalChange
                 )
             } else {
                 masterDataRepository.createProduct(
@@ -349,7 +413,8 @@ class ProductViewModel(
                     taxRate = taxRate,
                     minStock = minStock,
                     status = state.newProductStatus,
-                    pharmacy = pharmacy
+                    pharmacy = pharmacy,
+                    metalChange = metalChange
                 )
             }
 
@@ -392,11 +457,12 @@ class ProductViewModel(
 
     class Factory(
         private val masterDataRepository: MasterDataRepository,
-        private val secureStorage: SecureStorage
+        private val secureStorage: SecureStorage,
+        private val metalRateRepository: MetalRateRepository? = null
     ) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>): T {
-            return ProductViewModel(masterDataRepository, secureStorage) as T
+            return ProductViewModel(masterDataRepository, secureStorage, metalRateRepository) as T
         }
     }
 }
