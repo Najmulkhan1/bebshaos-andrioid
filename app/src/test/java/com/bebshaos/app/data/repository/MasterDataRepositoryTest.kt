@@ -212,5 +212,25 @@ class MasterDataRepositoryTest {
             })
         }
     }
-}
 
+    @Test
+    fun refreshProducts_keepsEditsThatHaveNotSyncedYet() = runTest {
+        val queue = io.mockk.mockk<com.bebshaos.app.data.local.dao.SyncQueueDao>(relaxed = true)
+        val edit = com.bebshaos.app.data.local.entity.SyncQueueEntity(
+            operationId = "op", organizationId = orgId,
+            entityType = com.bebshaos.app.data.local.entity.SyncQueueEntityType.PRODUCT,
+            action = com.bebshaos.app.data.local.entity.SyncQueueAction.UPDATE,
+            clientId = "edited", serverId = "edited", idempotencyKey = "k", payloadJson = "{}",
+            status = com.bebshaos.app.data.local.entity.SyncQueueStatus.PENDING, createdAt = 0, updatedAt = 0
+        )
+        coEvery { queue.getOperationsByStatus(orgId, any(), any()) } returns emptyList()
+        coEvery { queue.getOperationsByStatus(orgId, com.bebshaos.app.data.local.entity.SyncQueueStatus.PENDING, any()) } returns listOf(edit)
+        coEvery { masterDataApiService.getProducts(page = 1, limit = 100) } returns Response.success(
+            com.bebshaos.app.data.remote.dto.ProductPageEnvelope(data = listOf(ProductDto(id = "edited", name = "Old"), ProductDto(id = "other", name = "New")))
+        )
+        val repo = MasterDataRepositoryImpl(masterDataApiService, categoryDao, productDao, customerDao, queue)
+
+        assertTrue(repo.refreshProducts(orgId).isSuccess)
+        coVerify(exactly = 1) { productDao.upsertProducts(match { rows -> rows.map { it.id } == listOf("other") }) }
+    }
+}

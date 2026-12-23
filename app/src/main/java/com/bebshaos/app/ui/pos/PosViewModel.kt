@@ -7,11 +7,13 @@ import com.bebshaos.app.data.local.SecureStorage
 import com.bebshaos.app.domain.model.Branch
 import com.bebshaos.app.domain.model.CartItem
 import com.bebshaos.app.domain.model.Customer
+import com.bebshaos.app.domain.model.MetalRate
 import com.bebshaos.app.domain.model.PaymentOption
 import com.bebshaos.app.domain.model.PosCart
 import com.bebshaos.app.domain.model.Product
 import com.bebshaos.app.domain.model.SaleRecord
 import com.bebshaos.app.domain.repository.MasterDataRepository
+import com.bebshaos.app.domain.repository.MetalRateRepository
 import com.bebshaos.app.domain.repository.SalesRepository
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -34,16 +36,20 @@ data class PosUiState(
     val submissionError: String? = null,
     val completedSale: SaleRecord? = null,
     val activeIdempotencyKey: String = UUID.randomUUID().toString(),
-    val stockMap: Map<String, Double> = emptyMap()
+    val stockMap: Map<String, Double> = emptyMap(),
+    /** Jewellery shops see the rates they are selling at, and a warning when they aren't today's. */
+    val isJewellery: Boolean = false,
+    val metalRates: List<MetalRate> = emptyList()
 )
 
 class PosViewModel(
     private val masterDataRepository: MasterDataRepository,
     private val salesRepository: SalesRepository,
-    private val secureStorage: SecureStorage
+    private val secureStorage: SecureStorage,
+    private val metalRateRepository: MetalRateRepository? = null
 ) : ViewModel() {
 
-    private val _uiState = MutableStateFlow(PosUiState())
+    private val _uiState = MutableStateFlow(PosUiState(isJewellery = secureStorage.isActiveOrganizationJewellery()))
     val uiState: StateFlow<PosUiState> = _uiState.asStateFlow()
 
     private val _productSearchQuery = MutableStateFlow("")
@@ -76,6 +82,29 @@ class PosViewModel(
     init {
         loadBranches()
         loadInventoryStock()
+        metalRateRepository?.let { repo ->
+            viewModelScope.launch {
+                repo.observeRates(activeOrgId).collect { rates -> _uiState.update { it.copy(metalRates = rates) } }
+            }
+        }
+    }
+
+    /**
+     * Brings in products and customers added elsewhere, so a phone that just signed in can sell
+     * straight away. Offline this fails quietly and the lists on the device stay in use.
+     */
+    fun refreshCatalog() {
+        val orgId = activeOrgId
+        if (orgId.isBlank()) return
+        viewModelScope.launch { masterDataRepository.refreshProducts(orgId) }
+        viewModelScope.launch { masterDataRepository.refreshCustomers(orgId) }
+    }
+
+    /** Offline this fails quietly and the last known rates stay in use. */
+    fun refreshMetalRates() {
+        val repo = metalRateRepository ?: return
+        if (!_uiState.value.isJewellery || activeOrgId.isBlank()) return
+        viewModelScope.launch { repo.refresh(activeOrgId) }
     }
 
     fun loadInventoryStock() {
@@ -168,7 +197,7 @@ class PosViewModel(
                 current.cart.items + CartItem(
                     product = product,
                     quantity = step,
-                    unitPrice = BigDecimal.valueOf(product.sellingPrice),
+                    unitPrice = product.metalPricing?.total ?: BigDecimal.valueOf(product.sellingPrice),
                     taxRate = BigDecimal.valueOf(product.taxRate)
                 )
             }
@@ -253,6 +282,13 @@ class PosViewModel(
             return
         }
 
+        // Without a rate the price is 0; never let gold go out for nothing
+        val unpriced = state.cart.items.firstOrNull { it.product.metal != null && it.unitPrice.signum() <= 0 }
+        if (unpriced != null) {
+            _uiState.update { it.copy(submissionError = "\"${unpriced.product.name}\" এর দাম নেই। আজকের রেট দিন, অথবা রেট ঘরে দাম লিখুন।") }
+            return
+        }
+
         val branch = state.selectedBranch
         if (branch == null) {
             _uiState.update { it.copy(submissionError = "No branch selected for sale") }
@@ -322,11 +358,12 @@ class PosViewModel(
     class Factory(
         private val masterDataRepository: MasterDataRepository,
         private val salesRepository: SalesRepository,
-        private val secureStorage: SecureStorage
+        private val secureStorage: SecureStorage,
+        private val metalRateRepository: MetalRateRepository? = null
     ) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>): T {
-            return PosViewModel(masterDataRepository, salesRepository, secureStorage) as T
+            return PosViewModel(masterDataRepository, salesRepository, secureStorage, metalRateRepository) as T
         }
     }
 }

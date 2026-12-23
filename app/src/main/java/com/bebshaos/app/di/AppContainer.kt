@@ -101,7 +101,15 @@ class AppContainer(private val context: Context) {
             productDao = database.productDao(),
             customerDao = database.customerDao(),
             syncQueueDao = database.syncQueueDao(),
-            json = json
+            json = json,
+            metalRates = metalRateRepository::observeRates
+        )
+    }
+
+    val metalRateRepository: com.bebshaos.app.domain.repository.MetalRateRepository by lazy {
+        com.bebshaos.app.data.repository.MetalRateRepositoryImpl(
+            api = retrofit.create(com.bebshaos.app.data.remote.api.MetalRateApiService::class.java),
+            prefs = context.getSharedPreferences("bebshaos_metal_rates", Context.MODE_PRIVATE)
         )
     }
 

@@ -20,8 +20,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.bebshaos.app.domain.model.MetalRate
 import com.bebshaos.app.domain.model.Product
 import com.bebshaos.app.domain.model.ProductPack
+import com.bebshaos.app.util.Jewellery
 import com.bebshaos.app.util.PharmacyText
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
@@ -34,13 +36,17 @@ import com.bebshaos.app.ui.theme.BsRadius
 private val Teal = BsColors.Info
 private val Muted = BsColors.InkMuted
 
-/** Medicine line with an Rx badge, and the shelf location. Shows nothing for products without them. */
+/** Medicine line with an Rx badge, metal and weight, and the shelf location. Shows nothing for products without them. */
 @Composable
 fun PharmacyInfoLines(product: Product, modifier: Modifier = Modifier) {
     val medicine = PharmacyText.medicineLine(product)
     val shelf = PharmacyText.shelfLabel(product)
-    if (medicine.isEmpty() && !product.requiresPrescription && shelf.isEmpty()) return
+    val metal = Jewellery.line(product)
+    if (medicine.isEmpty() && metal.isEmpty() && !product.requiresPrescription && shelf.isEmpty()) return
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        if (metal.isNotEmpty()) {
+            Text(metal, fontSize = 11.sp, color = Teal, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        }
         if (medicine.isNotEmpty() || product.requiresPrescription) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 if (product.requiresPrescription) RxBadge()
@@ -100,5 +106,24 @@ fun OtherBrandsLink(product: Product, onSearch: (String) -> Unit) {
         fontWeight = FontWeight.SemiBold,
         color = BsColors.Brand,
         modifier = Modifier.clickable { onSearch(generic) }.padding(vertical = 4.dp)
+    )
+}
+
+/** The rates the POS is selling at, and a warning when they weren't saved today. */
+@Composable
+fun MetalRateLine(rates: List<MetalRate>, modifier: Modifier = Modifier) {
+    val stale = Jewellery.isStale(rates)
+    val list = rates.joinToString(" · ") { "${Jewellery.metalLabel(it.metal, it.purity)} ৳${Jewellery.plain(it.rate)}" }
+    val lead = when {
+        rates.isEmpty() -> "সোনার রেট দেওয়া নেই। মেনু থেকে \"সোনা-রুপার রেট\" এ রেট দিন।"
+        stale -> "আজকের রেট দেওয়া হয়নি, আগের রেট চলছে: "
+        else -> "আজকের রেট / ভরি: "
+    }
+    Text(
+        lead + list,
+        fontSize = 12.sp,
+        fontWeight = if (stale) FontWeight.SemiBold else FontWeight.Normal,
+        color = if (stale) BsColors.Warning else Muted,
+        modifier = modifier.padding(vertical = 4.dp)
     )
 }

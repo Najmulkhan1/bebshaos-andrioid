@@ -10,7 +10,16 @@ import com.bebshaos.app.data.remote.api.MasterDataApiService
 import com.bebshaos.app.domain.model.Category
 import com.bebshaos.app.domain.model.Customer
 import com.bebshaos.app.domain.model.Product
+import com.bebshaos.app.domain.model.MetalRate
+import com.bebshaos.app.domain.model.ProductMetalChange
 import com.bebshaos.app.domain.model.ProductPharmacyFields
+import com.bebshaos.app.data.mapper.toMetal
+import com.bebshaos.app.data.mapper.withMetal
+import com.bebshaos.app.util.Jewellery
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonPrimitive
 import com.bebshaos.app.data.mapper.toDomain
 import com.bebshaos.app.data.mapper.toEntity
 import com.bebshaos.app.data.mapper.toPackJson
@@ -37,7 +46,9 @@ class MasterDataRepositoryImpl(
     private val productDao: ProductDao,
     private val customerDao: CustomerDao,
     private val syncQueueDao: SyncQueueDao? = null,
-    private val json: Json = Json { ignoreUnknownKeys = true; isLenient = true; encodeDefaults = true }
+    private val json: Json = Json { ignoreUnknownKeys = true; isLenient = true; encodeDefaults = true },
+    /** Current gold/silver rates, used to price those products. */
+    private val metalRates: (organizationId: String) -> Flow<List<MetalRate>> = { flowOf(emptyList()) }
 ) : MasterDataRepository {
 
     private val cachedInventory = java.util.concurrent.ConcurrentHashMap<String, List<com.bebshaos.app.domain.model.InventoryItem>>()
@@ -102,6 +113,8 @@ class MasterDataRepositoryImpl(
                 }
             }
             deduplicated.map { entity -> entity.toDomain() }
+        }.combine(metalRates(organizationId)) { products, rates ->
+            products.map { Jewellery.withPrice(it, rates) }
         }
     }
 
@@ -178,11 +191,22 @@ class MasterDataRepositoryImpl(
         }
     }
 
+    /** Records edited on this device that the server hasn't received yet; a refresh must not undo them. */
+    private suspend fun unsyncedIds(organizationId: String, type: SyncQueueEntityType): Set<String> {
+        val queue = syncQueueDao ?: return emptySet()
+        return listOf(SyncQueueStatus.PENDING, SyncQueueStatus.PROCESSING)
+            .flatMap { queue.getOperationsByStatus(organizationId, it, limit = 500) }
+            .filter { it.entityType == type }
+            .mapNotNull { it.serverId }
+            .toSet()
+    }
+
     override suspend fun refreshProducts(organizationId: String): Result<Unit> = withContext(Dispatchers.IO) {
         try {
             val response = masterDataApiService.getProducts(page = 1, limit = 100)
             if (response.isSuccessful && response.body() != null) {
-                val dtos = response.body()!!.data
+                val unsynced = unsyncedIds(organizationId, SyncQueueEntityType.PRODUCT)
+                val dtos = response.body()!!.data.filterNot { it.id in unsynced }
                 if (dtos.isNotEmpty()) {
                     val localPacks = productDao.getProductsList(organizationId).associate { it.id to it.unitsJson }
                     val entities = dtos.map { dto -> dto.toEntity(organizationId, existingUnitsJson = localPacks[dto.id]) }
@@ -202,7 +226,8 @@ class MasterDataRepositoryImpl(
         try {
             val response = masterDataApiService.getCustomers(organizationId = organizationId, page = 1, limit = 100)
             if (response.isSuccessful && response.body() != null) {
-                val dtos = response.body()!!.data
+                val unsynced = unsyncedIds(organizationId, SyncQueueEntityType.CUSTOMER)
+                val dtos = response.body()!!.data.filterNot { it.id in unsynced }
                 if (dtos.isNotEmpty()) {
                     val entities = dtos.map { dto ->
                         CustomerEntity(
@@ -263,7 +288,8 @@ class MasterDataRepositoryImpl(
         minStock: Int,
         status: String,
         pharmacy: ProductPharmacyFields,
-        sendUnits: Boolean
+        sendUnits: Boolean,
+        metalChange: ProductMetalChange?
     ) = com.bebshaos.app.data.remote.dto.CreateProductRequestDto(
         name = name,
         categoryId = categoryId,
@@ -283,7 +309,13 @@ class MasterDataRepositoryImpl(
         requiresPrescription = pharmacy.requiresPrescription,
         rack = pharmacy.rack?.trim().orEmpty(),
         shelfRow = pharmacy.shelfRow?.trim().orEmpty(),
-        units = if (sendUnits) pharmacy.units.toUnitDtos() else null
+        units = if (sendUnits) pharmacy.units.toUnitDtos() else null,
+        metalType = metalChange?.let { change -> change.metal?.let { JsonPrimitive(it.type) } ?: JsonNull },
+        metalPurity = metalChange?.metal?.purity,
+        weightGrams = metalChange?.metal?.weightGrams,
+        makingChargeType = metalChange?.metal?.makingChargeType,
+        makingCharge = metalChange?.metal?.makingCharge,
+        stonePrice = metalChange?.metal?.stonePrice
     )
 
     private fun localProductEntity(
@@ -344,14 +376,15 @@ class MasterDataRepositoryImpl(
         taxRate: Double,
         minStock: Int,
         status: String,
-        pharmacy: ProductPharmacyFields?
+        pharmacy: ProductPharmacyFields?,
+        metalChange: ProductMetalChange?
     ): Result<Product> = withContext(Dispatchers.IO) {
         val clientId = "prod_client_" + UUID.randomUUID().toString()
         val idempotencyKey = UUID.randomUUID().toString()
         val fields = pharmacy ?: ProductPharmacyFields()
         val requestDto = productRequest(
             name, categoryId, sku, barcode, brand, unit, purchasePrice, sellingPrice, taxRate, minStock, status,
-            fields, sendUnits = fields.units.isNotEmpty()
+            fields, sendUnits = fields.units.isNotEmpty(), metalChange = metalChange?.takeIf { it.metal != null }
         )
 
         // 1. Immediately save to local Room database so UI updates immediately
@@ -359,7 +392,7 @@ class MasterDataRepositoryImpl(
         val localEntity = localProductEntity(
             clientId, organizationId, categoryId, null, name, sku, barcode, brand, unit,
             purchasePrice, sellingPrice, taxRate, minStock, status, fields, nowIso, nowIso
-        )
+        ).withMetal(metalChange?.metal)
         productDao.upsertProducts(listOf(localEntity))
         val localProduct = localEntity.toDomain()
 
@@ -433,7 +466,8 @@ class MasterDataRepositoryImpl(
         taxRate: Double,
         minStock: Int,
         status: String,
-        pharmacy: ProductPharmacyFields?
+        pharmacy: ProductPharmacyFields?,
+        metalChange: ProductMetalChange?
     ): Result<Product> = withContext(Dispatchers.IO) {
         val existingEntity = productDao.getProductById(productId, organizationId)
         val idempotencyKey = UUID.randomUUID().toString()
@@ -452,7 +486,7 @@ class MasterDataRepositoryImpl(
         } ?: ProductPharmacyFields())
         val requestDto = productRequest(
             name, categoryId, sku, barcode, brand, unit, purchasePrice, sellingPrice, taxRate, minStock, status,
-            fields, sendUnits = pharmacy != null
+            fields, sendUnits = pharmacy != null, metalChange = metalChange
         )
 
         val nowIso = java.time.Instant.now().toString()
@@ -460,7 +494,7 @@ class MasterDataRepositoryImpl(
             productId, organizationId, categoryId, existingEntity?.categoryName, name, sku, barcode, brand, unit,
             purchasePrice, sellingPrice, taxRate, minStock, status, fields,
             existingEntity?.createdAt ?: nowIso, nowIso
-        )
+        ).withMetal(if (metalChange != null) metalChange.metal else existingEntity?.toMetal())
         productDao.upsertProducts(listOf(updatedEntity))
         val localProduct = updatedEntity.toDomain()
 

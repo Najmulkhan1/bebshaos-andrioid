@@ -110,6 +110,7 @@ import androidx.compose.material.icons.filled.Archive
 import androidx.compose.material.icons.filled.Category
 import androidx.compose.material.icons.filled.CreditCard
 import androidx.compose.material.icons.filled.Description
+import androidx.compose.material.icons.filled.Diamond
 import androidx.compose.material.icons.filled.EventBusy
 import androidx.compose.material.icons.filled.Payments
 import androidx.compose.material.icons.filled.QrCode2
@@ -288,7 +289,8 @@ fun HomeScreen(
                         onNavigateToSync = onNavigateToSync,
                         onNavigateToRoute = onNavigateToRoute,
                         onCheckForUpdates = onCheckForUpdates,
-                        isPharmacy = uiState.activeOrganization?.isPharmacy == true
+                        isPharmacy = uiState.activeOrganization?.isPharmacy == true,
+                        isJewellery = uiState.activeOrganization?.isJewellery == true
                     )
                 }
                 else -> {
@@ -711,11 +713,13 @@ private fun MenuScreenContent(
     onNavigateToSync: () -> Unit,
     onNavigateToRoute: (String) -> Unit = {},
     onCheckForUpdates: () -> Unit = {},
-    isPharmacy: Boolean = false
+    isPharmacy: Boolean = false,
+    isJewellery: Boolean = false
 ) {
     val groups: List<Pair<String, List<MenuEntry>>> = listOf(
         "বিক্রি ও পণ্য" to listOfNotNull(
             MenuEntry("বিক্রি (POS)", "দ্রুত বিক্রি করুন", Icons.Default.ShoppingCart, onNavigateToPos),
+            if (isJewellery) MenuEntry("সোনা-রুপার রেট", "আজকের রেট দিন", Icons.Default.Diamond) { onNavigateToRoute(com.bebshaos.app.ui.navigation.Screen.MetalRates.route) } else null,
             MenuEntry("বিক্রির তালিকা", "আগের সব বিক্রি", Icons.AutoMirrored.Filled.ReceiptLong, onNavigateToSales),
             MenuEntry(if (isPharmacy) "ওষুধ ও পণ্য" else "পণ্য", "পণ্য যোগ ও সম্পাদনা", Icons.Default.Inventory2, onNavigateToProducts),
             MenuEntry("ক্যাটাগরি", "পণ্যের ধরন সাজান", Icons.Default.Category, onNavigateToCategories),

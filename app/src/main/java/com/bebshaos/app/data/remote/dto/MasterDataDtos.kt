@@ -1,6 +1,9 @@
 package com.bebshaos.app.data.remote.dto
 
+import kotlinx.serialization.EncodeDefault
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonElement
 
 @Serializable
 data class PageMetaDto(
@@ -64,7 +67,13 @@ data class ProductDto(
     val rack: String? = null,
     val shelfRow: String? = null,
     /** null when the response leaves packs out (older servers): the device keeps the packs it has. */
-    val units: List<ProductUnitDto>? = null
+    val units: List<ProductUnitDto>? = null,
+    val metalType: String? = null,
+    val metalPurity: String? = null,
+    val weightGrams: Double? = null,
+    val makingChargeType: String? = null,
+    val makingCharge: Double? = null,
+    val stonePrice: Double? = null
 )
 
 @Serializable
@@ -154,6 +163,7 @@ data class UpdateCustomerRequestDto(
     val notes: String? = null
 )
 
+@OptIn(ExperimentalSerializationApi::class)
 @Serializable
 data class CreateProductRequestDto(
     val name: String,
@@ -177,7 +187,15 @@ data class CreateProductRequestDto(
     val rack: String? = null,
     val shelfRow: String? = null,
     /** null keeps the product's packs, a list replaces them, an empty list clears them. */
-    val units: List<ProductUnitDto>? = null
+    val units: List<ProductUnitDto>? = null,
+    // Gold/silver. Left out entirely unless set, also from the offline queue, so saving a product
+    // never wipes details this device doesn't know about. JsonNull as metalType clears them all.
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val metalType: JsonElement? = null,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val metalPurity: String? = null,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val weightGrams: Double? = null,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val makingChargeType: String? = null,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val makingCharge: Double? = null,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val stonePrice: Double? = null
 )
 
 @Serializable

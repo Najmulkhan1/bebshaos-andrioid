@@ -143,6 +143,8 @@ fun PosScreen(
     // Refresh inventory stocks on entry
     LaunchedEffect(Unit) {
         viewModel.loadInventoryStock()
+        viewModel.refreshCatalog()
+        viewModel.refreshMetalRates()
     }
 
     // Categories list - derived only from actual product data
@@ -597,6 +599,8 @@ private fun CatalogView(
                 }
             }
 
+            if (uiState.isJewellery) MetalRateLine(uiState.metalRates)
+
             // Products display: List or Grid matching mockups
             if (sortedProducts.isEmpty()) {
                 EmptyStateView(
@@ -743,7 +747,7 @@ private fun PosProductListItem(
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Text(
-                        text = "৳ ${numberFormat.format(product.sellingPrice)}",
+                        text = "৳ ${numberFormat.format(product.currentPrice)}",
                         style = BsType.Amount,
                         color = TextDark
                     )
@@ -818,7 +822,7 @@ private fun PosProductGridCard(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                text = "৳ ${numberFormat.format(product.sellingPrice)}",
+                text = "৳ ${numberFormat.format(product.currentPrice)}",
                 style = BsType.Amount,
                 color = TextDark,
                 modifier = Modifier.weight(1f),

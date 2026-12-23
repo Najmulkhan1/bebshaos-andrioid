@@ -67,7 +67,14 @@ data class ProductEntity(
     val rack: String? = null,
     val shelfRow: String? = null,
     /** Packs as JSON: [{"name":"পাতা","factor":10,"barcode":null}] */
-    val unitsJson: String? = null
+    val unitsJson: String? = null,
+    // Gold/silver fields (added in DB version 4)
+    val metalType: String? = null,
+    val metalPurity: String? = null,
+    val weightGrams: Double? = null,
+    val makingChargeType: String? = null,
+    val makingCharge: Double? = null,
+    val stonePrice: Double? = null
 )
 
 @Entity(

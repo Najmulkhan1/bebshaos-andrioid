@@ -43,6 +43,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.bebshaos.app.util.Jewellery
 import com.bebshaos.app.domain.model.SaleRecord
 import com.bebshaos.app.printer.PrinterPaperWidth
 import com.bebshaos.app.ui.components.FullScreenLoading
@@ -184,6 +185,20 @@ fun ReceiptScreen(
                                     text = "৳ ${item.lineTotal.toPlainString()}",
                                     style = MaterialTheme.typography.bodyMedium,
                                     fontWeight = FontWeight.SemiBold
+                                )
+                            }
+                            item.metal?.let { m ->
+                                fun taka(v: java.math.BigDecimal) = "৳${v.setScale(2, java.math.RoundingMode.HALF_UP).toPlainString()}"
+                                val charges = listOfNotNull(
+                                    m.ratePerBhori?.let { "রেট/ভরি ${taka(it)}" },
+                                    m.makingCharge?.takeIf { it.signum() > 0 }?.let { "মজুরি ${taka(it)}" },
+                                    m.stonePrice?.takeIf { it.signum() > 0 }?.let { "পাথর ${taka(it)}" }
+                                ).joinToString(" · ")
+                                Text(
+                                    text = "${Jewellery.metalLabel(m.type, m.purity)} · ${Jewellery.weightLabel(m.weightGrams)}" +
+                                        if (charges.isEmpty()) "" else "\n$charges",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    modifier = Modifier.fillMaxWidth()
                                 )
                             }
                             Spacer(modifier = Modifier.height(4.dp))

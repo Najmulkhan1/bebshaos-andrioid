@@ -110,5 +110,6 @@ data class SaleRecordItem(
     val quantity: Double,
     val unitPrice: BigDecimal,
     val lineTotal: BigDecimal,
-    val unit: String
+    val unit: String,
+    val metal: SaleMetal? = null
 )

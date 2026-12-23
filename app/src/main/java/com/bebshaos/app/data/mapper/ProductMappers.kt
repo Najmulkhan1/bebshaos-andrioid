@@ -4,6 +4,7 @@ import com.bebshaos.app.data.local.entity.ProductEntity
 import com.bebshaos.app.data.remote.dto.ProductDto
 import com.bebshaos.app.data.remote.dto.ProductUnitDto
 import com.bebshaos.app.domain.model.Product
+import com.bebshaos.app.domain.model.ProductMetal
 import com.bebshaos.app.domain.model.ProductPack
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
@@ -67,7 +68,13 @@ fun ProductDto.toEntity(
         rack = rack,
         shelfRow = shelfRow,
         // An explicit list (even empty) is the truth; only a missing one keeps the device's packs.
-        unitsJson = if (units != null) units.toPacks().toPackJson() else existingUnitsJson
+        unitsJson = if (units != null) units.toPacks().toPackJson() else existingUnitsJson,
+        metalType = metalType,
+        metalPurity = metalPurity,
+        weightGrams = weightGrams,
+        makingChargeType = makingChargeType,
+        makingCharge = makingCharge,
+        stonePrice = stonePrice
     )
 
 fun ProductEntity.toDomain(): Product =
@@ -93,5 +100,28 @@ fun ProductEntity.toDomain(): Product =
         requiresPrescription = requiresPrescription,
         rack = rack,
         shelfRow = shelfRow,
-        units = unitsJson.toPacks()
+        units = unitsJson.toPacks(),
+        metal = toMetal()
     )
+
+/** Null unless the item has a metal, a purity and a weight. */
+fun ProductEntity.toMetal(): ProductMetal? {
+    val grams = weightGrams ?: return null
+    return ProductMetal(
+        type = metalType ?: return null,
+        purity = metalPurity ?: return null,
+        weightGrams = grams,
+        makingChargeType = makingChargeType,
+        makingCharge = makingCharge ?: 0.0,
+        stonePrice = stonePrice ?: 0.0
+    )
+}
+
+fun ProductEntity.withMetal(metal: ProductMetal?): ProductEntity = copy(
+    metalType = metal?.type,
+    metalPurity = metal?.purity,
+    weightGrams = metal?.weightGrams,
+    makingChargeType = metal?.makingChargeType,
+    makingCharge = metal?.makingCharge,
+    stonePrice = metal?.stonePrice
+)

@@ -1,6 +1,8 @@
 package com.bebshaos.app.printer
 
+import com.bebshaos.app.domain.model.SaleMetal
 import com.bebshaos.app.domain.model.SaleRecord
+import com.bebshaos.app.util.Jewellery
 import java.io.ByteArrayOutputStream
 import java.nio.charset.Charset
 
@@ -79,6 +81,7 @@ object EscPosReceiptFormatter {
             } else {
                 writeLine(formatThreeColumn(name, qtyPrice, total, cpl))
             }
+            item.metal?.let { m -> metalLines(m).forEach { writeLine("  $it".take(cpl)) } }
         }
 
         writeLine("-".repeat(cpl))
@@ -122,6 +125,20 @@ object EscPosReceiptFormatter {
         write(ESC_FEED_AND_CUT)
 
         return out.toByteArray()
+    }
+
+    /** Gold/silver details in English like the rest of the slip: weight and purity, rate, charges. */
+    private fun metalLines(m: SaleMetal): List<String> {
+        val purity = if (m.purity == "TRADITIONAL") "Trad." else m.purity.removePrefix("K") + "K"
+        val metal = m.type.lowercase().replaceFirstChar { it.uppercase() }
+        val w = Jewellery.gramsToBhori(m.weightGrams)
+        return listOfNotNull(
+            "$purity $metal ${Jewellery.plain(m.weightGrams)}g",
+            "${w.bhori} bhori ${w.ana} ana ${w.roti} roti ${w.point} pt",
+            m.ratePerBhori?.let { "Rate/bhori ৳${Jewellery.plain(it)}" },
+            m.makingCharge?.takeIf { it.signum() > 0 }?.let { "Making ৳$it" },
+            m.stonePrice?.takeIf { it.signum() > 0 }?.let { "Stones ৳$it" }
+        )
     }
 
     fun formatTwoColumn(left: String, right: String, totalWidth: Int): String {
