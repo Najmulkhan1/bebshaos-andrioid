@@ -1,5 +1,16 @@
 package com.bebshaos.app.ui.branch
 
+import com.bebshaos.app.ui.theme.BsBadge
+import com.bebshaos.app.ui.theme.BsCard
+import com.bebshaos.app.ui.theme.BsColors
+import com.bebshaos.app.ui.theme.BsIconBadge
+import com.bebshaos.app.ui.theme.BsPrimaryButton
+import com.bebshaos.app.ui.theme.BsRadius
+import com.bebshaos.app.ui.theme.BsTextButton
+import com.bebshaos.app.ui.theme.BsTone
+import com.bebshaos.app.ui.theme.BsTopBar
+import com.bebshaos.app.ui.theme.bsTextFieldColors
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -28,6 +39,8 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Storefront
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -64,12 +77,12 @@ import com.bebshaos.app.ui.components.ErrorBanner
 import com.bebshaos.app.ui.components.FullScreenLoading
 
 // Design Palette
-private val ScreenBg = Color(0xFFF9F7F4)
-private val CardBg = Color(0xFFFFFFFF)
-private val BrandTerracotta = Color(0xFF8B3A14)
-private val TextDark = Color(0xFF2C1810)
-private val TextMuted = Color(0xFF8D7B70)
-private val BorderColor = Color(0xFFECE7E0)
+private val ScreenBg = BsColors.Canvas
+private val CardBg = BsColors.Surface
+private val BrandTerracotta = BsColors.Brand
+private val TextDark = BsColors.Ink
+private val TextMuted = BsColors.InkMuted
+private val BorderColor = BsColors.Border
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -94,57 +107,26 @@ fun BranchListScreen(
             .background(ScreenBg),
         containerColor = ScreenBg,
         topBar = {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(ScreenBg)
-                    .statusBarsPadding()
-                    .padding(horizontal = 8.dp, vertical = 6.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    IconButton(onClick = onNavigateBack) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Back",
-                            tint = TextDark
-                        )
-                    }
-                    Spacer(modifier = Modifier.width(4.dp))
-                    Text(
-                        text = "শাখা সমূহ (Branches)",
-                        fontSize = 18.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = TextDark
-                    )
-                }
-
-                Row(verticalAlignment = Alignment.CenterVertically) {
+            BsTopBar(
+                title = "শাখা",
+                subtitle = if (uiState.branches.isNotEmpty()) "${uiState.branches.size} টি" else null,
+                onBack = onNavigateBack,
+                actions = {
                     IconButton(onClick = { viewModel.loadBranches() }) {
                         Icon(
                             imageVector = Icons.Default.Refresh,
-                            contentDescription = "Refresh",
-                            tint = TextDark
+                            contentDescription = "রিফ্রেশ",
+                            tint = BsColors.InkSecondary
                         )
                     }
-                    Box(
-                        modifier = Modifier
-                            .padding(end = 8.dp)
-                            .size(36.dp)
-                            .background(BrandTerracotta, shape = CircleShape)
-                            .clickable { viewModel.showAddBranchDialog() },
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Add,
-                            contentDescription = "Add Branch",
-                            tint = Color.White,
-                            modifier = Modifier.size(20.dp)
-                        )
-                    }
+                    BsPrimaryButton(
+                        text = "নতুন শাখা",
+                        leadingIcon = Icons.Default.Add,
+                        onClick = { viewModel.showAddBranchDialog() },
+                        modifier = Modifier.padding(end = 8.dp).height(40.dp)
+                    )
                 }
-            }
+            )
         },
         snackbarHost = { SnackbarHost(snackbarHostState) }
     ) { innerPadding ->
@@ -164,15 +146,20 @@ fun BranchListScreen(
             if (uiState.isLoading && uiState.branches.isEmpty()) {
                 FullScreenLoading()
             } else if (uiState.branches.isEmpty()) {
-                EmptyStateView(message = "কোনো শাখা পাওয়া যায়নি। উপরে + আইকনে ক্লিক করে নতুন শাখা যোগ করুন।")
+                EmptyStateView(message = "কোনো শাখা নেই। উপরে \"নতুন শাখা\" চাপুন।")
             } else {
                 LazyColumn(
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
                     modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(top = 4.dp, bottom = 16.dp)
+                    contentPadding = PaddingValues(top = 12.dp, bottom = 16.dp)
                 ) {
                     items(uiState.branches, key = { it.id }) { branch ->
-                        BranchItemCard(branch = branch)
+                        BranchItemCard(
+                            branch = branch,
+                            canManage = viewModel.canManageBranches,
+                            onEdit = { viewModel.startEditBranch(branch) },
+                            onArchive = { viewModel.requestArchiveBranch(branch) }
+                        )
                     }
                 }
             }
@@ -192,72 +179,82 @@ fun BranchListScreen(
             onDismiss = viewModel::dismissAddBranchDialog
         )
     }
+
+    uiState.editingBranch?.let {
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = viewModel::dismissEditBranch,
+            title = { Text("শাখা এডিট", fontWeight = FontWeight.Bold) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    com.bebshaos.app.ui.components.FormField(uiState.editNameInput, viewModel::onEditNameChange, "শাখার নাম *")
+                    com.bebshaos.app.ui.components.FormField(uiState.editCodeInput, viewModel::onEditCodeChange, "কোড")
+                }
+            },
+            confirmButton = {
+                androidx.compose.material3.TextButton(
+                    onClick = viewModel::saveBranchEdit,
+                    enabled = !uiState.isActionWorking && uiState.editNameInput.isNotBlank()
+                ) { Text(if (uiState.isActionWorking) "সংরক্ষণ হচ্ছে..." else "সংরক্ষণ") }
+            },
+            dismissButton = {
+                androidx.compose.material3.TextButton(onClick = viewModel::dismissEditBranch) { Text("বাদ দিন") }
+            }
+        )
+    }
+
+    uiState.archiveTarget?.let { target ->
+        com.bebshaos.app.ui.components.ConfirmActionDialog(
+            title = "শাখা বন্ধ করবেন?",
+            message = "${target.name} নিষ্ক্রিয় হবে, নতুন বিক্রি বা স্টকে আর দেখাবে না। পুরোনো হিসাব থেকে যাবে।",
+            confirmLabel = "বন্ধ করুন",
+            isWorking = uiState.isActionWorking,
+            onConfirm = { viewModel.confirmArchiveBranch() },
+            onDismiss = viewModel::dismissArchiveBranch
+        )
+    }
 }
 
 @Composable
-private fun BranchItemCard(branch: Branch) {
-    Card(
-        shape = RoundedCornerShape(14.dp),
-        colors = CardDefaults.cardColors(containerColor = CardBg),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
-        modifier = Modifier
-            .fillMaxWidth()
-            .border(1.dp, BorderColor, shape = RoundedCornerShape(14.dp))
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(14.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(44.dp)
-                    .background(Color(0xFFFFEDE5), shape = RoundedCornerShape(10.dp)),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = Icons.Default.Storefront,
-                    contentDescription = null,
-                    tint = BrandTerracotta,
-                    modifier = Modifier.size(24.dp)
-                )
-            }
-
+private fun BranchItemCard(
+    branch: Branch,
+    canManage: Boolean = false,
+    onEdit: () -> Unit = {},
+    onArchive: () -> Unit = {}
+) {
+    BsCard(contentPadding = PaddingValues(start = 16.dp, top = 12.dp, bottom = 12.dp, end = 4.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            BsIconBadge(icon = Icons.Default.Storefront, tone = BsTone.Neutral)
             Spacer(modifier = Modifier.width(12.dp))
-
             Column(modifier = Modifier.weight(1f)) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Text(
                         text = branch.name,
-                        fontSize = 15.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = TextDark
+                        style = MaterialTheme.typography.titleSmall,
+                        color = BsColors.Ink
                     )
                     if (branch.isDefault) {
-                        Box(
-                            modifier = Modifier
-                                .background(Color(0xFFE8F5E9), shape = RoundedCornerShape(6.dp))
-                                .padding(horizontal = 6.dp, vertical = 2.dp)
-                        ) {
-                            Text(
-                                text = "প্রধান শাখা",
-                                fontSize = 10.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = Color(0xFF2E7D32)
-                            )
-                        }
+                        BsBadge(text = "প্রধান শাখা", tone = BsTone.Brand)
                     }
                 }
                 branch.code?.let { code ->
                     Text(
                         text = "কোড: $code",
-                        fontSize = 12.sp,
-                        color = TextMuted
+                        style = MaterialTheme.typography.bodySmall,
+                        color = BsColors.InkMuted
                     )
+                }
+            }
+            if (canManage) {
+                androidx.compose.material3.IconButton(onClick = onEdit) {
+                    Icon(imageVector = Icons.Default.Edit, contentDescription = "এডিট", tint = BsColors.InkMuted)
+                }
+                if (!branch.isDefault) {
+                    androidx.compose.material3.IconButton(onClick = onArchive) {
+                        Icon(imageVector = Icons.Default.Delete, contentDescription = "বন্ধ করুন", tint = BsColors.Danger)
+                    }
                 }
             }
         }
@@ -278,11 +275,12 @@ private fun AddBranchDialog(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
+        containerColor = BsColors.Surface,
+        shape = RoundedCornerShape(BsRadius.sheet),
         title = {
             Text(
                 text = "নতুন শাখা যোগ করুন",
-                fontWeight = FontWeight.Bold,
-                fontSize = 18.sp,
+                style = MaterialTheme.typography.titleLarge,
                 color = TextDark
             )
         },
@@ -294,26 +292,32 @@ private fun AddBranchDialog(
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 OutlinedTextField(
+                    colors = bsTextFieldColors(),
+                    shape = RoundedCornerShape(BsRadius.control),
                     value = uiState.branchNameInput,
                     onValueChange = onNameChange,
                     label = { Text("শাখার নাম (যেমন: মিরপুর শাখা)") },
                     isError = uiState.nameError != null,
-                    supportingText = uiState.nameError?.let { { Text(it, color = Color.Red) } },
+                    supportingText = uiState.nameError?.let { { Text(it, color = BsColors.Danger) } },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
 
                 OutlinedTextField(
+                    colors = bsTextFieldColors(),
+                    shape = RoundedCornerShape(BsRadius.control),
                     value = uiState.branchCodeInput,
                     onValueChange = onCodeChange,
                     label = { Text("শাখার কোড (যেমন: MIRPUR-01)") },
                     isError = uiState.codeError != null,
-                    supportingText = uiState.codeError?.let { { Text(it, color = Color.Red) } },
+                    supportingText = uiState.codeError?.let { { Text(it, color = BsColors.Danger) } },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
 
                 OutlinedTextField(
+                    colors = bsTextFieldColors(),
+                    shape = RoundedCornerShape(BsRadius.control),
                     value = uiState.addressInput,
                     onValueChange = onAddressChange,
                     label = { Text("ঠিকানা (ঐচ্ছিক)") },
@@ -322,6 +326,8 @@ private fun AddBranchDialog(
                 )
 
                 OutlinedTextField(
+                    colors = bsTextFieldColors(),
+                    shape = RoundedCornerShape(BsRadius.control),
                     value = uiState.phoneInput,
                     onValueChange = onPhoneChange,
                     label = { Text("মোবাইল নম্বর (ঐচ্ছিক)") },
@@ -330,6 +336,8 @@ private fun AddBranchDialog(
                 )
 
                 OutlinedTextField(
+                    colors = bsTextFieldColors(),
+                    shape = RoundedCornerShape(BsRadius.control),
                     value = uiState.emailInput,
                     onValueChange = onEmailChange,
                     label = { Text("ইমেইল (ঐচ্ছিক)") },
@@ -349,33 +357,17 @@ private fun AddBranchDialog(
                     Spacer(modifier = Modifier.width(4.dp))
                     Text(
                         text = "ডিফল্ট / প্রধান শাখা হিসেবে সেট করুন",
-                        fontSize = 13.sp,
+                        style = MaterialTheme.typography.bodyMedium,
                         color = TextDark
                     )
                 }
             }
         },
         confirmButton = {
-            Button(
-                onClick = onSave,
-                enabled = !uiState.isSubmitting,
-                colors = ButtonDefaults.buttonColors(containerColor = BrandTerracotta)
-            ) {
-                if (uiState.isSubmitting) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(16.dp),
-                        color = Color.White,
-                        strokeWidth = 2.dp
-                    )
-                } else {
-                    Text("সংরক্ষণ করুন")
-                }
-            }
+            BsPrimaryButton(text = "সংরক্ষণ করুন", onClick = onSave, loading = uiState.isSubmitting)
         },
         dismissButton = {
-            TextButton(onClick = onDismiss, enabled = !uiState.isSubmitting) {
-                Text("বাতিল", color = TextMuted)
-            }
+            BsTextButton(text = "বাতিল", onClick = onDismiss, enabled = !uiState.isSubmitting)
         }
     )
 }

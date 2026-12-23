@@ -1,5 +1,10 @@
 package com.bebshaos.app.ui.login
 
+import com.bebshaos.app.ui.theme.BsColors
+import com.bebshaos.app.ui.theme.BsRadius
+import com.bebshaos.app.ui.theme.BsSize
+import com.bebshaos.app.ui.theme.BsSegmented
+import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -50,11 +55,22 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.platform.LocalContext
+import androidx.credentials.CredentialManager
+import androidx.credentials.GetCredentialRequest
+import androidx.credentials.exceptions.GetCredentialCancellationException
+import androidx.credentials.exceptions.GetCredentialException
+import com.bebshaos.app.BuildConfig
+import com.google.android.libraries.identity.googleid.GetGoogleIdOption
+import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
+import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -84,23 +100,24 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.bebshaos.app.R
 
 // Precise BebshaOS Theme Colors matching the web reference
-private val PageBg = Color(0xFFFDFBF7)
-private val BrandAmber = Color(0xFFD97706) // BebshaOS Signature Amber
-private val CardBg = Color(0xFFFFFFFF)
-private val CardBorder = Color(0xFFEEDCC9)
-private val InputBg = Color(0xFFFDFBF7)
-private val InputBorder = Color(0xFFEEDCC9)
-private val TextMain = Color(0xFF2A1B12)
-private val TextMuted = Color(0xFF786558)
-private val TextPlaceholder = Color(0xFF9E8E81)
-private val SegmentBg = Color(0xFFF7F3EE)
-private val BadgeBg = Color(0xFFF7F3EE)
-private val AlertErrorBg = Color(0xFFFEE2E2)
-private val AlertErrorBorder = Color(0xFFFCA5A5)
-private val AlertErrorText = Color(0xFFDC2626)
-private val AlertSuccessBg = Color(0xFFD1FAE5)
-private val AlertSuccessBorder = Color(0xFF6EE7B7)
-private val AlertSuccessText = Color(0xFF059669)
+// Design-system aliases (see ui/theme/Color.kt)
+private val PageBg = BsColors.Canvas
+private val BrandAmber = BsColors.Brand
+private val CardBg = BsColors.Surface
+private val CardBorder = BsColors.Border
+private val InputBg = BsColors.Surface
+private val InputBorder = BsColors.BorderStrong
+private val TextMain = BsColors.Ink
+private val TextMuted = BsColors.InkMuted
+private val TextPlaceholder = BsColors.InkDisabled
+private val SegmentBg = BsColors.SurfaceSunken
+private val BadgeBg = BsColors.SurfaceSunken
+private val AlertErrorBg = BsColors.DangerSubtle
+private val AlertErrorBorder = BsColors.DangerSubtle
+private val AlertErrorText = BsColors.Danger
+private val AlertSuccessBg = BsColors.SuccessSubtle
+private val AlertSuccessBorder = BsColors.SuccessSubtle
+private val AlertSuccessText = BsColors.Success
 
 @Composable
 fun LoginScreen(
@@ -122,55 +139,6 @@ fun LoginScreen(
             .fillMaxSize()
             .background(PageBg)
     ) {
-        // Exact web-like ambient radial light halo behind the card
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .drawBehind {
-                    // Central warm amber ambient halo matching web bg-radial
-                    val haloRadius = size.width * 0.95f
-                    drawCircle(
-                        brush = Brush.radialGradient(
-                            colorStops = arrayOf(
-                                0.0f to BrandAmber.copy(alpha = 0.22f),
-                                0.35f to Color(0xFFF59E0B).copy(alpha = 0.12f),
-                                0.70f to Color(0xFFFDE68A).copy(alpha = 0.04f),
-                                1.0f to Color.Transparent
-                            ),
-                            center = Offset(size.width * 0.5f, size.height * 0.28f),
-                            radius = haloRadius
-                        ),
-                        radius = haloRadius,
-                        center = Offset(size.width * 0.5f, size.height * 0.28f)
-                    )
-
-                    // Secondary soft ambient warmth in lower area
-                    val secondaryRadius = size.width * 1.15f
-                    drawCircle(
-                        brush = Brush.radialGradient(
-                            colorStops = arrayOf(
-                                0.0f to Color(0xFFF59E0B).copy(alpha = 0.08f),
-                                0.60f to Color(0xFFFDFBF7).copy(alpha = 0.01f),
-                                1.0f to Color.Transparent
-                            ),
-                            center = Offset(size.width * 0.5f, size.height * 0.55f),
-                            radius = secondaryRadius
-                        ),
-                        radius = secondaryRadius,
-                        center = Offset(size.width * 0.5f, size.height * 0.55f)
-                    )
-                }
-        )
-
-        // Bottom decorative design matching the reference image - stays anchored at bottom
-        Image(
-            painter = painterResource(id = R.drawable.auth_bg_illustration),
-            contentDescription = null,
-            contentScale = ContentScale.FillWidth,
-            modifier = Modifier
-                .fillMaxWidth()
-                .align(Alignment.BottomCenter)
-        )
 
         val scrollState = rememberScrollState()
 
@@ -207,16 +175,10 @@ fun LoginScreen(
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .shadow(
-                                    elevation = 16.dp,
-                                    shape = RoundedCornerShape(26.dp),
-                                    ambientColor = BrandAmber.copy(alpha = 0.06f),
-                                    spotColor = BrandAmber.copy(alpha = 0.16f)
-                                )
-                                .clip(RoundedCornerShape(26.dp))
+                                .clip(RoundedCornerShape(BsRadius.sheet))
                                 .background(CardBg)
-                                .border(BorderStroke(1.dp, CardBorder), RoundedCornerShape(26.dp))
-                                .padding(horizontal = 24.dp, vertical = 26.dp)
+                                .border(BorderStroke(1.dp, CardBorder), RoundedCornerShape(BsRadius.sheet))
+                                .padding(horizontal = 20.dp, vertical = 24.dp)
                         ) {
                             Column(
                                 modifier = Modifier.fillMaxWidth(),
@@ -261,8 +223,6 @@ fun LoginScreen(
                     Text(
                         text = headerTitle,
                         style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Black,
-                        fontSize = 21.sp,
                         color = TextMain,
                         textAlign = TextAlign.Center
                     )
@@ -271,11 +231,9 @@ fun LoginScreen(
 
                     Text(
                         text = headerSubtitle,
-                        style = MaterialTheme.typography.bodySmall,
-                        fontSize = 11.5.sp,
+                        style = MaterialTheme.typography.bodyMedium,
                         color = TextMuted,
-                        textAlign = TextAlign.Center,
-                        lineHeight = 16.sp
+                        textAlign = TextAlign.Center
                     )
 
                     Spacer(modifier = Modifier.height(18.dp))
@@ -368,82 +326,11 @@ private fun SegmentTabSwitcher(
     isSignUp: Boolean,
     onTabSelected: (Boolean) -> Unit
 ) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(44.dp)
-            .clip(RoundedCornerShape(16.dp))
-            .background(SegmentBg)
-            .border(BorderStroke(1.dp, CardBorder.copy(alpha = 0.8f)), RoundedCornerShape(16.dp))
-            .padding(4.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        // Tab 1: লগইন
-        Box(
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxHeight()
-                .then(
-                    if (!isSignUp) {
-                        Modifier
-                            .shadow(2.dp, RoundedCornerShape(12.dp), spotColor = Color.Black.copy(alpha = 0.08f))
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(Color.White)
-                            .border(BorderStroke(0.5.dp, CardBorder.copy(alpha = 0.5f)), RoundedCornerShape(12.dp))
-                    } else {
-                        Modifier
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(Color.Transparent)
-                    }
-                )
-                .clickable(
-                    interactionSource = remember { MutableInteractionSource() },
-                    indication = null
-                ) { onTabSelected(false) },
-            contentAlignment = Alignment.Center
-        ) {
-            Text(
-                text = "লগইন",
-                style = MaterialTheme.typography.labelMedium,
-                fontWeight = if (!isSignUp) FontWeight.Bold else FontWeight.Medium,
-                color = if (!isSignUp) TextMain else TextMuted,
-                fontSize = 13.sp
-            )
-        }
-
-        // Tab 2: নতুন দোকান তৈরি
-        Box(
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxHeight()
-                .then(
-                    if (isSignUp) {
-                        Modifier
-                            .shadow(2.dp, RoundedCornerShape(12.dp), spotColor = Color.Black.copy(alpha = 0.08f))
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(Color.White)
-                            .border(BorderStroke(0.5.dp, CardBorder.copy(alpha = 0.5f)), RoundedCornerShape(12.dp))
-                    } else {
-                        Modifier
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(Color.Transparent)
-                    }
-                )
-                .clickable(
-                    interactionSource = remember { MutableInteractionSource() },
-                    indication = null
-                ) { onTabSelected(true) },
-            contentAlignment = Alignment.Center
-        ) {
-            Text(
-                text = "নতুন দোকান তৈরি",
-                style = MaterialTheme.typography.labelMedium,
-                fontWeight = if (isSignUp) FontWeight.Bold else FontWeight.Medium,
-                color = if (isSignUp) TextMain else TextMuted,
-                fontSize = 13.sp
-            )
-        }
-    }
+    BsSegmented(
+        options = listOf("লগইন", "নতুন দোকান তৈরি"),
+        selectedIndex = if (isSignUp) 1 else 0,
+        onSelect = { onTabSelected(it == 1) }
+    )
 }
 
 // ---------------------------------------------------------------------------
@@ -525,26 +412,39 @@ private fun LoginForm(
             }
         )
 
-        Spacer(modifier = Modifier.height(20.dp))
+        Spacer(modifier = Modifier.height(14.dp))
 
-        HorizontalDivider(color = CardBorder.copy(alpha = 0.6f))
-
-        Spacer(modifier = Modifier.height(16.dp))
-
-        // Trust Badges
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            TrustBadge(
-                text = "🔒 ১০০% ক্লাউড নিরাপদ",
-                modifier = Modifier.weight(1f)
+            HorizontalDivider(
+                modifier = Modifier.weight(1f),
+                color = CardBorder.copy(alpha = 0.7f)
             )
-            TrustBadge(
-                text = "⚡ ২৪/৭ সহায়তা",
-                modifier = Modifier.weight(1f)
+            Text(
+                text = "অথবা",
+                color = TextMuted,
+                fontSize = 12.sp,
+                modifier = Modifier.padding(horizontal = 10.dp)
+            )
+            HorizontalDivider(
+                modifier = Modifier.weight(1f),
+                color = CardBorder.copy(alpha = 0.7f)
             )
         }
+
+        Spacer(modifier = Modifier.height(14.dp))
+
+        GoogleSignInButton(
+            enabled = !uiState.isLoading,
+            onIdToken = { idToken -> viewModel.submitGoogleIdToken(idToken) },
+            onError = { msg -> viewModel.onGoogleSignInError(msg) }
+        )
+
+        Spacer(modifier = Modifier.height(20.dp))
+
+        TrustNote(text = "আপনার ডেটা ক্লাউডে সুরক্ষিত থাকে")
     }
 }
 
@@ -620,6 +520,12 @@ private fun RegisterForm(
                 }
             }
         }
+
+        Spacer(modifier = Modifier.height(10.dp))
+        com.bebshaos.app.ui.components.BusinessTypePicker(
+            value = uiState.businessType,
+            onValueChange = { viewModel.onBusinessTypeChanged(it) }
+        )
 
         Spacer(modifier = Modifier.height(12.dp))
 
@@ -728,24 +634,7 @@ private fun RegisterForm(
 
         Spacer(modifier = Modifier.height(20.dp))
 
-        HorizontalDivider(color = CardBorder.copy(alpha = 0.6f))
-
-        Spacer(modifier = Modifier.height(16.dp))
-
-        // Trust Badges
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            TrustBadge(
-                text = "🎁 ১০০টি পণ্য ফ্রি",
-                modifier = Modifier.weight(1f)
-            )
-            TrustBadge(
-                text = "🔒 ১০০% ক্লাউড নিরাপদ",
-                modifier = Modifier.weight(1f)
-            )
-        }
+        TrustNote(text = "প্রথম ১০০টি পণ্য পর্যন্ত ফ্রি · ডেটা ক্লাউডে সুরক্ষিত")
     }
 }
 
@@ -766,9 +655,9 @@ private fun OtpVerifyForm(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(14.dp))
+                .clip(RoundedCornerShape(BsRadius.card))
                 .background(BadgeBg)
-                .border(BorderStroke(1.dp, CardBorder), RoundedCornerShape(14.dp))
+                .border(BorderStroke(1.dp, CardBorder), RoundedCornerShape(BsRadius.card))
                 .padding(12.dp)
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -858,14 +747,14 @@ private fun OtpVerifyForm(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(48.dp)
-                        .clip(RoundedCornerShape(16.dp))
+                        .clip(RoundedCornerShape(BsRadius.control))
                         .background(InputBg)
                         .border(
                             BorderStroke(
                                 if (isFocused) 1.5.dp else 1.dp,
                                 if (uiState.otpError != null) AlertErrorText else if (isFocused) BrandAmber else InputBorder
                             ),
-                            RoundedCornerShape(16.dp)
+                            RoundedCornerShape(BsRadius.control)
                         )
                         .padding(horizontal = 14.dp),
                     contentAlignment = Alignment.Center
@@ -952,24 +841,7 @@ private fun OtpVerifyForm(
 
         Spacer(modifier = Modifier.height(20.dp))
 
-        HorizontalDivider(color = CardBorder.copy(alpha = 0.6f))
-
-        Spacer(modifier = Modifier.height(16.dp))
-
-        // Trust Badges
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            TrustBadge(
-                text = "🎁 ১০০টি পণ্য ফ্রি",
-                modifier = Modifier.weight(1f)
-            )
-            TrustBadge(
-                text = "🔒 ১০০% ক্লাউড নিরাপদ",
-                modifier = Modifier.weight(1f)
-            )
-        }
+        TrustNote(text = "প্রথম ১০০টি পণ্য পর্যন্ত ফ্রি · ডেটা ক্লাউডে সুরক্ষিত")
     }
 }
 
@@ -1086,14 +958,14 @@ private fun ForgotPasswordForm(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .height(48.dp)
-                                .clip(RoundedCornerShape(16.dp))
+                                .clip(RoundedCornerShape(BsRadius.control))
                                 .background(InputBg)
                                 .border(
                                     BorderStroke(
                                         if (isFocused) 1.5.dp else 1.dp,
                                         if (uiState.forgotOtpError != null) AlertErrorText else if (isFocused) BrandAmber else InputBorder
                                     ),
-                                    RoundedCornerShape(16.dp)
+                                    RoundedCornerShape(BsRadius.control)
                                 )
                                 .padding(horizontal = 14.dp),
                             contentAlignment = Alignment.Center
@@ -1293,24 +1165,7 @@ private fun ForgotPasswordForm(
 
         Spacer(modifier = Modifier.height(20.dp))
 
-        HorizontalDivider(color = CardBorder.copy(alpha = 0.6f))
-
-        Spacer(modifier = Modifier.height(16.dp))
-
-        // Trust Badges
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            TrustBadge(
-                text = "🔒 ১০০% ক্লাউড নিরাপদ",
-                modifier = Modifier.weight(1f)
-            )
-            TrustBadge(
-                text = "⚡ ২৪/৭ সহায়তা",
-                modifier = Modifier.weight(1f)
-            )
-        }
+        TrustNote(text = "আপনার ডেটা ক্লাউডে সুরক্ষিত থাকে")
     }
 }
 
@@ -1356,10 +1211,8 @@ private fun BebshaStyledInput(
                 }
                 Text(
                     text = label,
-                    style = MaterialTheme.typography.labelSmall,
-                    fontWeight = FontWeight.SemiBold,
-                    color = TextMain,
-                    fontSize = 12.sp
+                    style = MaterialTheme.typography.labelLarge,
+                    color = TextMain
                 )
             }
             headerAction?.invoke()
@@ -1375,7 +1228,7 @@ private fun BebshaStyledInput(
         }
 
         val inputTextStyle = TextStyle(
-            fontSize = 14.sp,
+            fontSize = 15.sp,
             color = TextMain,
             fontWeight = FontWeight.Normal
         )
@@ -1394,10 +1247,10 @@ private fun BebshaStyledInput(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(46.dp)
-                        .clip(RoundedCornerShape(16.dp))
+                        .height(BsSize.controlHeight)
+                        .clip(RoundedCornerShape(BsRadius.control))
                         .background(InputBg)
-                        .border(BorderStroke(if (isFocused) 1.5.dp else 1.dp, borderColor), RoundedCornerShape(16.dp))
+                        .border(BorderStroke(if (isFocused) 1.5.dp else 1.dp, borderColor), RoundedCornerShape(BsRadius.control))
                         .padding(horizontal = 14.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
@@ -1423,7 +1276,7 @@ private fun BebshaStyledInput(
                         ) {
                             Icon(
                                 imageVector = if (isPasswordVisible) Icons.Default.Visibility else Icons.Default.VisibilityOff,
-                                contentDescription = if (isPasswordVisible) "Hide password" else "Show password",
+                                contentDescription = if (isPasswordVisible) "পাসওয়ার্ড লুকান" else "পাসওয়ার্ড দেখুন",
                                 tint = TextMuted.copy(alpha = 0.75f),
                                 modifier = Modifier.size(18.dp)
                             )
@@ -1448,6 +1301,80 @@ private fun BebshaStyledInput(
 }
 
 @Composable
+private fun GoogleSignInButton(
+    enabled: Boolean,
+    onIdToken: (String) -> Unit,
+    onError: (String) -> Unit
+) {
+    val context = LocalContext.current
+    val coroutineScope = rememberCoroutineScope()
+
+    OutlinedButton(
+        onClick = {
+            val webClientId = BuildConfig.GOOGLE_WEB_CLIENT_ID
+                .ifBlank { context.getString(R.string.google_web_client_id) }
+                .trim()
+
+            if (webClientId.isBlank()) {
+                onError("Google Sign-In কনফিগার করা হয়নি (Web Client ID প্রয়োজন)")
+                return@OutlinedButton
+            }
+
+            coroutineScope.launch {
+                try {
+                    val credentialManager = CredentialManager.create(context)
+                    val googleIdOption = GetGoogleIdOption.Builder()
+                        .setFilterByAuthorizedAccounts(false)
+                        .setServerClientId(webClientId)
+                        .setAutoSelectEnabled(false)
+                        .build()
+
+                    val request = GetCredentialRequest.Builder()
+                        .addCredentialOption(googleIdOption)
+                        .build()
+
+                    val result = credentialManager.getCredential(
+                        context = context,
+                        request = request
+                    )
+
+                    val googleIdTokenCredential = GoogleIdTokenCredential.createFrom(result.credential.data)
+                    onIdToken(googleIdTokenCredential.idToken)
+                } catch (_: GetCredentialCancellationException) {
+                    // User dismissed the Google account picker
+                } catch (e: GetCredentialException) {
+                    onError(e.errorMessage?.toString() ?: "Google অ্যাকাউন্ট নির্বাচন ব্যর্থ হয়েছে")
+                } catch (e: Exception) {
+                    onError(e.localizedMessage ?: "Google Sign-In ব্যর্থ হয়েছে")
+                }
+            }
+        },
+        enabled = enabled,
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(BsSize.controlHeight),
+        shape = RoundedCornerShape(BsRadius.control),
+        border = BorderStroke(1.dp, BsColors.BorderStrong),
+        colors = ButtonDefaults.outlinedButtonColors(
+            containerColor = Color.White,
+            contentColor = TextMain
+        )
+    ) {
+        Image(
+            painter = painterResource(id = R.drawable.ic_google),
+            contentDescription = "Google",
+            modifier = Modifier.size(20.dp)
+        )
+        Spacer(modifier = Modifier.width(10.dp))
+        Text(
+            text = "Google দিয়ে লগইন করুন",
+            style = MaterialTheme.typography.titleSmall,
+            color = TextMain
+        )
+    }
+}
+
+@Composable
 private fun BebshaPrimaryButton(
     text: String,
     isLoading: Boolean,
@@ -1457,20 +1384,17 @@ private fun BebshaPrimaryButton(
     Button(
         onClick = onClick,
         enabled = !isLoading,
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(BsRadius.control),
         colors = ButtonDefaults.buttonColors(
             containerColor = BrandAmber,
-            contentColor = Color.White
+            contentColor = Color.White,
+            disabledContainerColor = BrandAmber.copy(alpha = 0.6f),
+            disabledContentColor = Color.White
         ),
+        elevation = null,
         modifier = modifier
             .fillMaxWidth()
-            .height(48.dp)
-            .shadow(
-                elevation = 8.dp,
-                shape = RoundedCornerShape(16.dp),
-                ambientColor = BrandAmber.copy(alpha = 0.3f),
-                spotColor = BrandAmber.copy(alpha = 0.45f)
-            )
+            .height(BsSize.controlHeight)
     ) {
         if (isLoading) {
             CircularProgressIndicator(
@@ -1485,15 +1409,7 @@ private fun BebshaPrimaryButton(
             ) {
                 Text(
                     text = text,
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 14.5.sp
-                )
-                Spacer(modifier = Modifier.width(6.dp))
-                Icon(
-                    imageVector = Icons.AutoMirrored.Filled.ArrowForward,
-                    contentDescription = null,
-                    modifier = Modifier.size(16.dp)
+                    style = MaterialTheme.typography.titleSmall
                 )
             }
         }
@@ -1501,23 +1417,23 @@ private fun BebshaPrimaryButton(
 }
 
 @Composable
-private fun TrustBadge(
-    text: String,
-    modifier: Modifier = Modifier
-) {
-    Box(
-        modifier = modifier
-            .clip(RoundedCornerShape(12.dp))
-            .background(BadgeBg)
-            .border(BorderStroke(0.5.dp, CardBorder.copy(alpha = 0.5f)), RoundedCornerShape(12.dp))
-            .padding(vertical = 9.dp, horizontal = 6.dp),
-        contentAlignment = Alignment.Center
+private fun TrustNote(text: String) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.Center,
+        modifier = Modifier.fillMaxWidth()
     ) {
+        Icon(
+            imageVector = Icons.Outlined.Lock,
+            contentDescription = null,
+            tint = TextMuted,
+            modifier = Modifier.size(14.dp)
+        )
+        Spacer(modifier = Modifier.width(6.dp))
         Text(
             text = text,
-            style = MaterialTheme.typography.labelSmall,
+            style = MaterialTheme.typography.bodySmall,
             color = TextMuted,
-            fontSize = 11.5.sp,
             textAlign = TextAlign.Center
         )
     }
@@ -1535,10 +1451,10 @@ private fun AlertBanner(
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
+            .clip(RoundedCornerShape(BsRadius.control))
             .background(bg)
-            .border(BorderStroke(1.dp, border), RoundedCornerShape(14.dp))
-            .padding(11.dp)
+            .border(BorderStroke(1.dp, border), RoundedCornerShape(BsRadius.control))
+            .padding(12.dp)
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,

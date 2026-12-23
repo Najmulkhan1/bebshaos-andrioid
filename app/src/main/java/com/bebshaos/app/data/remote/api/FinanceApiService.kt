@@ -1,6 +1,8 @@
 package com.bebshaos.app.data.remote.api
 
 import com.bebshaos.app.data.remote.dto.CreateExpenseRequestDto
+import com.bebshaos.app.data.remote.dto.CreateLoanRequestDto
+import com.bebshaos.app.data.remote.dto.CreateManualJournalEntryRequestDto
 import com.bebshaos.app.data.remote.dto.CreatePaymentRequestDto
 import com.bebshaos.app.data.remote.dto.CreatePurchaseRequestDto
 import com.bebshaos.app.data.remote.dto.CreateSupplierRequestDto
@@ -11,19 +13,25 @@ import com.bebshaos.app.data.remote.dto.ExpenseDto
 import com.bebshaos.app.data.remote.dto.ExpensesEnvelopeDto
 import com.bebshaos.app.data.remote.dto.JournalEntriesPageDto
 import com.bebshaos.app.data.remote.dto.LedgerAccountDto
+import com.bebshaos.app.data.remote.dto.LoansListEnvelopeDto
 import com.bebshaos.app.data.remote.dto.MemberDto
 import com.bebshaos.app.data.remote.dto.MembersResponseDto
 import com.bebshaos.app.data.remote.dto.PaymentDto
 import com.bebshaos.app.data.remote.dto.PaymentsPageDto
 import com.bebshaos.app.data.remote.dto.PurchaseDto
 import com.bebshaos.app.data.remote.dto.PurchasesPageDto
+import com.bebshaos.app.data.remote.dto.RecordLoanPaymentRequestDto
+import com.bebshaos.app.data.remote.dto.SalesSummaryEnvelopeDto
+import com.bebshaos.app.data.remote.dto.SingleLoanEnvelopeDto
 import com.bebshaos.app.data.remote.dto.SubscriptionUsageDto
 import com.bebshaos.app.data.remote.dto.SupplierDto
 import com.bebshaos.app.data.remote.dto.SuppliersPageDto
 import com.bebshaos.app.data.remote.dto.TrialBalanceEnvelope
 import com.bebshaos.app.data.remote.dto.TrialBalanceResponseDto
+import kotlinx.serialization.json.JsonElement
 import retrofit2.Response
 import retrofit2.http.Body
+import retrofit2.http.DELETE
 import retrofit2.http.GET
 import retrofit2.http.POST
 import retrofit2.http.Path
@@ -74,7 +82,7 @@ interface FinanceApiService {
     suspend fun createSupplier(
         @Path("orgId") organizationId: String,
         @Body request: CreateSupplierRequestDto
-    ): Response<SupplierDto>
+    ): Response<JsonElement>
 
     // ─── Purchases ───────────────────────────────────────────────────────────
     @GET("organizations/{orgId}/purchases")
@@ -92,13 +100,13 @@ interface FinanceApiService {
     suspend fun createPurchase(
         @Path("orgId") organizationId: String,
         @Body request: CreatePurchaseRequestDto
-    ): Response<PurchaseDto>
+    ): Response<JsonElement>
 
     // ─── Expenses ────────────────────────────────────────────────────────────
     @GET("organizations/{orgId}/expenses/categories")
     suspend fun getExpenseCategories(
         @Path("orgId") organizationId: String
-    ): Response<List<ExpenseCategoryDto>>
+    ): Response<JsonElement>
 
     @GET("organizations/{orgId}/expenses")
     suspend fun getExpenses(
@@ -115,13 +123,13 @@ interface FinanceApiService {
     suspend fun createExpense(
         @Path("orgId") organizationId: String,
         @Body request: CreateExpenseRequestDto
-    ): Response<ExpenseDto>
+    ): Response<JsonElement>
 
     // ─── Ledger Accounts ─────────────────────────────────────────────────────
     @GET("organizations/{orgId}/ledger/accounts")
     suspend fun getLedgerAccounts(
         @Path("orgId") organizationId: String
-    ): Response<List<LedgerAccountDto>>
+    ): Response<JsonElement>
 
     // ─── Trial Balance ───────────────────────────────────────────────────────
     @GET("organizations/{orgId}/ledger/trial-balance")
@@ -146,17 +154,57 @@ interface FinanceApiService {
         @Path("orgId") organizationId: String,
         @Query("page") page: Int = 1,
         @Query("limit") limit: Int = 20
-    ): Response<JournalEntriesPageDto>
+    ): Response<JsonElement>
 
     // ─── Subscriptions & Usage ───────────────────────────────────────────────
     @GET("organizations/{orgId}/subscription/usage")
     suspend fun getSubscriptionUsage(
         @Path("orgId") organizationId: String
-    ): Response<SubscriptionUsageDto>
+    ): Response<JsonElement>
 
     // ─── Team Members ────────────────────────────────────────────────────────
     @GET("organizations/{orgId}/members")
     suspend fun getMembers(
         @Path("orgId") organizationId: String
     ): Response<MembersResponseDto>
+
+    // ─── Business Loans & Installments ───────────────────────────────────────
+    @GET("organizations/{orgId}/loans")
+    suspend fun getLoans(
+        @Path("orgId") organizationId: String
+    ): Response<LoansListEnvelopeDto>
+
+    @POST("organizations/{orgId}/loans")
+    suspend fun createLoan(
+        @Path("orgId") organizationId: String,
+        @Body request: CreateLoanRequestDto
+    ): Response<SingleLoanEnvelopeDto>
+
+    @POST("organizations/{orgId}/loans/{loanId}/payments")
+    suspend fun recordLoanPayment(
+        @Path("orgId") organizationId: String,
+        @Path("loanId") loanId: String,
+        @Body request: RecordLoanPaymentRequestDto
+    ): Response<SingleLoanEnvelopeDto>
+
+    @DELETE("organizations/{orgId}/loans/{loanId}")
+    suspend fun deleteLoan(
+        @Path("orgId") organizationId: String,
+        @Path("loanId") loanId: String
+    ): Response<Unit>
+
+    // ─── Manual Journal Entries & Sales Summary Report ───────────────────────
+    @POST("organizations/{orgId}/journal-entries")
+    suspend fun createManualJournalEntry(
+        @Path("orgId") organizationId: String,
+        @Body request: CreateManualJournalEntryRequestDto
+    ): Response<Unit>
+
+    @GET("organizations/{orgId}/reports/sales")
+    suspend fun getSalesSummaryReport(
+        @Path("orgId") organizationId: String,
+        @Query("startDate") startDate: String? = null,
+        @Query("endDate") endDate: String? = null,
+        @Query("branchId") branchId: String? = null
+    ): Response<SalesSummaryEnvelopeDto>
 }

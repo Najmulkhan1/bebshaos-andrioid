@@ -4,6 +4,8 @@ import com.bebshaos.app.domain.model.Category
 import com.bebshaos.app.domain.model.Customer
 import com.bebshaos.app.domain.model.InventoryItem
 import com.bebshaos.app.domain.model.Product
+import com.bebshaos.app.domain.model.ProductMetalChange
+import com.bebshaos.app.domain.model.ProductPharmacyFields
 import kotlinx.coroutines.flow.Flow
 
 interface MasterDataRepository {
@@ -34,7 +36,31 @@ interface MasterDataRepository {
         sellingPrice: Double = 0.0,
         taxRate: Double = 0.0,
         minStock: Int = 0,
-        status: String = "ACTIVE"
+        status: String = "ACTIVE",
+        /** Pharmacy fields; null keeps what the product already has (on update) or none (on create). */
+        pharmacy: ProductPharmacyFields? = null,
+        /** Gold/silver details; null keeps what the product already has. */
+        metalChange: ProductMetalChange? = null
+    ): Result<Product>
+
+    suspend fun updateProduct(
+        organizationId: String,
+        productId: String,
+        name: String,
+        categoryId: String? = null,
+        sku: String? = null,
+        barcode: String? = null,
+        brand: String? = null,
+        unit: String = "pcs",
+        purchasePrice: Double = 0.0,
+        sellingPrice: Double = 0.0,
+        taxRate: Double = 0.0,
+        minStock: Int = 0,
+        status: String = "ACTIVE",
+        /** Pharmacy fields; null keeps what the product already has (on update) or none (on create). */
+        pharmacy: ProductPharmacyFields? = null,
+        /** Gold/silver details; null keeps what the product already has. */
+        metalChange: ProductMetalChange? = null
     ): Result<Product>
 
     suspend fun createCategory(

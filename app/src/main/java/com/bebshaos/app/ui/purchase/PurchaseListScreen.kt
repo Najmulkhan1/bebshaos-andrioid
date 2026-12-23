@@ -1,5 +1,18 @@
 package com.bebshaos.app.ui.purchase
 
+import androidx.compose.foundation.shape.RoundedCornerShape
+import com.bebshaos.app.ui.theme.BsBadge
+import com.bebshaos.app.ui.theme.BsCard
+import com.bebshaos.app.ui.theme.BsChip
+import com.bebshaos.app.ui.theme.BsColors
+import com.bebshaos.app.ui.theme.BsNotice
+import com.bebshaos.app.ui.theme.BsPrimaryButton
+import com.bebshaos.app.ui.theme.BsRadius
+import com.bebshaos.app.ui.theme.BsTextButton
+import com.bebshaos.app.ui.theme.BsTone
+import com.bebshaos.app.ui.theme.BsTopBar
+import com.bebshaos.app.ui.theme.BsType
+import com.bebshaos.app.ui.theme.bsTextFieldColors
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -30,6 +43,7 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -51,6 +65,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.bebshaos.app.domain.model.Product
 import com.bebshaos.app.domain.model.PurchaseRecord
@@ -63,39 +78,39 @@ import java.util.Locale
 fun PurchaseListScreen(
     viewModel: PurchaseViewModel,
     onNavigateBack: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onPurchaseClick: (String) -> Unit = {}
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text("Purchases (ক্রয়)") },
-                navigationIcon = {
-                    IconButton(onClick = onNavigateBack) {
-                        Icon(imageVector = Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
-                    }
-                },
+            BsTopBar(
+                title = "ক্রয়",
+                subtitle = if (state.purchases.isNotEmpty()) "${state.purchases.size} টি" else null,
+                onBack = onNavigateBack,
                 actions = {
                     IconButton(onClick = { viewModel.loadPurchases() }, enabled = !state.isLoading) {
                         if (state.isLoading) {
                             CircularProgressIndicator(
                                 modifier = Modifier.size(20.dp),
                                 strokeWidth = 2.dp,
-                                color = MaterialTheme.colorScheme.primary
+                                color = BsColors.Brand
                             )
                         } else {
-                            Icon(imageVector = Icons.Default.Refresh, contentDescription = "Refresh")
+                            Icon(imageVector = Icons.Default.Refresh, contentDescription = "রিফ্রেশ", tint = BsColors.InkSecondary)
                         }
                     }
+                    BsPrimaryButton(
+                        text = "নতুন ক্রয়",
+                        leadingIcon = Icons.Default.Add,
+                        onClick = { viewModel.showCreatePurchaseDialog() },
+                        modifier = Modifier.padding(end = 8.dp).height(40.dp)
+                    )
                 }
             )
         },
-        floatingActionButton = {
-            FloatingActionButton(onClick = { viewModel.showCreatePurchaseDialog() }) {
-                Icon(Icons.Default.Add, contentDescription = "New Purchase")
-            }
-        },
+        containerColor = BsColors.Canvas,
         modifier = modifier.fillMaxSize()
     ) { innerPadding ->
         Column(
@@ -108,23 +123,15 @@ fun PurchaseListScreen(
             }
 
             state.purchaseSuccessMessage?.let { success ->
-                Card(
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(16.dp)
-                ) {
-                    Text(
-                        text = "✓ $success",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer,
-                        modifier = Modifier.padding(12.dp)
-                    )
-                }
+                BsNotice(
+                    text = success,
+                    tone = BsTone.Success,
+                    modifier = Modifier.padding(16.dp)
+                )
             }
 
             if (state.purchases.isEmpty() && !state.isLoading) {
-                EmptyStateView(message = "No purchases found. Tap + to record new stock purchase.")
+                EmptyStateView(message = "এখনো কোনো ক্রয় নেই। নতুন মাল কিনলে \"নতুন ক্রয়\" চাপুন।")
             } else {
                 LazyColumn(
                     contentPadding = PaddingValues(16.dp),
@@ -132,7 +139,7 @@ fun PurchaseListScreen(
                     modifier = Modifier.fillMaxSize()
                 ) {
                     items(state.purchases, key = { it.id }) { purchase ->
-                        PurchaseItemCard(purchase = purchase)
+                        PurchaseItemCard(purchase = purchase, onClick = { onPurchaseClick(purchase.id) })
                     }
                 }
             }
@@ -144,7 +151,15 @@ fun PurchaseListScreen(
             state = state,
             onBranchSelected = viewModel::onBranchSelected,
             onSupplierSelected = viewModel::onSupplierSelected,
-            onAddItem = viewModel::addProductItem,
+            onAddItem = { product, qty, cost, opts ->
+                viewModel.addProductItem(
+                    product, qty, cost,
+                    unitFactor = opts.unitFactor,
+                    batchNo = opts.batchNo,
+                    expiryDate = opts.expiryDate,
+                    manufactureDate = opts.manufactureDate
+                )
+            },
             onRemoveItem = viewModel::removeProductItem,
             onDiscountChange = viewModel::onDiscountChanged,
             onTaxChange = viewModel::onTaxChanged,
@@ -157,71 +172,69 @@ fun PurchaseListScreen(
 }
 
 @Composable
-fun PurchaseItemCard(purchase: PurchaseRecord) {
-    Card(
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
+fun PurchaseItemCard(purchase: PurchaseRecord, onClick: () -> Unit = {}) {
+    BsCard(onClick = onClick, contentPadding = PaddingValues(16.dp)) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = purchase.purchaseNumber,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold
+                    text = purchase.supplierName ?: "সাধারণ সরবরাহকারী",
+                    style = MaterialTheme.typography.titleSmall,
+                    color = BsColors.Ink
                 )
                 Text(
-                    text = purchase.status,
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.primary
+                    text = listOfNotNull(
+                        purchase.purchaseNumber,
+                        purchase.branchName,
+                        purchase.createdAt?.take(10)
+                    ).joinToString(" · "),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = BsColors.InkMuted
                 )
             }
-
-            Spacer(modifier = Modifier.height(4.dp))
-
-            Text(
-                text = "Supplier: ${purchase.supplierName ?: "Walk-in Supplier"}",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f)
-            )
-
-            purchase.branchName?.let {
+            Spacer(modifier = Modifier.width(12.dp))
+            Column(horizontalAlignment = Alignment.End) {
                 Text(
-                    text = "Branch: $it",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.outline
+                    text = "৳ ${String.format(Locale.US, "%,.2f", purchase.total)}",
+                    style = BsType.Amount,
+                    color = BsColors.Ink
                 )
-            }
-
-            Spacer(modifier = Modifier.height(8.dp))
-            HorizontalDivider()
-            Spacer(modifier = Modifier.height(8.dp))
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = purchase.createdAt?.take(10) ?: "",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.outline
-                )
-
-                Text(
-                    text = "Total: ৳ ${String.format(Locale.US, "%,.2f", purchase.total)}",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.primary
-                )
+                Spacer(modifier = Modifier.height(4.dp))
+                BsBadge(text = purchaseStatusLabel(purchase.status), tone = purchaseStatusTone(purchase.status))
             }
         }
     }
 }
+
+private fun purchaseStatusLabel(status: String): String = when (status.uppercase()) {
+    "RECEIVED", "COMPLETED" -> "গৃহীত"
+    "PENDING", "DRAFT" -> "অপেক্ষমাণ"
+    "CANCELLED", "CANCELED" -> "বাতিল"
+    "PARTIAL" -> "আংশিক"
+    "OFFLINE_PENDING" -> "সিঙ্ক বাকি"
+    else -> status
+}
+
+private fun purchaseStatusTone(status: String): BsTone = when (status.uppercase()) {
+    "RECEIVED", "COMPLETED" -> BsTone.Success
+    "PENDING", "DRAFT", "PARTIAL", "OFFLINE_PENDING" -> BsTone.Warning
+    "CANCELLED", "CANCELED" -> BsTone.Danger
+    else -> BsTone.Neutral
+}
+
+/** Pack and batch details for one purchase line. */
+data class PurchaseLineOptions(
+    val unitFactor: Int = 1,
+    val batchNo: String? = null,
+    val expiryDate: String? = null,
+    val manufactureDate: String? = null
+)
+
+/** Parses YYYY-MM-DD; null when blank or not a real date. */
+private fun parseIsoDate(value: String): java.time.LocalDate? =
+    runCatching { java.time.LocalDate.parse(value.trim()) }.getOrNull()
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -229,7 +242,7 @@ fun CreatePurchaseDialog(
     state: PurchaseUiState,
     onBranchSelected: (String) -> Unit,
     onSupplierSelected: (String?) -> Unit,
-    onAddItem: (Product, Double, Double) -> Unit,
+    onAddItem: (Product, Double, Double, PurchaseLineOptions) -> Unit,
     onRemoveItem: (String) -> Unit,
     onDiscountChange: (String) -> Unit,
     onTaxChange: (String) -> Unit,
@@ -245,10 +258,17 @@ fun CreatePurchaseDialog(
     var selectedProduct by remember { mutableStateOf<Product?>(null) }
     var itemQty by remember { mutableStateOf("1") }
     var itemCost by remember { mutableStateOf("") }
+    var itemFactor by remember { mutableStateOf(1) }
+    var batchNo by remember { mutableStateOf("") }
+    var expiryDate by remember { mutableStateOf("") }
+    var manufactureDate by remember { mutableStateOf("") }
+    var lineError by remember { mutableStateOf<String?>(null) }
 
     AlertDialog(
         onDismissRequest = { if (!state.isSubmittingPurchase) onDismiss() },
-        title = { Text("Record New Purchase") },
+        containerColor = BsColors.Surface,
+        shape = RoundedCornerShape(BsRadius.sheet),
+        title = { Text("নতুন ক্রয়", style = MaterialTheme.typography.titleLarge) },
         text = {
             Column(
                 modifier = Modifier.verticalScroll(rememberScrollState()),
@@ -260,10 +280,12 @@ fun CreatePurchaseDialog(
                     onExpandedChange = { branchExpanded = !branchExpanded }
                 ) {
                     OutlinedTextField(
-                        value = state.branches.firstOrNull { it.id == state.selectedBranchId }?.name ?: "Select Branch",
+                        colors = bsTextFieldColors(),
+                        shape = RoundedCornerShape(BsRadius.control),
+                        value = state.branches.firstOrNull { it.id == state.selectedBranchId }?.name ?: "শাখা বাছুন",
                         onValueChange = {},
                         readOnly = true,
-                        label = { Text("Destination Branch *") },
+                        label = { Text("শাখা *") },
                         trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = branchExpanded) },
                         modifier = Modifier
                             .fillMaxWidth()
@@ -291,10 +313,12 @@ fun CreatePurchaseDialog(
                     onExpandedChange = { supplierExpanded = !supplierExpanded }
                 ) {
                     OutlinedTextField(
-                        value = state.suppliers.firstOrNull { it.id == state.selectedSupplierId }?.name ?: "Walk-in Supplier",
+                        colors = bsTextFieldColors(),
+                        shape = RoundedCornerShape(BsRadius.control),
+                        value = state.suppliers.firstOrNull { it.id == state.selectedSupplierId }?.name ?: "সাধারণ সরবরাহকারী",
                         onValueChange = {},
                         readOnly = true,
-                        label = { Text("Supplier (Optional)") },
+                        label = { Text("সরবরাহকারী (ঐচ্ছিক)") },
                         trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = supplierExpanded) },
                         modifier = Modifier
                             .fillMaxWidth()
@@ -305,7 +329,7 @@ fun CreatePurchaseDialog(
                         onDismissRequest = { supplierExpanded = false }
                     ) {
                         DropdownMenuItem(
-                            text = { Text("None (Walk-in)") },
+                            text = { Text("কোনোটি না") },
                             onClick = {
                                 onSupplierSelected(null)
                                 supplierExpanded = false
@@ -324,12 +348,13 @@ fun CreatePurchaseDialog(
                 }
 
                 // Add Line Item Card
-                Card(
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
-                    modifier = Modifier.fillMaxWidth()
+                BsCard(
+                    color = BsColors.SurfaceSunken,
+                    borderColor = BsColors.Border,
+                    contentPadding = PaddingValues(12.dp)
                 ) {
-                    Column(modifier = Modifier.padding(12.dp)) {
-                        Text("Add Item Line", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                    Column {
+                        Text("পণ্য যোগ করুন", style = MaterialTheme.typography.titleSmall, color = BsColors.Ink)
                         Spacer(modifier = Modifier.height(6.dp))
 
                         ExposedDropdownMenuBox(
@@ -337,10 +362,12 @@ fun CreatePurchaseDialog(
                             onExpandedChange = { productExpanded = !productExpanded }
                         ) {
                             OutlinedTextField(
-                                value = selectedProduct?.name ?: "Select Product",
+                                colors = bsTextFieldColors(),
+                                shape = RoundedCornerShape(BsRadius.control),
+                                value = selectedProduct?.name ?: "পণ্য বাছুন",
                                 onValueChange = {},
                                 readOnly = true,
-                                label = { Text("Product") },
+                                label = { Text("পণ্য") },
                                 trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = productExpanded) },
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -356,6 +383,11 @@ fun CreatePurchaseDialog(
                                         onClick = {
                                             selectedProduct = product
                                             itemCost = product.purchasePrice.toString()
+                                            itemFactor = 1
+                                            batchNo = ""
+                                            expiryDate = ""
+                                            manufactureDate = ""
+                                            lineError = null
                                             productExpanded = false
                                         }
                                     )
@@ -365,47 +397,150 @@ fun CreatePurchaseDialog(
 
                         Spacer(modifier = Modifier.height(6.dp))
 
+                        val packs = selectedProduct?.units.orEmpty()
+                        val baseLabel = com.bebshaos.app.util.PharmacyText.baseUnitLabel(selectedProduct?.unit)
+                        if (packs.isNotEmpty()) {
+                            // Buy by piece or by pack; the cost follows so the per-piece cost stays the same.
+                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                (listOf(1 to baseLabel) + packs.map { it.factor to "${it.name} (${it.factor})" }).forEach { (factor, label) ->
+                                    BsChip(
+                                        label = label,
+                                        selected = itemFactor == factor,
+                                        onClick = {
+                                            val perPiece = (itemCost.toDoubleOrNull() ?: 0.0) / itemFactor
+                                            itemFactor = factor
+                                            if (perPiece > 0) {
+                                                itemCost = java.math.BigDecimal.valueOf(perPiece * factor)
+                                                    .setScale(2, java.math.RoundingMode.HALF_UP).stripTrailingZeros().toPlainString()
+                                            }
+                                        }
+                                    )
+                                }
+                            }
+                            Spacer(modifier = Modifier.height(6.dp))
+                        }
+
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             OutlinedTextField(
+                                colors = bsTextFieldColors(),
+                                shape = RoundedCornerShape(BsRadius.control),
                                 value = itemQty,
                                 onValueChange = { itemQty = it },
-                                label = { Text("Qty") },
+                                label = { Text(if (itemFactor > 1) "কয়টি ${packs.firstOrNull { it.factor == itemFactor }?.name ?: "প্যাক"}" else "পরিমাণ") },
                                 singleLine = true,
                                 modifier = Modifier.weight(1f)
                             )
                             OutlinedTextField(
+                                colors = bsTextFieldColors(),
+                                shape = RoundedCornerShape(BsRadius.control),
                                 value = itemCost,
                                 onValueChange = { itemCost = it },
-                                label = { Text("Unit Cost (৳)") },
+                                label = { Text(if (itemFactor > 1) "প্রতি ${packs.firstOrNull { it.factor == itemFactor }?.name ?: "প্যাক"} দাম (৳)" else "একক দাম (৳)") },
                                 singleLine = true,
                                 modifier = Modifier.weight(1.5f)
                             )
                         }
+                        if (itemFactor > 1) {
+                            val pieces = (itemQty.toDoubleOrNull() ?: 0.0) * itemFactor
+                            Text(
+                                "= ${java.math.BigDecimal.valueOf(pieces).stripTrailingZeros().toPlainString()} $baseLabel",
+                                fontSize = 12.sp,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                        }
+
+                        if (selectedProduct?.trackBatch == true) {
+                            Spacer(modifier = Modifier.height(6.dp))
+                            Text("ব্যাচ ও মেয়াদ", fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                            OutlinedTextField(
+                                colors = bsTextFieldColors(),
+                                shape = RoundedCornerShape(BsRadius.control),
+                                value = batchNo,
+                                onValueChange = { batchNo = it.take(64) },
+                                label = { Text("ব্যাচ নম্বর *") },
+                                singleLine = true,
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                OutlinedTextField(
+                                    colors = bsTextFieldColors(),
+                                    shape = RoundedCornerShape(BsRadius.control),
+                                    value = expiryDate,
+                                    onValueChange = { expiryDate = it.take(10) },
+                                    label = { Text("মেয়াদ *") },
+                                    placeholder = { Text("2027-06-30") },
+                                    singleLine = true,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                OutlinedTextField(
+                                    colors = bsTextFieldColors(),
+                                    shape = RoundedCornerShape(BsRadius.control),
+                                    value = manufactureDate,
+                                    onValueChange = { manufactureDate = it.take(10) },
+                                    label = { Text("উৎপাদন") },
+                                    placeholder = { Text("ঐচ্ছিক") },
+                                    singleLine = true,
+                                    modifier = Modifier.weight(1f)
+                                )
+                            }
+                            Text("তারিখ লিখুন বছর-মাস-দিন হিসেবে, যেমন 2027-06-30", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        lineError?.let {
+                            Text(it, color = MaterialTheme.colorScheme.error, fontSize = 12.sp)
+                        }
 
                         Spacer(modifier = Modifier.height(8.dp))
 
-                        Button(
+                        OutlinedButton(
+                            shape = RoundedCornerShape(BsRadius.control),
                             onClick = {
-                                val p = selectedProduct ?: return@Button
-                                val q = itemQty.toDoubleOrNull() ?: return@Button
-                                val c = itemCost.toDoubleOrNull() ?: return@Button
-                                if (q > 0 && c >= 0) {
-                                    onAddItem(p, q, c)
-                                    selectedProduct = null
-                                    itemQty = "1"
-                                    itemCost = ""
+                                val p = selectedProduct ?: return@OutlinedButton
+                                val q = itemQty.toDoubleOrNull() ?: return@OutlinedButton
+                                val c = itemCost.toDoubleOrNull() ?: return@OutlinedButton
+                                if (q <= 0 || c < 0) return@OutlinedButton
+                                if (itemFactor > 1 && q % 1.0 != 0.0) {
+                                    lineError = "প্যাকের সংখ্যা পূর্ণ সংখ্যায় দিন।"
+                                    return@OutlinedButton
                                 }
+                                if (p.trackBatch) {
+                                    val expiry = parseIsoDate(expiryDate)
+                                    when {
+                                        batchNo.isBlank() -> { lineError = "ব্যাচ নম্বর দিন।"; return@OutlinedButton }
+                                        expiry == null -> { lineError = "মেয়াদের তারিখ ঠিকভাবে দিন (যেমন 2027-06-30)।"; return@OutlinedButton }
+                                        expiry.isBefore(java.time.LocalDate.now()) -> { lineError = "মেয়াদ শেষ হওয়া মাল কেনা যাবে না।"; return@OutlinedButton }
+                                        manufactureDate.isNotBlank() && parseIsoDate(manufactureDate) == null -> {
+                                            lineError = "উৎপাদনের তারিখ ঠিকভাবে দিন বা খালি রাখুন।"; return@OutlinedButton
+                                        }
+                                    }
+                                }
+                                onAddItem(
+                                    p, q, c,
+                                    PurchaseLineOptions(
+                                        unitFactor = itemFactor,
+                                        batchNo = batchNo.takeIf { p.trackBatch },
+                                        expiryDate = expiryDate.takeIf { p.trackBatch },
+                                        manufactureDate = manufactureDate.takeIf { p.trackBatch }
+                                    )
+                                )
+                                selectedProduct = null
+                                itemQty = "1"
+                                itemCost = ""
+                                itemFactor = 1
+                                batchNo = ""
+                                expiryDate = ""
+                                manufactureDate = ""
+                                lineError = null
                             },
                             enabled = selectedProduct != null && itemQty.toDoubleOrNull() != null && itemCost.toDoubleOrNull() != null,
                             modifier = Modifier.fillMaxWidth()
                         ) {
-                            Text("Add Line Item")
+                            Text("তালিকায় যোগ করুন")
                         }
                     }
                 }
 
                 // Current Items List
-                Text("Items (${state.draftItems.size})", fontWeight = FontWeight.SemiBold)
+                Text("তালিকায় পণ্য (${state.draftItems.size})", style = MaterialTheme.typography.titleSmall, color = BsColors.Ink)
                 state.draftItems.forEach { line ->
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -415,12 +550,19 @@ fun CreatePurchaseDialog(
                         Column(modifier = Modifier.weight(1f)) {
                             Text(line.productName, fontWeight = FontWeight.SemiBold)
                             Text(
-                                "${line.quantity} × ৳${line.unitCost} = ৳${String.format(Locale.US, "%,.2f", line.totalCost)}",
+                                "${line.quantity.stripTrailingZeros().toPlainString()}${line.packName?.let { " $it" } ?: ""} × ৳${line.unitCost} = ৳${String.format(Locale.US, "%,.2f", line.totalCost)}",
                                 style = MaterialTheme.typography.bodySmall
                             )
+                            if (line.batchNo != null) {
+                                Text(
+                                    "ব্যাচ ${line.batchNo} · মেয়াদ ${line.expiryDate.orEmpty()}",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.primary
+                                )
+                            }
                         }
                         IconButton(onClick = { onRemoveItem(line.productId) }) {
-                            Icon(Icons.Default.Delete, contentDescription = "Remove", tint = MaterialTheme.colorScheme.error)
+                            Icon(Icons.Default.Delete, contentDescription = "বাদ দিন", tint = BsColors.Danger)
                         }
                     }
                 }
@@ -430,79 +572,75 @@ fun CreatePurchaseDialog(
                 // Overall Discount, Tax, Freight
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedTextField(
+                        colors = bsTextFieldColors(),
+                        shape = RoundedCornerShape(BsRadius.control),
                         value = state.purchaseDiscount,
                         onValueChange = onDiscountChange,
-                        label = { Text("Discount (৳)") },
+                        label = { Text("ডিসকাউন্ট (৳)") },
                         singleLine = true,
                         modifier = Modifier.weight(1f)
                     )
                     OutlinedTextField(
+                        colors = bsTextFieldColors(),
+                        shape = RoundedCornerShape(BsRadius.control),
                         value = state.purchaseTax,
                         onValueChange = onTaxChange,
-                        label = { Text("Tax (৳)") },
+                        label = { Text("ভ্যাট / ট্যাক্স (৳)") },
                         singleLine = true,
                         modifier = Modifier.weight(1f)
                     )
                 }
 
                 OutlinedTextField(
+                    colors = bsTextFieldColors(),
+                    shape = RoundedCornerShape(BsRadius.control),
                     value = state.purchaseFreight,
                     onValueChange = onFreightChange,
-                    label = { Text("Freight / Transport (৳)") },
+                    label = { Text("পরিবহন খরচ (৳)") },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
 
                 OutlinedTextField(
+                    colors = bsTextFieldColors(),
+                    shape = RoundedCornerShape(BsRadius.control),
                     value = state.purchaseNote,
                     onValueChange = onNoteChange,
-                    label = { Text("Purchase Note (Optional)") },
+                    label = { Text("নোট (ঐচ্ছিক)") },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
 
-                Card(
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
-                    modifier = Modifier.fillMaxWidth()
+                BsCard(
+                    color = BsColors.BrandSubtle,
+                    borderColor = BsColors.BrandBorder,
+                    contentPadding = PaddingValues(12.dp)
                 ) {
                     Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(12.dp),
+                        modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text("Grand Total:", fontWeight = FontWeight.Bold)
+                        Text("সর্বমোট", style = MaterialTheme.typography.titleSmall, color = BsColors.Ink)
                         Text(
                             "৳ ${String.format(Locale.US, "%,.2f", state.grandTotal)}",
-                            style = MaterialTheme.typography.titleLarge,
-                            fontWeight = FontWeight.ExtraBold,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer
+                            style = BsType.AmountLarge,
+                            color = BsColors.BrandStrong
                         )
                     }
                 }
             }
         },
         confirmButton = {
-            Button(
+            BsPrimaryButton(
+                text = "ক্রয় নিশ্চিত করুন",
                 onClick = onConfirm,
-                enabled = !state.isSubmittingPurchase && state.draftItems.isNotEmpty()
-            ) {
-                if (state.isSubmittingPurchase) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(16.dp),
-                        strokeWidth = 2.dp,
-                        color = MaterialTheme.colorScheme.onPrimary
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                }
-                Text("Confirm Purchase")
-            }
+                enabled = state.draftItems.isNotEmpty(),
+                loading = state.isSubmittingPurchase
+            )
         },
         dismissButton = {
-            TextButton(onClick = onDismiss, enabled = !state.isSubmittingPurchase) {
-                Text("Cancel")
-            }
+            BsTextButton(text = "বাতিল", onClick = onDismiss, enabled = !state.isSubmittingPurchase)
         }
     )
 }

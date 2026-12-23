@@ -24,6 +24,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -180,5 +181,33 @@ class HomeViewModelTest {
 
         assertEquals("গতকাল", viewModel.uiState.value.selectedDateFilter)
         coVerify(atLeast = 2) { financeRepository.getDashboardReport("org-1", any(), any(), any()) }
+    }
+
+    @Test
+    fun `deleteAccount success logs the user out`() = runTest {
+        coEvery { authRepository.deleteAccount("pw") } returns Result.success(Unit)
+        val viewModel = HomeViewModel(authRepository, salesRepository, financeRepository)
+        advanceUntilIdle()
+
+        viewModel.deleteAccount("pw")
+        advanceUntilIdle()
+
+        assertTrue(viewModel.uiState.value.isLoggedOut)
+        assertFalse(viewModel.uiState.value.isDeletingAccount)
+        coVerify { authRepository.deleteAccount("pw") }
+    }
+
+    @Test
+    fun `deleteAccount failure shows error and keeps user signed in`() = runTest {
+        coEvery { authRepository.deleteAccount(any()) } returns Result.failure(Exception("Incorrect password."))
+        sessionStateFlow.value = AuthSession(accessToken = "token", refreshToken = "refresh", sessionId = "sess-1", user = sampleUser)
+        val viewModel = HomeViewModel(authRepository, salesRepository, financeRepository)
+        advanceUntilIdle()
+
+        viewModel.deleteAccount("wrong")
+        advanceUntilIdle()
+
+        assertFalse(viewModel.uiState.value.isLoggedOut)
+        assertEquals("Incorrect password.", viewModel.uiState.value.deleteAccountError)
     }
 }

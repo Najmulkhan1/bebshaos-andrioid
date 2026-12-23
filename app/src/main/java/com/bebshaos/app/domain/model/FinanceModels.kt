@@ -77,7 +77,15 @@ data class PurchaseItemLine(
     val quantity: BigDecimal,
     val unitCost: BigDecimal,
     val discount: BigDecimal = BigDecimal.ZERO,
-    val tax: BigDecimal = BigDecimal.ZERO
+    val tax: BigDecimal = BigDecimal.ZERO,
+    /** Base units per entered unit: 1 = pieces; 100 = quantity and unitCost are per box of 100. */
+    val unitFactor: Int = 1,
+    /** Pack name shown for the line (e.g. বক্স); null for the base unit. */
+    val packName: String? = null,
+    /** Batch / expiry, required by the server for products that track batches. Dates are YYYY-MM-DD. */
+    val batchNo: String? = null,
+    val expiryDate: String? = null,
+    val manufactureDate: String? = null
 ) {
     val totalCost: BigDecimal
         get() = quantity.multiply(unitCost).minus(discount).add(tax)

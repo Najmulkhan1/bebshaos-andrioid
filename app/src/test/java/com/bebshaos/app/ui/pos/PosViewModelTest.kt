@@ -214,4 +214,38 @@ class PosViewModelTest {
             salesRepository.submitSale(any(), any(), any(), any())
         }
     }
+
+    @Test
+    fun `gold sells at the rate price and never for nothing`() = runTest {
+        coEvery { salesRepository.getBranches(any()) } returns Result.success(listOf(sampleBranch))
+        val viewModel = PosViewModel(masterDataRepository, salesRepository, secureStorage)
+        advanceUntilIdle()
+        val ring = sampleProduct.copy(
+            id = "ring", sellingPrice = 0.0,
+            metal = com.bebshaos.app.domain.model.ProductMetal("GOLD", "K22", 11.664)
+        )
+        viewModel.addProductToCart(ring)
+        viewModel.submitCheckout()
+        advanceUntilIdle()
+        assertNotNull(viewModel.uiState.value.submissionError)
+        coVerify(exactly = 0) { salesRepository.submitSale(any(), any(), any(), any()) }
+
+        viewModel.clearCart()
+        val rates = listOf(com.bebshaos.app.domain.model.MetalRate("GOLD", "K22", "200000"))
+        viewModel.addProductToCart(com.bebshaos.app.util.Jewellery.withPrice(ring, rates))
+        assertEquals(BigDecimal("200000.00"), viewModel.uiState.value.cart.grandTotal)
+    }
+
+    @Test
+    fun `opening the POS brings in products and customers`() = runTest {
+        every { secureStorage.getActiveOrganizationId() } returns "org-1"
+        coEvery { masterDataRepository.refreshProducts(any()) } returns Result.failure(java.io.IOException("offline"))
+        coEvery { masterDataRepository.refreshCustomers(any()) } returns Result.success(Unit)
+        val viewModel = PosViewModel(masterDataRepository, salesRepository, secureStorage)
+        viewModel.refreshCatalog()
+        advanceUntilIdle()
+        coVerify(exactly = 1) { masterDataRepository.refreshProducts("org-1") }
+        coVerify(exactly = 1) { masterDataRepository.refreshCustomers("org-1") }
+        assertNull(viewModel.uiState.value.submissionError)
+    }
 }

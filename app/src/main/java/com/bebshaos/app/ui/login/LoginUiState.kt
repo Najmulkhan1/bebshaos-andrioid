@@ -27,6 +27,7 @@ data class LoginUiState(
     // Register Form
     val storeName: String = "",
     val storeNameError: String? = null,
+    val businessType: String = com.bebshaos.app.domain.model.BusinessTypes.RETAIL,
     val ownerName: String = "",
     val ownerNameError: String? = null,
     val registerEmail: String = "",

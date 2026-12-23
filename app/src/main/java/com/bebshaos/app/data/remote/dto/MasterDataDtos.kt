@@ -1,6 +1,9 @@
 package com.bebshaos.app.data.remote.dto
 
+import kotlinx.serialization.EncodeDefault
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonElement
 
 @Serializable
 data class PageMetaDto(
@@ -55,7 +58,29 @@ data class ProductDto(
     val status: String = "ACTIVE",
     val category: ProductCategoryDto? = null,
     val createdAt: String? = null,
-    val updatedAt: String? = null
+    val updatedAt: String? = null,
+    val trackBatch: Boolean = false,
+    val genericName: String? = null,
+    val strength: String? = null,
+    val dosageForm: String? = null,
+    val requiresPrescription: Boolean = false,
+    val rack: String? = null,
+    val shelfRow: String? = null,
+    /** null when the response leaves packs out (older servers): the device keeps the packs it has. */
+    val units: List<ProductUnitDto>? = null,
+    val metalType: String? = null,
+    val metalPurity: String? = null,
+    val weightGrams: Double? = null,
+    val makingChargeType: String? = null,
+    val makingCharge: Double? = null,
+    val stonePrice: Double? = null
+)
+
+@Serializable
+data class ProductUnitDto(
+    val name: String = "",
+    val factor: Int = 1,
+    val barcode: String? = null
 )
 
 @Serializable
@@ -123,12 +148,22 @@ data class CreateCustomerRequestDto(
     val phone: String? = null,
     val alternatePhone: String? = null,
     val email: String? = null,
+    val address: String? = null,
     val notes: String? = null,
     val creditLimit: String? = null,
     val openingBalance: String? = null,
     val avatar: String? = null
 )
 
+@Serializable
+data class UpdateCustomerRequestDto(
+    val name: String? = null,
+    val phone: String? = null,
+    val address: String? = null,
+    val notes: String? = null
+)
+
+@OptIn(ExperimentalSerializationApi::class)
 @Serializable
 data class CreateProductRequestDto(
     val name: String,
@@ -141,7 +176,26 @@ data class CreateProductRequestDto(
     val sellingPrice: Double = 0.0,
     val taxRate: Double = 0.0,
     val minStock: Int = 0,
-    val status: String = "ACTIVE"
+    val status: String = "ACTIVE",
+    // Pharmacy. Text fields are sent as "" to clear (the server stores blank as null),
+    // because a null may be left out of the request and would then keep the old value.
+    val trackBatch: Boolean? = null,
+    val genericName: String? = null,
+    val strength: String? = null,
+    val dosageForm: String? = null,
+    val requiresPrescription: Boolean? = null,
+    val rack: String? = null,
+    val shelfRow: String? = null,
+    /** null keeps the product's packs, a list replaces them, an empty list clears them. */
+    val units: List<ProductUnitDto>? = null,
+    // Gold/silver. Left out entirely unless set, also from the offline queue, so saving a product
+    // never wipes details this device doesn't know about. JsonNull as metalType clears them all.
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val metalType: JsonElement? = null,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val metalPurity: String? = null,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val weightGrams: Double? = null,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val makingChargeType: String? = null,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val makingCharge: Double? = null,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val stonePrice: Double? = null
 )
 
 @Serializable

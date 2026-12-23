@@ -61,19 +61,41 @@ import com.bebshaos.app.ui.components.AppNavTab
 import com.bebshaos.app.ui.components.BebshaBottomNavBar
 import com.bebshaos.app.ui.components.EmptyStateView
 import com.bebshaos.app.ui.components.ErrorBanner
+import com.bebshaos.app.ui.theme.BsBadge
+import com.bebshaos.app.ui.theme.BsCard
+import com.bebshaos.app.ui.theme.BsChip
+import com.bebshaos.app.ui.theme.BsColors
+import com.bebshaos.app.ui.theme.BsDivider
+import com.bebshaos.app.ui.theme.BsFieldLabel
+import com.bebshaos.app.ui.theme.BsNotice
+import com.bebshaos.app.ui.theme.BsPrimaryButton
+import com.bebshaos.app.ui.theme.BsRadius
+import com.bebshaos.app.ui.theme.BsSectionHeader
+import com.bebshaos.app.ui.theme.BsSegmented
+import com.bebshaos.app.ui.theme.BsTextButton
+import com.bebshaos.app.ui.theme.BsTextField
+import com.bebshaos.app.ui.theme.BsTone
+import com.bebshaos.app.ui.theme.BsTopBar
+import com.bebshaos.app.ui.theme.BsType
+import androidx.compose.material.icons.outlined.Notifications
+import androidx.compose.material.icons.automirrored.filled.Sort
+import androidx.compose.material.icons.automirrored.filled.FormatListBulleted
+import androidx.compose.material.icons.filled.Visibility
+import androidx.compose.material.icons.filled.VisibilityOff
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.heightIn
 import java.math.BigDecimal
 import java.math.RoundingMode
 import java.text.NumberFormat
 import java.util.Locale
 
-// Design Palette
-private val ScreenBg = Color(0xFFFBF8F4)
-private val CardBg = Color(0xFFFFFFFF)
-private val BrandTerracotta = Color(0xFF8B3A14)
-private val BrandTerracottaDark = Color(0xFF6E2B0C)
-private val TextDark = Color(0xFF2C1810)
-private val TextMuted = Color(0xFF8D7B70)
-private val BorderColor = Color(0xFFECE7E0)
+// Screen aliases for the shared tokens
+private val ScreenBg = BsColors.Canvas
+private val CardBg = BsColors.Surface
+private val BrandTerracotta = BsColors.Brand
+private val TextDark = BsColors.Ink
+private val TextMuted = BsColors.InkMuted
+private val BorderColor = BsColors.Border
 
 enum class PosScreenMode {
     CATALOG,    // Image 2: Grid of products with header, branch, categories
@@ -121,6 +143,8 @@ fun PosScreen(
     // Refresh inventory stocks on entry
     LaunchedEffect(Unit) {
         viewModel.loadInventoryStock()
+        viewModel.refreshCatalog()
+        viewModel.refreshMetalRates()
     }
 
     // Categories list - derived only from actual product data
@@ -153,6 +177,7 @@ fun PosScreen(
                 allProducts = availableProducts,
                 allProductsCount = availableProducts.size,
                 onAddToCart = { viewModel.addProductToCart(it) },
+                onAddPack = { product, step -> viewModel.addProductToCart(product, step) },
                 onOpenCart = { currentMode = PosScreenMode.CART },
                 onNavigateBack = onNavigateBack,
                 onNavigateToHome = onNavigateToHome,
@@ -267,6 +292,7 @@ private fun CatalogView(
     allProducts: List<Product> = filteredProducts,
     allProductsCount: Int,
     onAddToCart: (Product) -> Unit,
+    onAddPack: (Product, Int) -> Unit = { product, _ -> onAddToCart(product) },
     onOpenCart: () -> Unit,
     onNavigateBack: () -> Unit,
     onNavigateToHome: () -> Unit,
@@ -335,6 +361,47 @@ private fun CatalogView(
     val numberFormat = NumberFormat.getNumberInstance(Locale.US)
     val grandTotalStr = numberFormat.format(uiState.cart.grandTotal)
 
+    val posContext = LocalContext.current
+    val scanBarcode: () -> Unit = {
+        com.bebshaos.app.util.BarcodeScannerHelper.scanBarcode(
+            context = posContext,
+            onSuccess = { barcode ->
+                val product = allProducts.firstOrNull {
+                    it.barcode.equals(barcode, ignoreCase = true) ||
+                    it.sku.equals(barcode, ignoreCase = true)
+                }
+                // A pack's own barcode (e.g. a box) adds the whole pack.
+                val packMatch = if (product == null) {
+                    allProducts.firstNotNullOfOrNull { p ->
+                        p.units.firstOrNull { it.barcode.equals(barcode, ignoreCase = true) }?.let { p to it }
+                    }
+                } else null
+                if (packMatch != null) {
+                    onAddPack(packMatch.first, packMatch.second.factor)
+                    Toast.makeText(
+                        posContext,
+                        "কার্টে যোগ করা হয়েছে: ${packMatch.first.name} (১ ${packMatch.second.name})",
+                        Toast.LENGTH_SHORT
+                    ).show()
+                } else if (product != null) {
+                    onAddToCart(product)
+                    Toast.makeText(
+                        posContext,
+                        "কার্টে যোগ করা হয়েছে: ${product.name}",
+                        Toast.LENGTH_SHORT
+                    ).show()
+                } else {
+                    onSearchQueryChange(barcode)
+                    Toast.makeText(
+                        posContext,
+                        "পণ্য পাওয়া যায়নি: $barcode",
+                        Toast.LENGTH_SHORT
+                    ).show()
+                }
+            }
+        )
+    }
+
     Scaffold(
         modifier = modifier
             .fillMaxSize()
@@ -342,102 +409,37 @@ private fun CatalogView(
             .nestedScroll(nestedScrollConnection),
         containerColor = ScreenBg,
         topBar = {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(ScreenBg)
-                    .statusBarsPadding()
-                    .padding(horizontal = 16.dp, vertical = 8.dp)
-            ) {
-                // Header Bar: Hamburger + BebshaOS Logo + Pin Button + Notification + Profile Icon
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    IconButton(onClick = onNavigateBack) {
-                        Icon(Icons.Default.Menu, contentDescription = "Menu", tint = TextDark)
-                    }
-
-                    // Full BebshaOS Logo & Tagline
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        Image(
-                            painter = painterResource(id = R.drawable.bebshaos_logo),
-                            contentDescription = "BebshaOS",
-                            modifier = Modifier
-                                .height(32.dp)
-                                .aspectRatio(1024f / 341f),
-                            contentScale = androidx.compose.ui.layout.ContentScale.Fit
-                        )
-                        Text(
-                            text = "আপনার ব্যবসা, আরও সহজে",
-                            fontSize = 9.5.sp,
-                            color = TextMuted
-                        )
-                    }
-
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        // Pin / Unpin Toggle Button
-                        Box(
-                            modifier = Modifier
-                                .size(34.dp)
-                                .background(
-                                    if (isHeaderPinned) Color(0xFFFFEDE5) else Color(0xFFF3ECE4),
-                                    shape = CircleShape
-                                )
-                                .clickable {
-                                    isHeaderPinned = !isHeaderPinned
-                                    prefs.edit().putBoolean("is_pos_header_pinned", isHeaderPinned).apply()
-                                    if (isHeaderPinned) {
-                                        isHeaderVisible = true
-                                    }
-                                    val toastMsg = if (isHeaderPinned) {
-                                        "হেডার পিন করা হয়েছে (স্থায়ী থাকবে)"
-                                    } else {
-                                        "হেডার আনপিন করা হয়েছে (নিচে স্ক্রোল করলে সরে যাবে)"
-                                    }
-                                    Toast.makeText(context, toastMsg, Toast.LENGTH_SHORT).show()
-                                },
-                            contentAlignment = Alignment.Center
-                        ) {
+            Column(modifier = Modifier.fillMaxWidth().background(BsColors.Surface)) {
+                BsTopBar(
+                    title = "বিক্রি",
+                    subtitle = uiState.selectedBranch?.name,
+                    onBack = onNavigateBack,
+                    actions = {
+                        IconButton(onClick = {
+                            isHeaderPinned = !isHeaderPinned
+                            prefs.edit().putBoolean("is_pos_header_pinned", isHeaderPinned).apply()
+                            if (isHeaderPinned) isHeaderVisible = true
+                            val toastMsg = if (isHeaderPinned) {
+                                "সার্চ বার স্থির রাখা হয়েছে"
+                            } else {
+                                "স্ক্রোল করলে সার্চ বার লুকিয়ে যাবে"
+                            }
+                            Toast.makeText(context, toastMsg, Toast.LENGTH_SHORT).show()
+                        }) {
                             Icon(
                                 imageVector = if (isHeaderPinned) Icons.Filled.PushPin else Icons.Outlined.PushPin,
-                                contentDescription = if (isHeaderPinned) "আনপিন করুন" else "পিন করুন",
-                                tint = if (isHeaderPinned) BrandTerracotta else TextDark,
-                                modifier = Modifier
-                                    .size(18.dp)
-                                    .graphicsLayer {
-                                        rotationZ = if (isHeaderPinned) 0f else -30f
-                                    }
+                                contentDescription = if (isHeaderPinned) "সার্চ বার আনপিন করুন" else "সার্চ বার পিন করুন",
+                                tint = if (isHeaderPinned) BrandTerracotta else TextMuted,
+                                modifier = Modifier.size(20.dp)
                             )
                         }
-
-                        Spacer(modifier = Modifier.width(8.dp))
-
-                        Box(
-                            modifier = Modifier
-                                .size(34.dp)
-                                .background(Color(0xFFF3ECE4), shape = CircleShape)
-                                .clickable { onNavigateToNotifications() },
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(Icons.Default.Notifications, contentDescription = "Notifications", tint = TextDark, modifier = Modifier.size(18.dp))
-                        }
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Box(
-                            modifier = Modifier
-                                .size(34.dp)
-                                .background(BrandTerracotta, shape = CircleShape),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text("N", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                        IconButton(onClick = onNavigateToNotifications) {
+                            Icon(Icons.Outlined.Notifications, contentDescription = "নোটিফিকেশন", tint = BsColors.InkSecondary)
                         }
                     }
-                }
+                )
 
-                // Collapsible Header Section: Branch Selector + Search Bar + Category Pills
+                // Search + categories collapse while scrolling down unless pinned
                 AnimatedVisibility(
                     visible = isHeaderPinned || isHeaderVisible || searchQuery.isNotEmpty(),
                     enter = expandVertically(
@@ -450,139 +452,35 @@ private fun CatalogView(
                         animationSpec = tween(durationMillis = 200, easing = FastOutSlowInEasing)
                     ) + fadeOut(animationSpec = tween(150))
                 ) {
-                    Column {
-                        Spacer(modifier = Modifier.height(10.dp))
-
-                        // Branch Selector Pill
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .background(Color(0xFFFFF8F3), shape = RoundedCornerShape(12.dp))
-                                .border(1.dp, Color(0xFFF3E7DC), shape = RoundedCornerShape(12.dp))
-                                .padding(horizontal = 12.dp, vertical = 9.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Box(
-                                modifier = Modifier
-                                    .size(36.dp)
-                                    .background(Color(0xFFFFEDE5), shape = RoundedCornerShape(8.dp)),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Icon(Icons.Default.Storefront, contentDescription = null, tint = BrandTerracotta, modifier = Modifier.size(20.dp))
-                            }
-                            Spacer(modifier = Modifier.width(10.dp))
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = uiState.selectedBranch?.name ?: "Main Branch (Main Branch)",
-                                    fontSize = 13.5.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = TextDark
-                                )
-                                Text(
-                                    text = "Mirpur, Dhaka",
-                                    fontSize = 11.sp,
-                                    color = TextMuted
-                                )
-                            }
-                            Icon(Icons.Default.KeyboardArrowDown, contentDescription = null, tint = TextMuted)
-                        }
-
-                        Spacer(modifier = Modifier.height(10.dp))
-
-                        // Search Bar with Barcode Scanner Icon
-                        OutlinedTextField(
+                    Column(modifier = Modifier.background(ScreenBg).padding(top = 12.dp)) {
+                        BsTextField(
                             value = searchQuery,
                             onValueChange = onSearchQueryChange,
-                            placeholder = {
-                                Text(
-                                    text = "পণ্যের নাম, SKU বা বারকোড দিয়ে খুঁজুন...",
-                                    fontSize = 13.sp,
-                                    color = TextMuted
-                                )
-                            },
-                            leadingIcon = {
-                                Icon(Icons.Default.Search, contentDescription = null, tint = TextMuted, modifier = Modifier.size(20.dp))
-                            },
-                            trailingIcon = {
-                                val posContext = LocalContext.current
-                                IconButton(
-                                    onClick = {
-                                        com.bebshaos.app.util.BarcodeScannerHelper.scanBarcode(
-                                            context = posContext,
-                                            onSuccess = { barcode ->
-                                                val product = allProducts.firstOrNull {
-                                                    it.barcode.equals(barcode, ignoreCase = true) ||
-                                                    it.sku.equals(barcode, ignoreCase = true)
-                                                }
-                                                if (product != null) {
-                                                    onAddToCart(product)
-                                                    Toast.makeText(
-                                                        posContext,
-                                                        "কার্টে যোগ করা হয়েছে: ${product.name}",
-                                                        Toast.LENGTH_SHORT
-                                                    ).show()
-                                                } else {
-                                                    onSearchQueryChange(barcode)
-                                                    Toast.makeText(
-                                                        posContext,
-                                                        "পণ্য পাওয়া যায়নি: $barcode",
-                                                        Toast.LENGTH_SHORT
-                                                    ).show()
-                                                }
-                                            }
-                                        )
-                                    }
-                                ) {
-                                    Icon(Icons.Default.QrCodeScanner, contentDescription = "Scan", tint = BrandTerracotta, modifier = Modifier.size(20.dp))
+                            placeholder = "নাম, SKU বা বারকোড",
+                            leadingIcon = Icons.Default.Search,
+                            trailing = {
+                                IconButton(onClick = scanBarcode) {
+                                    Icon(Icons.Default.QrCodeScanner, contentDescription = "বারকোড স্ক্যান", tint = BrandTerracotta, modifier = Modifier.size(22.dp))
                                 }
                             },
-                            singleLine = true,
-                            shape = RoundedCornerShape(14.dp),
-                            colors = OutlinedTextFieldDefaults.colors(
-                                focusedContainerColor = CardBg,
-                                unfocusedContainerColor = CardBg,
-                                focusedBorderColor = BrandTerracotta,
-                                unfocusedBorderColor = BorderColor
-                            ),
-                            modifier = Modifier.fillMaxWidth()
+                            modifier = Modifier.padding(horizontal = 16.dp)
                         )
 
                         Spacer(modifier = Modifier.height(10.dp))
 
-                        // Categories Row (Horizontal scrollable pills)
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .horizontalScroll(rememberScrollState()),
+                                .horizontalScroll(rememberScrollState())
+                                .padding(horizontal = 16.dp),
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             categories.forEach { cat ->
-                                val isSelected = selectedCategory == cat
-                                val displayCat = if (cat == "সব পণ্য") "সব পণ্য ($allProductsCount)" else cat
-                                val icon = if (cat.startsWith("সব")) Icons.Default.GridView else Icons.Default.Category
-                                Row(
-                                    modifier = Modifier
-                                        .clip(RoundedCornerShape(12.dp))
-                                        .background(if (isSelected) BrandTerracotta else CardBg)
-                                        .border(1.dp, if (isSelected) BrandTerracotta else BorderColor, RoundedCornerShape(12.dp))
-                                        .clickable { onSelectCategory(cat) }
-                                        .padding(horizontal = 14.dp, vertical = 8.dp),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Icon(
-                                        imageVector = icon,
-                                        contentDescription = null,
-                                        tint = if (isSelected) Color.White else TextDark,
-                                        modifier = Modifier.size(16.dp)
-                                    )
-                                    Spacer(modifier = Modifier.width(6.dp))
-                                    Text(
-                                        text = displayCat,
-                                        fontSize = 12.5.sp,
-                                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                                        color = if (isSelected) Color.White else TextDark
-                                    )
-                                }
+                                BsChip(
+                                    label = if (cat == "সব পণ্য") "সব পণ্য · $allProductsCount" else cat,
+                                    selected = selectedCategory == cat,
+                                    onClick = { onSelectCategory(cat) }
+                                )
                             }
                         }
                     }
@@ -591,21 +489,22 @@ private fun CatalogView(
         },
         bottomBar = {
             Column {
-                // Floating Cart Preview Bar if items exist in cart
+                // Cart summary bar while the cart has items
                 if (totalItemsCount > 0) {
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 6.dp)
+                            .background(BsColors.Surface)
+                            .padding(horizontal = 16.dp, vertical = 8.dp)
                     ) {
                         Button(
                             onClick = onOpenCart,
-                            shape = RoundedCornerShape(16.dp),
+                            shape = RoundedCornerShape(BsRadius.control),
                             colors = ButtonDefaults.buttonColors(containerColor = BrandTerracotta),
+                            elevation = null,
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .height(52.dp)
-                                .shadow(4.dp, RoundedCornerShape(16.dp))
                         ) {
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
@@ -613,31 +512,24 @@ private fun CatalogView(
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Icon(Icons.Default.ShoppingCart, contentDescription = null, tint = Color.White)
+                                    Icon(Icons.Default.ShoppingCart, contentDescription = null, tint = Color.White, modifier = Modifier.size(20.dp))
                                     Spacer(modifier = Modifier.width(8.dp))
                                     Text(
-                                        text = "$totalItemsCount টি পণ্য",
-                                        fontWeight = FontWeight.Bold,
-                                        fontSize = 14.sp,
+                                        text = "কার্ট দেখুন · $totalItemsCount টি",
+                                        style = MaterialTheme.typography.labelLarge,
                                         color = Color.White
                                     )
                                 }
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Text(
-                                        text = "৳ $grandTotalStr",
-                                        fontWeight = FontWeight.Bold,
-                                        fontSize = 16.sp,
-                                        color = Color.White
-                                    )
-                                    Spacer(modifier = Modifier.width(6.dp))
-                                    Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null, tint = Color.White)
-                                }
+                                Text(
+                                    text = "৳ $grandTotalStr",
+                                    style = BsType.Amount,
+                                    color = Color.White
+                                )
                             }
                         }
                     }
                 }
 
-                // Bottom 5-Tab Navigation Bar
                 BebshaBottomNavBar(
                     currentTab = AppNavTab.SALES,
                     onTabSelected = { navTab ->
@@ -659,103 +551,55 @@ private fun CatalogView(
                 .padding(innerPadding)
                 .padding(horizontal = 16.dp)
         ) {
-            // Header Row 1: Sort + Filter + List/Grid Toggle matching mockup
+            // Count, sort and list/grid switch
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(vertical = 8.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
+                    .padding(top = 12.dp, bottom = 8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    // Sort Pill
-                    Row(
-                        modifier = Modifier
-                            .background(CardBg, shape = RoundedCornerShape(10.dp))
-                            .border(1.dp, BorderColor, shape = RoundedCornerShape(10.dp))
-                            .clickable { sortByAsc = !sortByAsc }
-                            .padding(horizontal = 12.dp, vertical = 7.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Icon(Icons.Default.Sort, contentDescription = null, tint = TextMuted, modifier = Modifier.size(16.dp))
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Text(
-                            text = if (sortByAsc) "নাম (A-Z)" else "নাম (Z-A)",
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Medium,
-                            color = TextDark
-                        )
-                        Icon(Icons.Default.KeyboardArrowDown, contentDescription = null, tint = TextMuted, modifier = Modifier.size(16.dp))
-                    }
-
-                    // Filter Pill
-                    Row(
-                        modifier = Modifier
-                            .background(CardBg, shape = RoundedCornerShape(10.dp))
-                            .border(1.dp, BorderColor, shape = RoundedCornerShape(10.dp))
-                            .clickable { /* Filter option toggle */ }
-                            .padding(horizontal = 12.dp, vertical = 7.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Icon(Icons.Default.FilterAlt, contentDescription = null, tint = BrandTerracotta, modifier = Modifier.size(16.dp))
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Text(
-                            text = "ফিল্টার",
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Medium,
-                            color = TextDark
-                        )
-                    }
-                }
-
-                // View Toggle Pill (List vs Grid) matching mockup terracotta background
+                Text(
+                    text = "${sortedProducts.size} টি পণ্য",
+                    style = MaterialTheme.typography.titleSmall,
+                    color = TextDark,
+                    modifier = Modifier.weight(1f)
+                )
+                BsChip(
+                    label = if (sortByAsc) "নাম: ক-ঝ" else "নাম: ঝ-ক",
+                    selected = false,
+                    leadingIcon = Icons.AutoMirrored.Filled.Sort,
+                    onClick = { sortByAsc = !sortByAsc }
+                )
+                Spacer(modifier = Modifier.width(8.dp))
                 Row(
                     modifier = Modifier
-                        .background(BrandTerracotta, shape = RoundedCornerShape(10.dp))
-                        .padding(2.dp),
+                        .clip(RoundedCornerShape(BsRadius.control))
+                        .background(BsColors.SurfaceSunken)
+                        .padding(3.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .size(32.dp)
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(if (isListView) Color.White.copy(alpha = 0.25f) else Color.Transparent)
-                            .clickable { isListView = true },
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.FormatListBulleted,
-                            contentDescription = "List View",
-                            tint = Color.White,
-                            modifier = Modifier.size(18.dp)
-                        )
-                    }
-                    Box(
-                        modifier = Modifier
-                            .size(32.dp)
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(if (!isListView) Color.White.copy(alpha = 0.25f) else Color.Transparent)
-                            .clickable { isListView = false },
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.GridView,
-                            contentDescription = "Grid View",
-                            tint = Color.White,
-                            modifier = Modifier.size(18.dp)
-                        )
+                    listOf(true to Icons.AutoMirrored.Filled.FormatListBulleted, false to Icons.Default.GridView).forEach { (list, icon) ->
+                        val on = isListView == list
+                        Box(
+                            modifier = Modifier
+                                .size(32.dp)
+                                .clip(RoundedCornerShape(BsRadius.sm))
+                                .background(if (on) BsColors.Surface else Color.Transparent)
+                                .clickable { isListView = list },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = icon,
+                                contentDescription = if (list) "তালিকা আকারে" else "গ্রিড আকারে",
+                                tint = if (on) TextDark else TextMuted,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
                     }
                 }
             }
 
-            // Title: "পণ্যের তালিকা (124)"
-            Text(
-                text = "পণ্যের তালিকা (${sortedProducts.size})",
-                fontSize = 15.sp,
-                fontWeight = FontWeight.Bold,
-                color = TextDark,
-                modifier = Modifier.padding(bottom = 8.dp)
-            )
+            if (uiState.isJewellery) MetalRateLine(uiState.metalRates)
 
             // Products display: List or Grid matching mockups
             if (sortedProducts.isEmpty()) {
@@ -774,7 +618,9 @@ private fun CatalogView(
                         PosProductListItem(
                             product = product,
                             stockQuantity = stockQty,
-                            onAddToCart = { onAddToCart(product) }
+                            onAddToCart = { onAddToCart(product) },
+                            onAddPack = { step -> onAddPack(product, step) },
+                            onFindOtherBrands = onSearchQueryChange
                         )
                     }
                 }
@@ -792,7 +638,8 @@ private fun CatalogView(
                         PosProductGridCard(
                             product = product,
                             stockQuantity = stockQty,
-                            onAddToCart = { onAddToCart(product) }
+                            onAddToCart = { onAddToCart(product) },
+                            onFindOtherBrands = onSearchQueryChange
                         )
                     }
                 }
@@ -801,375 +648,204 @@ private fun CatalogView(
     }
 }
 
+/** Stock state shared by list and grid items: one label, one tone. */
+private fun stockBadge(stockQuantity: Double, minStock: Double, unit: String): Pair<String, BsTone> {
+    val qty = if (stockQuantity % 1.0 == 0.0) "${stockQuantity.toInt()}" else "$stockQuantity"
+    return when {
+        stockQuantity <= 0 -> "স্টক শেষ" to BsTone.Danger
+        stockQuantity <= minStock -> "কম: $qty $unit" to BsTone.Warning
+        else -> "$qty $unit" to BsTone.Success
+    }
+}
+
+/** First letter of the product name on a neutral tile; no guessed pictures. */
+@Composable
+private fun ProductInitial(name: String, size: androidx.compose.ui.unit.Dp, modifier: Modifier = Modifier) {
+    Box(
+        modifier = modifier
+            .size(size)
+            .clip(RoundedCornerShape(BsRadius.sm))
+            .background(BsColors.SurfaceSunken),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            text = name.trim().take(1).uppercase().ifEmpty { "?" },
+            style = MaterialTheme.typography.titleMedium,
+            color = BsColors.InkSecondary
+        )
+    }
+}
+
+@Composable
+private fun AddToCartButton(onClick: () -> Unit, enabled: Boolean = true) {
+    Box(
+        modifier = Modifier
+            .size(40.dp)
+            .clip(RoundedCornerShape(BsRadius.control))
+            .background(if (enabled) BrandTerracotta else BsColors.SurfaceSunken)
+            .clickable(enabled = enabled, onClick = onClick),
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(
+            imageVector = Icons.Default.Add,
+            contentDescription = "কার্টে যোগ করুন",
+            tint = if (enabled) Color.White else BsColors.InkDisabled,
+            modifier = Modifier.size(22.dp)
+        )
+    }
+}
+
 // ─────────────────────────────────────────────────────────────────────────────
-// COMPONENT: Product Item in 1-Column List
+// COMPONENT: Product row (list view)
 // ─────────────────────────────────────────────────────────────────────────────
 @Composable
 private fun PosProductListItem(
     product: Product,
     stockQuantity: Double,
-    onAddToCart: () -> Unit
+    onAddToCart: () -> Unit,
+    onAddPack: (Int) -> Unit = {},
+    onFindOtherBrands: (String) -> Unit = {}
 ) {
     val numberFormat = NumberFormat.getNumberInstance(Locale.US)
     val isInStock = stockQuantity > 0
-    val isLowStock = isInStock && stockQuantity <= product.minStock
+    val (stockLabel, stockTone) = stockBadge(stockQuantity, product.minStock.toDouble(), product.unit)
+    val meta = listOfNotNull(product.sku?.takeIf { it.isNotBlank() }, product.categoryName?.takeIf { it.isNotBlank() })
+        .joinToString(" · ")
 
-    val stockBgColor = when {
-        !isInStock -> Color(0xFFFEE2E2)
-        isLowStock -> Color(0xFFFEF3C7)
-        else -> Color(0xFFE6F4EA)
-    }
-    val stockTextColor = when {
-        !isInStock -> Color(0xFFB91C1C)
-        isLowStock -> Color(0xFFB45309)
-        else -> Color(0xFF166534)
-    }
-    val stockLabel = when {
-        !isInStock -> "স্টক শেষ"
-        isLowStock -> "কম আছে"
-        else -> "স্টকে আছে"
-    }
-    val productIcon = when {
-        product.name.contains("Phone", ignoreCase = true) ||
-        product.name.contains("i phone", ignoreCase = true) -> Icons.Default.PhoneIphone
-        product.name.contains("Pen", ignoreCase = true) -> Icons.Default.Edit
-        product.name.contains("Oil", ignoreCase = true) -> Icons.Default.LocalDrink
-        product.name.contains("Milk", ignoreCase = true) -> Icons.Default.BreakfastDining
-        product.name.contains("Rice", ignoreCase = true) -> Icons.Default.RiceBowl
-        product.name.contains("Cola", ignoreCase = true) -> Icons.Default.LocalDrink
-        product.name.contains("Chips", ignoreCase = true) -> Icons.Default.Fastfood
-        else -> Icons.Default.Inventory2
-    }
-    val qtyFormatted = if (stockQuantity % 1.0 == 0.0) "${stockQuantity.toInt()}" else "$stockQuantity"
-
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .shadow(elevation = 2.dp, shape = RoundedCornerShape(16.dp))
-            .clickable(onClick = onAddToCart),
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = CardBg),
-        border = androidx.compose.foundation.BorderStroke(1.dp, BorderColor)
+    BsCard(
+        modifier = Modifier.fillMaxWidth(),
+        onClick = onAddToCart,
+        contentPadding = PaddingValues(12.dp)
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            // ── Left: Product Icon ──────────────────────────────────────────
-            Box(
-                modifier = Modifier
-                    .size(58.dp)
-                    .background(
-                        Color(0xFFF7F1EC),
-                        shape = RoundedCornerShape(14.dp)
-                    ),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = productIcon,
-                    contentDescription = null,
-                    tint = BrandTerracotta,
-                    modifier = Modifier.size(30.dp)
-                )
-            }
-
+        Row(verticalAlignment = Alignment.Top) {
+            ProductInitial(product.name, 44.dp)
             Spacer(modifier = Modifier.width(12.dp))
-
-            // ── Center: Info ────────────────────────────────────────────────
             Column(
                 modifier = Modifier.weight(1f),
                 verticalArrangement = Arrangement.spacedBy(2.dp)
             ) {
                 Text(
                     text = product.name,
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.Bold,
+                    style = MaterialTheme.typography.titleSmall,
                     color = TextDark,
-                    maxLines = 1,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
-                Text(
-                    text = "SKU: ${product.sku ?: "N/A"}",
-                    fontSize = 11.sp,
-                    color = TextMuted,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                if (!product.categoryName.isNullOrBlank()) {
-                    Box(
-                        modifier = Modifier
-                            .background(Color(0xFFFFF0E6), shape = RoundedCornerShape(6.dp))
-                            .padding(horizontal = 7.dp, vertical = 2.dp)
-                    ) {
-                        Text(
-                            text = product.categoryName,
-                            fontSize = 10.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            color = Color(0xFFAD4209)
-                        )
-                    }
-                }
-                Spacer(modifier = Modifier.height(2.dp))
-                Text(
-                    text = "৳ ${numberFormat.format(product.sellingPrice)}",
-                    fontSize = 15.sp,
-                    fontWeight = FontWeight.ExtraBold,
-                    color = BrandTerracotta
-                )
-            }
-
-            Spacer(modifier = Modifier.width(10.dp))
-
-            // ── Right: Stock badge + qty pill + add btn ─────────────────────
-            Column(
-                horizontalAlignment = Alignment.End,
-                verticalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                // Stock badge + MoreVert
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(
-                        modifier = Modifier
-                            .background(stockBgColor, shape = RoundedCornerShape(8.dp))
-                            .padding(horizontal = 8.dp, vertical = 3.dp)
-                    ) {
-                        Text(
-                            text = stockLabel,
-                            fontSize = 10.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = stockTextColor
-                        )
-                    }
-                    Spacer(modifier = Modifier.width(3.dp))
-                    Icon(
-                        imageVector = Icons.Default.MoreVert,
-                        contentDescription = "Options",
-                        tint = TextMuted,
-                        modifier = Modifier.size(16.dp)
+                if (meta.isNotEmpty()) {
+                    Text(
+                        text = meta,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = TextMuted,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
-
-                // Qty pill with border
-                Box(
-                    modifier = Modifier
-                        .background(Color(0xFFF0FBF4), shape = RoundedCornerShape(8.dp))
-                        .border(1.dp, Color(0xFFA8D5B8), RoundedCornerShape(8.dp))
-                        .padding(horizontal = 10.dp, vertical = 3.dp),
-                    contentAlignment = Alignment.Center
+                PharmacyInfoLines(product)
+                Row(
+                    modifier = Modifier.padding(top = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Text(
-                        text = "$qtyFormatted ${product.unit}",
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = Color(0xFF166534)
+                        text = "৳ ${numberFormat.format(product.currentPrice)}",
+                        style = BsType.Amount,
+                        color = TextDark
+                    )
+                    BsBadge(stockLabel, tone = stockTone)
+                }
+                if (product.units.isNotEmpty() && stockQuantity > 0) {
+                    Text(
+                        text = "স্টক: " + com.bebshaos.app.util.PharmacyText.formatPackQuantity(stockQuantity, product.units, product.unit),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = TextMuted,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
-
-                // Add button
-                Box(
-                    modifier = Modifier
-                        .size(36.dp)
-                        .shadow(3.dp, CircleShape)
-                        .background(BrandTerracotta, CircleShape)
-                        .clickable(onClick = onAddToCart),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Add,
-                        contentDescription = "Add",
-                        tint = Color.White,
-                        modifier = Modifier.size(20.dp)
-                    )
+                if (isInStock) {
+                    PackAddButtons(product.units, onAdd = onAddPack, modifier = Modifier.padding(top = 2.dp))
+                } else {
+                    OtherBrandsLink(product, onFindOtherBrands)
                 }
             }
+            Spacer(modifier = Modifier.width(10.dp))
+            AddToCartButton(onClick = onAddToCart)
         }
     }
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// COMPONENT: Product Card in 2-Column Grid
+// COMPONENT: Product card (grid view)
 // ─────────────────────────────────────────────────────────────────────────────
 @Composable
 private fun PosProductGridCard(
     product: Product,
     stockQuantity: Double,
-    onAddToCart: () -> Unit
+    onAddToCart: () -> Unit,
+    onFindOtherBrands: (String) -> Unit = {}
 ) {
     val numberFormat = NumberFormat.getNumberInstance(Locale.US)
     val isInStock = stockQuantity > 0
-    val isLowStock = isInStock && stockQuantity <= product.minStock
+    val (stockLabel, stockTone) = stockBadge(stockQuantity, product.minStock.toDouble(), product.unit)
 
-    val stockBgColor = when {
-        !isInStock -> Color(0xFFFEE2E2)
-        isLowStock -> Color(0xFFFEF3C7)
-        else -> Color(0xFFE6F4EA)
-    }
-    val stockTextColor = when {
-        !isInStock -> Color(0xFFB91C1C)
-        isLowStock -> Color(0xFFB45309)
-        else -> Color(0xFF166534)
-    }
-    val stockLabel = when {
-        !isInStock -> "স্টক শেষ"
-        isLowStock -> "কম আছে"
-        else -> "স্টকে আছে"
-    }
-    val productIcon = when {
-        product.name.contains("Phone", ignoreCase = true) ||
-        product.name.contains("i phone", ignoreCase = true) -> Icons.Default.PhoneIphone
-        product.name.contains("Pen", ignoreCase = true) -> Icons.Default.Edit
-        product.name.contains("Oil", ignoreCase = true) -> Icons.Default.LocalDrink
-        product.name.contains("Milk", ignoreCase = true) -> Icons.Default.BreakfastDining
-        product.name.contains("Rice", ignoreCase = true) -> Icons.Default.RiceBowl
-        product.name.contains("Cola", ignoreCase = true) -> Icons.Default.LocalDrink
-        product.name.contains("Chips", ignoreCase = true) -> Icons.Default.Fastfood
-        else -> Icons.Default.Inventory2
-    }
-    val qtyFormatted = if (stockQuantity % 1.0 == 0.0) "${stockQuantity.toInt()}" else "$stockQuantity"
-
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .shadow(elevation = 2.dp, shape = RoundedCornerShape(16.dp))
-            .clickable(onClick = onAddToCart),
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = CardBg),
-        border = androidx.compose.foundation.BorderStroke(1.dp, BorderColor)
+    BsCard(
+        modifier = Modifier.fillMaxWidth(),
+        onClick = onAddToCart,
+        contentPadding = PaddingValues(12.dp)
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(10.dp)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            ProductInitial(product.name, 36.dp)
+            Spacer(modifier = Modifier.weight(1f))
+            BsBadge(stockLabel, tone = stockTone)
+        }
+        Spacer(modifier = Modifier.height(10.dp))
+        Text(
+            text = product.name,
+            style = MaterialTheme.typography.titleSmall,
+            color = TextDark,
+            minLines = 2,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis
+        )
+        Text(
+            text = product.sku?.takeIf { it.isNotBlank() } ?: (product.categoryName ?: " "),
+            style = MaterialTheme.typography.bodySmall,
+            color = TextMuted,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+        PharmacyInfoLines(product)
+        if (!isInStock) OtherBrandsLink(product, onFindOtherBrands)
+        Spacer(modifier = Modifier.height(8.dp))
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            // ── Image area with stock badge (top-right) + icon (center) + add btn ──
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(100.dp)
-                    .background(Color(0xFFF7F1EC), shape = RoundedCornerShape(12.dp)),
-                contentAlignment = Alignment.Center
-            ) {
-                // Product icon centered
-                Icon(
-                    imageVector = productIcon,
-                    contentDescription = null,
-                    tint = BrandTerracotta,
-                    modifier = Modifier.size(36.dp)
-                )
-                // Stock badge top-end
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.TopEnd)
-                        .padding(6.dp)
-                        .background(stockBgColor, shape = RoundedCornerShape(8.dp))
-                        .padding(horizontal = 7.dp, vertical = 3.dp)
-                ) {
-                    Text(
-                        text = stockLabel,
-                        fontSize = 9.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = stockTextColor
-                    )
-                }
-                // Minus placeholder bottom-start
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.BottomStart)
-                        .padding(6.dp)
-                        .size(28.dp)
-                        .background(Color(0xFFEDE0D8), CircleShape),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Remove,
-                        contentDescription = null,
-                        tint = BrandTerracotta,
-                        modifier = Modifier.size(14.dp)
-                    )
-                }
-                // Add btn bottom-end
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.BottomEnd)
-                        .padding(6.dp)
-                        .size(32.dp)
-                        .shadow(3.dp, CircleShape)
-                        .background(BrandTerracotta, CircleShape)
-                        .clickable(onClick = onAddToCart),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Add,
-                        contentDescription = "Add",
-                        tint = Color.White,
-                        modifier = Modifier.size(18.dp)
-                    )
-                }
-            }
-
-            Spacer(modifier = Modifier.height(8.dp))
-
-            // Name + SKU (minLines=2 ensures equal height across all cards)
-            // Product Name
             Text(
-                text = product.name,
-                fontSize = 13.sp,
-                fontWeight = FontWeight.Bold,
+                text = "৳ ${numberFormat.format(product.currentPrice)}",
+                style = BsType.Amount,
                 color = TextDark,
-                minLines = 2,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-                lineHeight = 17.sp
-            )
-
-            Spacer(modifier = Modifier.height(2.dp))
-
-            // SKU
-            Text(
-                text = "SKU: ${product.sku ?: "N/A"}",
-                fontSize = 10.sp,
-                color = TextMuted,
+                modifier = Modifier.weight(1f),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
-
-            Spacer(modifier = Modifier.height(6.dp))
-
-            // Bottom Row: Price + Qty pill
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = "৳ ${numberFormat.format(product.sellingPrice)}",
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.ExtraBold,
-                    color = BrandTerracotta
-                )
-
-                Box(
-                    modifier = Modifier
-                        .background(Color(0xFFF0FBF4), shape = RoundedCornerShape(8.dp))
-                        .border(1.dp, Color(0xFFA8D5B8), RoundedCornerShape(8.dp))
-                        .padding(horizontal = 7.dp, vertical = 2.dp)
-                ) {
-                    Text(
-                        text = "$qtyFormatted ${product.unit}",
-                        fontSize = 10.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = Color(0xFF166534)
-                    )
-                }
-            }
+            AddToCartButton(onClick = onAddToCart)
         }
     }
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// 2. CART REVIEW VIEW (Exact Web App POS Cart Panel Implementation)
+// 2. CART: customer, items, adjustments, payment, totals + complete button
 // ─────────────────────────────────────────────────────────────────────────────
+private val PaymentMethods = listOf(
+    "CASH" to "নগদ টাকা",
+    "CARD" to "কার্ড",
+    "BKASH" to "bKash",
+    "NAGAD" to "Nagad",
+    "BANK" to "ব্যাংক",
+    "OTHER" to "অন্যান্য"
+)
+
 @Composable
 private fun CartReviewView(
     uiState: PosUiState,
@@ -1204,7 +880,7 @@ private fun CartReviewView(
     val subtotalStr = numberFormat.format(uiState.cart.subtotal)
     val grandTotalStr = numberFormat.format(uiState.cart.grandTotal)
 
-    // Calculate customer ledger due amounts
+    // Credit sale: what is paid now and what goes to the customer's khata
     val customPaidDouble = paidAmountInput.toDoubleOrNull() ?: 0.0
     val dueAmountVal = if (isDueSale) {
         uiState.cart.grandTotal.subtract(BigDecimal.valueOf(customPaidDouble)).max(BigDecimal.ZERO)
@@ -1215,56 +891,70 @@ private fun CartReviewView(
     val paidAmountStr = numberFormat.format(customPaidDouble)
 
     var customerDropdownExpanded by remember { mutableStateOf(false) }
-
-    // Colors exactly mirroring the web app CSS
-    val panelBorder = Color(0xFFE5E7EB)
-    val cardBackground = Color(0xFFFFFFFF)
-    val primaryAmber = Color(0xFFD97706)
-    val amberLight = Color(0xFFFEF3C7)
-    val amberDark = Color(0xFF92400E)
-    val textLabel = Color(0xFF6B7280)
-    val textTitle = Color(0xFF111827)
-    val fieldBg = Color(0xFFFFFFFF)
-    val fieldBorder = Color(0xFFE5E7EB)
-    val errorColor = Color(0xFFDC2626)
+    val isCustomerRequiredAndMissing = isDueSale && uiState.cart.selectedCustomer == null
+    val context = LocalContext.current
 
     Scaffold(
-        modifier = modifier
-            .fillMaxSize()
-            .background(Color(0xFFF9FAFB)),
-        containerColor = Color(0xFFF9FAFB),
+        modifier = modifier.fillMaxSize(),
+        containerColor = ScreenBg,
         topBar = {
-            // Compact Navigation Bar to go back to catalog
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                color = cardBackground,
-                shadowElevation = 0.5.dp,
-                border = androidx.compose.foundation.BorderStroke(1.dp, panelBorder)
-            ) {
-                Row(
+            BsTopBar(
+                title = "কার্ট",
+                subtitle = if (totalItemsCount > 0) "$totalItemsCount টি পণ্য" else null,
+                onBack = onBackClick,
+                actions = {
+                    if (uiState.cart.items.isNotEmpty()) {
+                        BsTextButton(text = "সব মুছুন", onClick = onClearCart, danger = true)
+                    }
+                }
+            )
+        },
+        bottomBar = {
+            Column(modifier = Modifier.fillMaxWidth().background(BsColors.Surface)) {
+                HorizontalDivider(thickness = 1.dp, color = BsColors.Border)
+                Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .statusBarsPadding()
-                        .padding(horizontal = 8.dp, vertical = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically
+                        .navigationBarsPadding()
+                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    IconButton(
-                        onClick = onBackClick,
-                        modifier = Modifier.size(36.dp)
+                    TotalLine("সাবটোটাল", "৳ $subtotalStr")
+                    if (isDueSale) {
+                        TotalLine("এখন পরিশোধ", "৳ $paidAmountStr", valueColor = BsColors.Success)
+                        TotalLine("খাতায় বাকি", "৳ $dueAmountStr", valueColor = BsColors.Danger)
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Icon(
-                            Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Back to Catalog",
-                            tint = textTitle,
-                            modifier = Modifier.size(20.dp)
+                        Text("মোট", style = MaterialTheme.typography.titleMedium, color = TextDark, modifier = Modifier.weight(1f))
+                        Text("৳ $grandTotalStr", style = MaterialTheme.typography.displaySmall.copy(fontSize = 24.sp, lineHeight = 32.sp), color = TextDark)
+                    }
+
+                    if (uiState.submissionError != null) {
+                        BsNotice(text = uiState.submissionError!!, icon = Icons.Default.Error, tone = BsTone.Danger)
+                    } else if (isCustomerRequiredAndMissing) {
+                        BsNotice(
+                            text = "বাকিতে বিক্রির জন্য গ্রাহক নির্বাচন করুন",
+                            icon = Icons.Default.Warning,
+                            tone = BsTone.Warning,
+                            modifier = Modifier.clickable { customerDropdownExpanded = true }
                         )
                     }
-                    Spacer(modifier = Modifier.width(4.dp))
-                    Text(
-                        text = "POS Terminal",
-                        fontSize = 15.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = textTitle
+
+                    BsPrimaryButton(
+                        text = if (isDueSale) "বিক্রি সম্পন্ন করুন · বাকি ৳ $dueAmountStr" else "বিক্রি সম্পন্ন করুন · ৳ $grandTotalStr",
+                        loading = uiState.isSubmitting,
+                        enabled = uiState.cart.items.isNotEmpty(),
+                        onClick = {
+                            if (isCustomerRequiredAndMissing) {
+                                Toast.makeText(context, "বাকিতে বিক্রির জন্য গ্রাহক নির্বাচন করা আবশ্যক", Toast.LENGTH_SHORT).show()
+                                customerDropdownExpanded = true
+                            }
+                            onCompleteSale()
+                        },
+                        modifier = Modifier.fillMaxWidth().padding(top = 4.dp)
                     )
                 }
             }
@@ -1275,682 +965,202 @@ private fun CartReviewView(
                 .fillMaxSize()
                 .padding(innerPadding)
                 .verticalScroll(rememberScrollState())
-                .padding(12.dp)
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            // ── Main Cart Container Card (Exact Web App Panel) ───────────────────
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(12.dp),
-                color = cardBackground,
-                shadowElevation = 1.dp,
-                border = androidx.compose.foundation.BorderStroke(1.dp, panelBorder)
-            ) {
-                Column(modifier = Modifier.fillMaxWidth()) {
-
-                    // 1. Header: Shopping Cart Icon + "Active Cart" + "1 items" pill + "Clear" button
+            // ── Customer ──
+            BsCard {
+                BsSectionHeader(title = "গ্রাহক", actionLabel = "নতুন গ্রাহক", onAction = onAddCustomerClick)
+                Spacer(modifier = Modifier.height(10.dp))
+                Box(modifier = Modifier.fillMaxWidth()) {
+                    val currentCust = uiState.cart.selectedCustomer
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 14.dp, vertical = 12.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
+                            .heightIn(min = 52.dp)
+                            .clip(RoundedCornerShape(BsRadius.control))
+                            .background(if (isCustomerRequiredAndMissing) BsColors.DangerSubtle else BsColors.Surface)
+                            .border(
+                                1.dp,
+                                if (isCustomerRequiredAndMissing) BsColors.Danger else BsColors.BorderStrong,
+                                RoundedCornerShape(BsRadius.control)
+                            )
+                            .clickable { customerDropdownExpanded = true }
+                            .padding(horizontal = 14.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            Icon(
-                                Icons.Default.ShoppingCart,
-                                contentDescription = null,
-                                tint = primaryAmber,
-                                modifier = Modifier.size(18.dp)
-                            )
+                        Icon(Icons.Default.Person, contentDescription = null, tint = TextMuted, modifier = Modifier.size(20.dp))
+                        Spacer(modifier = Modifier.width(10.dp))
+                        Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = "Active Cart",
-                                fontSize = 15.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = textTitle
+                                text = when {
+                                    currentCust != null -> currentCust.name
+                                    isCustomerRequiredAndMissing -> "গ্রাহক নির্বাচন করুন"
+                                    else -> "সাধারণ ক্রেতা"
+                                },
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = if (isCustomerRequiredAndMissing) BsColors.Danger else TextDark,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
-                            // Pill: "1 items"
-                            Box(
-                                modifier = Modifier
-                                    .background(amberLight, shape = RoundedCornerShape(20.dp))
-                                    .padding(horizontal = 8.dp, vertical = 2.dp)
-                            ) {
-                                Text(
-                                    text = "$totalItemsCount items",
-                                    fontSize = 11.sp,
-                                    fontWeight = FontWeight.Medium,
-                                    color = primaryAmber
-                                )
+                            if (currentCust?.phone != null) {
+                                Text(currentCust.phone, style = MaterialTheme.typography.bodySmall, color = TextMuted)
                             }
                         }
-
-                        if (uiState.cart.items.isNotEmpty()) {
-                            Text(
-                                text = "Clear",
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.Medium,
-                                color = Color(0xFF6B7280),
-                                modifier = Modifier
-                                    .clickable { onClearCart() }
-                                    .padding(vertical = 4.dp, horizontal = 4.dp)
-                            )
-                        }
+                        Icon(Icons.Default.KeyboardArrowDown, contentDescription = null, tint = TextMuted)
                     }
 
-                    HorizontalDivider(color = panelBorder, thickness = 1.dp)
-
-                    // 2. Customer Association
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .background(Color(0xFFFCFCFC))
-                            .padding(14.dp)
+                    DropdownMenu(
+                        expanded = customerDropdownExpanded,
+                        onDismissRequest = { customerDropdownExpanded = false },
+                        modifier = Modifier.fillMaxWidth(0.88f)
                     ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Icon(
-                                    Icons.Default.Person,
-                                    contentDescription = null,
-                                    tint = primaryAmber,
-                                    modifier = Modifier.size(15.dp)
-                                )
-                                Spacer(modifier = Modifier.width(6.dp))
-                                Text(
-                                    text = "CUSTOMER ASSOCIATION",
-                                    fontSize = 10.5.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = textLabel,
-                                    letterSpacing = 0.5.sp
-                                )
+                        DropdownMenuItem(
+                            text = { Text("সাধারণ ক্রেতা", style = MaterialTheme.typography.bodyMedium) },
+                            onClick = {
+                                onSelectCustomer(null)
+                                customerDropdownExpanded = false
                             }
-
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                modifier = Modifier
-                                    .clickable { onAddCustomerClick() }
-                                    .padding(vertical = 2.dp)
-                            ) {
-                                Icon(
-                                    Icons.Default.PersonAdd,
-                                    contentDescription = null,
-                                    tint = primaryAmber,
-                                    modifier = Modifier.size(13.dp)
-                                )
-                                Spacer(modifier = Modifier.width(3.dp))
-                                Text(
-                                    text = "+ New Customer",
-                                    fontSize = 11.5.sp,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = primaryAmber
-                                )
-                            }
-                        }
-
-                        Spacer(modifier = Modifier.height(8.dp))
-
-                        // Customer Dropdown Box
-                        val isCustomerRequiredAndMissing = isDueSale && uiState.cart.selectedCustomer == null
-                        Box(modifier = Modifier.fillMaxWidth()) {
-                            Surface(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clickable { customerDropdownExpanded = true },
-                                shape = RoundedCornerShape(8.dp),
-                                color = if (isCustomerRequiredAndMissing) Color(0xFFFEF2F2) else fieldBg,
-                                border = androidx.compose.foundation.BorderStroke(
-                                    if (isCustomerRequiredAndMissing) 1.5.dp else 1.dp,
-                                    if (isCustomerRequiredAndMissing) errorColor else fieldBorder
-                                )
-                            ) {
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(horizontal = 12.dp, vertical = 9.dp),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    val currentCust = uiState.cart.selectedCustomer
-                                    Text(
-                                        text = if (currentCust != null) {
-                                            "${currentCust.name} (${currentCust.phone ?: "No Phone"})"
-                                        } else if (isCustomerRequiredAndMissing) {
-                                            "Select Customer (Required for Credit Sale)"
-                                        } else {
-                                            "Walk-in Customer"
-                                        },
-                                        fontSize = 13.sp,
-                                        fontWeight = if (isCustomerRequiredAndMissing) FontWeight.SemiBold else FontWeight.Normal,
-                                        color = if (isCustomerRequiredAndMissing) errorColor else textTitle,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                    Icon(
-                                        Icons.Default.KeyboardArrowDown,
-                                        contentDescription = null,
-                                        tint = if (isCustomerRequiredAndMissing) errorColor else textLabel,
-                                        modifier = Modifier.size(18.dp)
-                                    )
-                                }
-                            }
-
-                            DropdownMenu(
-                                expanded = customerDropdownExpanded,
-                                onDismissRequest = { customerDropdownExpanded = false },
-                                modifier = Modifier
-                                    .fillMaxWidth(0.88f)
-                                    .background(cardBackground)
-                            ) {
-                                DropdownMenuItem(
-                                    text = { Text("Walk-in Customer", fontSize = 13.sp) },
-                                    onClick = {
-                                        onSelectCustomer(null)
-                                        customerDropdownExpanded = false
+                        )
+                        availableCustomers.forEach { cust ->
+                            DropdownMenuItem(
+                                text = {
+                                    Column {
+                                        Text(cust.name, style = MaterialTheme.typography.bodyMedium, color = TextDark)
+                                        if (cust.phone != null) Text(cust.phone, style = MaterialTheme.typography.bodySmall, color = TextMuted)
                                     }
-                                )
-                                availableCustomers.forEach { cust ->
-                                    DropdownMenuItem(
-                                        text = {
-                                            Text(
-                                                "${cust.name} ${cust.phone?.let { "($it)" } ?: ""}",
-                                                fontSize = 13.sp
-                                            )
-                                        },
-                                        onClick = {
-                                            onSelectCustomer(cust)
-                                            customerDropdownExpanded = false
-                                        }
-                                    )
+                                },
+                                onClick = {
+                                    onSelectCustomer(cust)
+                                    customerDropdownExpanded = false
                                 }
-                            }
-                        }
-                    }
-
-                    HorizontalDivider(color = panelBorder, thickness = 1.dp)
-
-                    // 3. Cart Items List
-                    if (uiState.cart.items.isEmpty()) {
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(vertical = 36.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally
-                        ) {
-                            Icon(
-                                Icons.Default.ShoppingCart,
-                                contentDescription = null,
-                                tint = textLabel.copy(alpha = 0.4f),
-                                modifier = Modifier.size(36.dp)
-                            )
-                            Spacer(modifier = Modifier.height(8.dp))
-                            Text(
-                                text = "Cart is empty",
-                                fontSize = 13.sp,
-                                color = textLabel
                             )
                         }
-                    } else {
-                        Column(
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            uiState.cart.items.forEachIndexed { index, item ->
-                                if (index > 0) {
-                                    HorizontalDivider(color = panelBorder.copy(alpha = 0.6f), thickness = 1.dp)
-                                }
-                                val maxStock = (uiState.stockMap[item.product.id]?.toInt()) ?: 10
-                                CartItemWebRow(
-                                    item = item,
-                                    maxStock = maxStock,
-                                    onUpdatePrice = { onUpdatePrice(item.product.id, it) },
-                                    onIncrement = { onUpdateQuantity(item.product.id, item.quantity + 1) },
-                                    onDecrement = { onUpdateQuantity(item.product.id, item.quantity - 1) },
-                                    onDelete = { onRemoveItem(item.product.id) }
-                                )
-                            }
-                        }
                     }
+                }
+            }
 
-                    HorizontalDivider(color = panelBorder, thickness = 1.dp)
-
-                    // 4. Adjustments: Discount (BDT), Tax (BDT) & Sale Notes
+            // ── Items ──
+            BsCard(contentPadding = PaddingValues(0.dp)) {
+                if (uiState.cart.items.isEmpty()) {
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .background(Color(0xFFFAFAFA))
-                            .padding(14.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                            .padding(vertical = 36.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
                     ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(10.dp)
-                        ) {
-                            // DISCOUNT (BDT)
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = "DISCOUNT (BDT)",
-                                    fontSize = 10.5.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = textLabel,
-                                    letterSpacing = 0.5.sp
-                                )
-                                Spacer(modifier = Modifier.height(4.dp))
-                                OutlinedTextField(
-                                    value = discountInput,
-                                    onValueChange = onDiscountInputChange,
-                                    placeholder = { Text("0.00", fontSize = 12.5.sp, color = textLabel) },
-                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                                    singleLine = true,
-                                    shape = RoundedCornerShape(8.dp),
-                                    colors = OutlinedTextFieldDefaults.colors(
-                                        focusedContainerColor = fieldBg,
-                                        unfocusedContainerColor = fieldBg,
-                                        focusedBorderColor = primaryAmber,
-                                        unfocusedBorderColor = fieldBorder
-                                    ),
-                                    modifier = Modifier.fillMaxWidth()
-                                )
-                            }
-
-                            // TAX (BDT)
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = "TAX (BDT)",
-                                    fontSize = 10.5.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = textLabel,
-                                    letterSpacing = 0.5.sp
-                                )
-                                Spacer(modifier = Modifier.height(4.dp))
-                                OutlinedTextField(
-                                    value = taxInput,
-                                    onValueChange = onTaxInputChange,
-                                    placeholder = { Text("0.00", fontSize = 12.5.sp, color = textLabel) },
-                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                                    singleLine = true,
-                                    shape = RoundedCornerShape(8.dp),
-                                    colors = OutlinedTextFieldDefaults.colors(
-                                        focusedContainerColor = fieldBg,
-                                        unfocusedContainerColor = fieldBg,
-                                        focusedBorderColor = primaryAmber,
-                                        unfocusedBorderColor = fieldBorder
-                                    ),
-                                    modifier = Modifier.fillMaxWidth()
-                                )
-                            }
-                        }
-
-                        // Sale notes input
-                        OutlinedTextField(
-                            value = noteInput,
-                            onValueChange = onNoteInputChange,
-                            placeholder = {
-                                Text(
-                                    "Sale notes, order reference, or cashier remarks...",
-                                    fontSize = 12.sp,
-                                    color = textLabel
-                                )
-                            },
-                            singleLine = true,
-                            shape = RoundedCornerShape(8.dp),
-                            colors = OutlinedTextFieldDefaults.colors(
-                                focusedContainerColor = fieldBg,
-                                unfocusedContainerColor = fieldBg,
-                                focusedBorderColor = primaryAmber,
-                                unfocusedBorderColor = fieldBorder
-                            ),
-                            modifier = Modifier.fillMaxWidth()
+                        Icon(Icons.Default.ShoppingCart, contentDescription = null, tint = BsColors.InkDisabled, modifier = Modifier.size(32.dp))
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Text("কার্ট খালি", style = MaterialTheme.typography.bodyMedium, color = TextMuted)
+                        BsTextButton(text = "পণ্য যোগ করুন", onClick = onBackClick)
+                    }
+                } else {
+                    uiState.cart.items.forEachIndexed { index, item ->
+                        if (index > 0) BsDivider()
+                        val maxStock = (uiState.stockMap[item.product.id]?.toInt()) ?: 10
+                        CartItemWebRow(
+                            item = item,
+                            maxStock = maxStock,
+                            onUpdatePrice = { onUpdatePrice(item.product.id, it) },
+                            onIncrement = { onUpdateQuantity(item.product.id, item.quantity + 1) },
+                            onDecrement = { onUpdateQuantity(item.product.id, item.quantity - 1) },
+                            onDelete = { onRemoveItem(item.product.id) },
+                            onAddPack = { step -> onUpdateQuantity(item.product.id, item.quantity + step) }
                         )
                     }
+                }
+            }
 
-                    HorizontalDivider(color = panelBorder, thickness = 1.dp)
+            // ── Discount, VAT, note ──
+            BsCard {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    BsTextField(
+                        value = discountInput,
+                        onValueChange = onDiscountInputChange,
+                        label = "ডিসকাউন্ট (৳)",
+                        placeholder = "0",
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                        modifier = Modifier.weight(1f)
+                    )
+                    BsTextField(
+                        value = taxInput,
+                        onValueChange = onTaxInputChange,
+                        label = "ভ্যাট / ট্যাক্স (৳)",
+                        placeholder = "0",
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+                Spacer(modifier = Modifier.height(12.dp))
+                BsTextField(
+                    value = noteInput,
+                    onValueChange = onNoteInputChange,
+                    label = "নোট (ঐচ্ছিক)",
+                    placeholder = "যেমন: অর্ডার নম্বর বা মন্তব্য"
+                )
+            }
 
-                    // 5. Payment Method & Type
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(14.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
+            // ── Payment ──
+            BsCard {
+                Text("পেমেন্ট", style = MaterialTheme.typography.titleMedium, color = TextDark)
+                Spacer(modifier = Modifier.height(10.dp))
+                BsSegmented(
+                    options = listOf("এখনই পরিশোধ", "বাকিতে বিক্রি"),
+                    selectedIndex = if (isDueSale) 1 else 0,
+                    onSelect = { onToggleDueSale(it == 1) }
+                )
+                Spacer(modifier = Modifier.height(12.dp))
+                if (isDueSale) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalAlignment = Alignment.Top
                     ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(
-                                text = "PAYMENT METHOD & TYPE",
-                                fontSize = 10.5.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = textLabel,
-                                letterSpacing = 0.5.sp
-                            )
-
-                            // Credit Sale button pill
-                            Surface(
-                                shape = RoundedCornerShape(8.dp),
-                                color = if (isDueSale) Color(0xFFFEF3C7) else cardBackground,
-                                border = androidx.compose.foundation.BorderStroke(
-                                    1.dp,
-                                    if (isDueSale) primaryAmber else fieldBorder
-                                ),
-                                modifier = Modifier.clickable {
-                                    onToggleDueSale(!isDueSale)
-                                }
+                        BsTextField(
+                            value = paidAmountInput,
+                            onValueChange = onPaidAmountChange,
+                            label = "এখন পরিশোধ (৳)",
+                            placeholder = "0",
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                            modifier = Modifier.weight(1f)
+                        )
+                        Column(modifier = Modifier.weight(1f)) {
+                            BsFieldLabel("খাতায় বাকি")
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(56.dp)
+                                    .clip(RoundedCornerShape(BsRadius.control))
+                                    .background(BsColors.DangerSubtle)
+                                    .padding(horizontal = 14.dp),
+                                contentAlignment = Alignment.CenterStart
                             ) {
-                                Row(
-                                    modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Icon(
-                                        Icons.Default.AccountBalanceWallet,
-                                        contentDescription = null,
-                                        tint = primaryAmber,
-                                        modifier = Modifier.size(13.dp)
-                                    )
-                                    Spacer(modifier = Modifier.width(5.dp))
-                                    Text(
-                                        text = if (isDueSale) "✓ Credit Sale (Active)" else "+ Credit Sale",
-                                        fontSize = 11.5.sp,
-                                        fontWeight = FontWeight.SemiBold,
-                                        color = if (isDueSale) Color(0xFFB45309) else textLabel
-                                    )
-                                }
-                            }
-                        }
-
-                        // If Credit Sale is Active -> Show Customer Due Ledger
-                        if (isDueSale) {
-                            Surface(
-                                modifier = Modifier.fillMaxWidth(),
-                                shape = RoundedCornerShape(10.dp),
-                                color = Color(0xFFFFFBEB),
-                                border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFFDE68A))
-                            ) {
-                                Column(
-                                    modifier = Modifier.padding(12.dp),
-                                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                                ) {
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.SpaceBetween,
-                                        verticalAlignment = Alignment.CenterVertically
-                                    ) {
-                                        Text(
-                                            text = "Customer Due Ledger",
-                                            fontSize = 12.5.sp,
-                                            fontWeight = FontWeight.Bold,
-                                            color = amberDark
-                                        )
-                                        Box(
-                                            modifier = Modifier
-                                                .background(Color(0xFFFDE68A), shape = RoundedCornerShape(12.dp))
-                                                .padding(horizontal = 8.dp, vertical = 2.dp)
-                                        ) {
-                                            Text(
-                                                text = "Added to Digital Khata",
-                                                fontSize = 10.sp,
-                                                fontWeight = FontWeight.Medium,
-                                                color = Color(0xFF78350F)
-                                            )
-                                        }
-                                    }
-
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                                    ) {
-                                        // Paid Now
-                                        Column(modifier = Modifier.weight(1f)) {
-                                            Text(
-                                                text = "Paid Now",
-                                                fontSize = 11.sp,
-                                                color = textLabel
-                                            )
-                                            Spacer(modifier = Modifier.height(4.dp))
-                                            OutlinedTextField(
-                                                value = paidAmountInput,
-                                                onValueChange = onPaidAmountChange,
-                                                placeholder = { Text("0.00", fontSize = 12.5.sp) },
-                                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                                                singleLine = true,
-                                                shape = RoundedCornerShape(6.dp),
-                                                colors = OutlinedTextFieldDefaults.colors(
-                                                    focusedContainerColor = fieldBg,
-                                                    unfocusedContainerColor = fieldBg,
-                                                    focusedBorderColor = primaryAmber,
-                                                    unfocusedBorderColor = fieldBorder
-                                                ),
-                                                modifier = Modifier.fillMaxWidth()
-                                            )
-                                        }
-
-                                        // Due Amount
-                                        Column(modifier = Modifier.weight(1f)) {
-                                            Text(
-                                                text = "Due Amount",
-                                                fontSize = 11.sp,
-                                                color = textLabel
-                                            )
-                                            Spacer(modifier = Modifier.height(4.dp))
-                                            Surface(
-                                                modifier = Modifier
-                                                    .fillMaxWidth()
-                                                    .height(52.dp),
-                                                shape = RoundedCornerShape(6.dp),
-                                                color = fieldBg,
-                                                border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFFDE68A))
-                                            ) {
-                                                Box(
-                                                    modifier = Modifier
-                                                        .fillMaxSize()
-                                                        .padding(horizontal = 12.dp),
-                                                    contentAlignment = Alignment.CenterStart
-                                                ) {
-                                                    Text(
-                                                        text = "BDT $dueAmountStr",
-                                                        fontSize = 13.5.sp,
-                                                        fontWeight = FontWeight.Bold,
-                                                        color = errorColor
-                                                    )
-                                                }
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                        } else {
-                            // Standard Payment Grid: CASH, CARD, BKASH, NAGAD, BANK, OTHER
-                            val methods = listOf("CASH", "CARD", "BKASH", "NAGAD", "BANK", "OTHER")
-                            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                                ) {
-                                    methods.take(3).forEach { method ->
-                                        PaymentMethodWebButton(
-                                            title = method,
-                                            isSelected = selectedPaymentMethod == method,
-                                            onClick = { onSelectPaymentMethod(method) },
-                                            modifier = Modifier.weight(1f)
-                                        )
-                                    }
-                                }
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                                ) {
-                                    methods.drop(3).forEach { method ->
-                                        PaymentMethodWebButton(
-                                            title = method,
-                                            isSelected = selectedPaymentMethod == method,
-                                            onClick = { onSelectPaymentMethod(method) },
-                                            modifier = Modifier.weight(1f)
-                                        )
-                                    }
-                                }
+                                Text("৳ $dueAmountStr", style = BsType.Amount, color = BsColors.Danger)
                             }
                         }
                     }
-
-                    HorizontalDivider(color = panelBorder, thickness = 1.dp)
-
-                    // 6. Totals Breakdown & Complete Sale CTA Button
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(14.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        // Subtotal
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text(
+                        "বাকি টাকা গ্রাহকের খাতায় যোগ হবে।",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = TextMuted
+                    )
+                } else {
+                    PaymentMethods.chunked(3).forEachIndexed { rowIndex, row ->
+                        if (rowIndex > 0) Spacer(modifier = Modifier.height(8.dp))
                         Row(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            Text("Subtotal:", fontSize = 13.sp, color = textLabel)
-                            Text("BDT $subtotalStr", fontSize = 13.sp, color = textLabel)
-                        }
-
-                        // Total Amount
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(
-                                text = "Total Amount:",
-                                fontSize = 16.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = textTitle
-                            )
-                            Text(
-                                text = "BDT $grandTotalStr",
-                                fontSize = 18.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = primaryAmber
-                            )
-                        }
-
-                        // If Credit Sale is active, show Paid and Due to Khata breakdown
-                        if (isDueSale) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Text("Paid Amount:", fontSize = 12.5.sp, color = textLabel)
-                                Text("BDT $paidAmountStr", fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold, color = Color(0xFF059669))
-                            }
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Text("Due to Khata:", fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold, color = errorColor)
-                                Text("BDT $dueAmountStr", fontSize = 12.5.sp, fontWeight = FontWeight.Bold, color = errorColor)
-                            }
-                        }
-
-                        // Submission Error or Validation Warning Banner
-                        if (uiState.submissionError != null) {
-                            Surface(
-                                modifier = Modifier.fillMaxWidth(),
-                                shape = RoundedCornerShape(8.dp),
-                                color = Color(0xFFFEE2E2),
-                                border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFFCA5A5))
-                            ) {
-                                Row(
-                                    modifier = Modifier.padding(10.dp),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Icon(
-                                        Icons.Default.Error,
-                                        contentDescription = null,
-                                        tint = errorColor,
-                                        modifier = Modifier.size(16.dp)
-                                    )
-                                    Spacer(modifier = Modifier.width(8.dp))
-                                    Text(
-                                        text = uiState.submissionError!!,
-                                        color = errorColor,
-                                        fontSize = 12.sp,
-                                        fontWeight = FontWeight.Medium
-                                    )
-                                }
-                            }
-                        } else if (isDueSale && uiState.cart.selectedCustomer == null) {
-                            Surface(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clickable { customerDropdownExpanded = true },
-                                shape = RoundedCornerShape(8.dp),
-                                color = Color(0xFFFEF3C7),
-                                border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFFCD34D))
-                            ) {
-                                Row(
-                                    modifier = Modifier.padding(10.dp),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Icon(
-                                        Icons.Default.Warning,
-                                        contentDescription = null,
-                                        tint = Color(0xFFB45309),
-                                        modifier = Modifier.size(16.dp)
-                                    )
-                                    Spacer(modifier = Modifier.width(8.dp))
-                                    Text(
-                                        text = "বাকি/ক্রেডিট বিক্রির জন্য কাস্টমার সিলেক্ট করুন",
-                                        color = Color(0xFFB45309),
-                                        fontSize = 12.sp,
-                                        fontWeight = FontWeight.Medium
-                                    )
-                                }
-                            }
-                        }
-
-                        Spacer(modifier = Modifier.height(4.dp))
-
-                        val context = LocalContext.current
-
-                        // Large CTA Complete Sale Button
-                        Button(
-                            onClick = {
-                                if (isDueSale && uiState.cart.selectedCustomer == null) {
-                                    Toast.makeText(context, "বাকি/ক্রেডিট বিক্রির জন্য কাস্টমার সিলেক্ট করা আবশ্যক", Toast.LENGTH_SHORT).show()
-                                    customerDropdownExpanded = true
-                                }
-                                onCompleteSale()
-                            },
-                            enabled = !uiState.isSubmitting && uiState.cart.items.isNotEmpty(),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(46.dp),
-                            shape = RoundedCornerShape(8.dp),
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = primaryAmber
-                            )
-                        ) {
-                            if (uiState.isSubmitting) {
-                                CircularProgressIndicator(color = Color.White, modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
-                                Spacer(modifier = Modifier.width(8.dp))
-                                Text("Processing...")
-                            } else {
-                                Icon(
-                                    Icons.Default.Payment,
-                                    contentDescription = null,
-                                    tint = Color.White,
-                                    modifier = Modifier.size(16.dp)
-                                )
-                                Spacer(modifier = Modifier.width(8.dp))
-                                Text(
-                                    text = if (isDueSale) "Complete Sale (Due: BDT $dueAmountStr)" else "Complete Sale (BDT $grandTotalStr)",
-                                    fontSize = 13.5.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = Color.White
+                            row.forEach { (method, label) ->
+                                PaymentMethodWebButton(
+                                    title = label,
+                                    isSelected = selectedPaymentMethod == method,
+                                    onClick = { onSelectPaymentMethod(method) },
+                                    modifier = Modifier.weight(1f)
                                 )
                             }
                         }
@@ -1961,8 +1171,16 @@ private fun CartReviewView(
     }
 }
 
+@Composable
+private fun TotalLine(label: String, value: String, valueColor: Color = TextMuted) {
+    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Text(label, style = MaterialTheme.typography.bodyMedium, color = TextMuted, modifier = Modifier.weight(1f))
+        Text(value, style = BsType.Amount.copy(fontSize = 14.sp), color = valueColor)
+    }
+}
+
 // ─────────────────────────────────────────────────────────────────────────────
-// COMPONENT: CartItemWebRow (Exact Layout of Web App Cart Item)
+// COMPONENT: one cart line — name, pack breakdown, rate, qty stepper, total
 // ─────────────────────────────────────────────────────────────────────────────
 @Composable
 private fun CartItemWebRow(
@@ -1971,7 +1189,8 @@ private fun CartItemWebRow(
     onUpdatePrice: (BigDecimal) -> Unit,
     onIncrement: () -> Unit,
     onDecrement: () -> Unit,
-    onDelete: () -> Unit
+    onDelete: () -> Unit,
+    onAddPack: (Int) -> Unit = {}
 ) {
     val numberFormat = NumberFormat.getNumberInstance(Locale.US).apply {
         minimumFractionDigits = 2
@@ -1979,135 +1198,136 @@ private fun CartItemWebRow(
     }
     val lineTotalStr = numberFormat.format(item.lineTotal)
     var priceText by remember(item.unitPrice) { mutableStateOf(item.unitPrice.stripTrailingZeros().toPlainString()) }
+    var isCostRevealed by remember(item.product.id) { mutableStateOf(false) }
 
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(14.dp),
+            .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        // Line 1: Product Name & SKU/Stock on left, Total on right
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.Top
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = item.product.name,
-                    fontSize = 13.5.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = Color(0xFF111827),
-                    maxLines = 1,
+                    style = MaterialTheme.typography.titleSmall,
+                    color = TextDark,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
-                    text = "${item.product.sku ?: "No SKU"} • Stock: $maxStock",
-                    fontSize = 11.sp,
-                    color = Color(0xFF6B7280)
+                    text = listOfNotNull(item.product.sku?.takeIf { it.isNotBlank() }, "স্টক $maxStock").joinToString(" · "),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = TextMuted
                 )
+                if (item.product.units.isNotEmpty()) {
+                    Text(
+                        text = "= " + com.bebshaos.app.util.PharmacyText.formatPackQuantity(
+                            item.quantity.toDouble(), item.product.units, item.product.unit
+                        ) + " · রেট প্রতি ${com.bebshaos.app.util.PharmacyText.baseUnitLabel(item.product.unit)}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = BsColors.Info
+                    )
+                }
+                PharmacyInfoLines(item.product)
             }
-
+            Spacer(modifier = Modifier.width(12.dp))
             Text(
-                text = "BDT $lineTotalStr",
-                fontSize = 13.5.sp,
-                fontWeight = FontWeight.Bold,
-                color = Color(0xFF111827)
+                text = "৳ $lineTotalStr",
+                style = BsType.Amount,
+                color = TextDark
             )
         }
 
-        // Line 2: Rate Input on left, Stepper [- 1 +] and Trash on right
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            // Rate: [ 25 ]
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    text = "Rate: ",
-                    fontSize = 12.sp,
-                    color = Color(0xFF6B7280)
-                )
-                Spacer(modifier = Modifier.width(6.dp))
-                BasicTextFieldRateBox(
-                    value = priceText,
-                    onValueChange = {
-                        priceText = it
-                        val d = it.toDoubleOrNull() ?: 0.0
-                        onUpdatePrice(BigDecimal.valueOf(d))
-                    }
-                )
-            }
-
-            // Stepper: [-] [1] [+] [Delete]
+        // Purchase price stays hidden until tapped (customer may be looking at the screen)
+        if (item.product.purchasePrice > 0.0) {
             Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                modifier = Modifier
+                    .clip(RoundedCornerShape(BsRadius.xs))
+                    .clickable { isCostRevealed = !isCostRevealed }
+                    .padding(vertical = 2.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                // Minus
-                Surface(
-                    shape = RoundedCornerShape(6.dp),
-                    border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFE5E7EB)),
-                    color = Color(0xFFFFFFFF),
-                    modifier = Modifier
-                        .size(30.dp)
-                        .clickable { onDecrement() }
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Text("-", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = Color(0xFF374151))
-                    }
-                }
-
-                // Qty box
-                Surface(
-                    shape = RoundedCornerShape(6.dp),
-                    border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFE5E7EB)),
-                    color = Color(0xFFFFFFFF),
-                    modifier = Modifier
-                        .width(36.dp)
-                        .height(30.dp)
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Text(
-                            text = "${item.quantity}",
-                            fontSize = 12.5.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = Color(0xFF111827)
-                        )
-                    }
-                }
-
-                // Plus
-                Surface(
-                    shape = RoundedCornerShape(6.dp),
-                    border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFE5E7EB)),
-                    color = Color(0xFFFFFFFF),
-                    modifier = Modifier
-                        .size(30.dp)
-                        .clickable { onIncrement() }
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Text("+", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = Color(0xFF374151))
-                    }
-                }
-
+                Icon(
+                    imageVector = if (isCostRevealed) Icons.Default.VisibilityOff else Icons.Default.Visibility,
+                    contentDescription = null,
+                    tint = TextMuted,
+                    modifier = Modifier.size(14.dp)
+                )
                 Spacer(modifier = Modifier.width(4.dp))
-
-                // Delete Trash
-                IconButton(
-                    onClick = onDelete,
-                    modifier = Modifier.size(28.dp)
-                ) {
-                    Icon(
-                        Icons.Default.DeleteOutline,
-                        contentDescription = "Delete",
-                        tint = Color(0xFF6B7280),
-                        modifier = Modifier.size(16.dp)
-                    )
-                }
+                Text(
+                    text = if (isCostRevealed) {
+                        "ক্রয় মূল্য ৳ ${numberFormat.format(item.product.purchasePrice)}"
+                    } else {
+                        "ক্রয় মূল্য দেখুন"
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = TextMuted
+                )
             }
         }
+
+        PackAddButtons(item.product.units, onAdd = onAddPack)
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text("রেট", style = MaterialTheme.typography.bodySmall, color = TextMuted)
+            Spacer(modifier = Modifier.width(8.dp))
+            BasicTextFieldRateBox(
+                value = priceText,
+                onValueChange = {
+                    priceText = it
+                    val d = it.toDoubleOrNull() ?: 0.0
+                    onUpdatePrice(BigDecimal.valueOf(d))
+                }
+            )
+            Spacer(modifier = Modifier.weight(1f))
+
+            // Quantity stepper
+            Row(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(BsRadius.control))
+                    .border(1.dp, BsColors.BorderStrong, RoundedCornerShape(BsRadius.control)),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                StepperButton(icon = Icons.Default.Remove, description = "কমান", onClick = onDecrement)
+                Text(
+                    text = "${item.quantity}",
+                    style = BsType.Amount.copy(fontSize = 15.sp),
+                    color = TextDark,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.width(40.dp)
+                )
+                StepperButton(icon = Icons.Default.Add, description = "বাড়ান", onClick = onIncrement)
+            }
+
+            Spacer(modifier = Modifier.width(4.dp))
+            IconButton(onClick = onDelete) {
+                Icon(
+                    Icons.Default.DeleteOutline,
+                    contentDescription = "কার্ট থেকে সরান",
+                    tint = TextMuted,
+                    modifier = Modifier.size(20.dp)
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun StepperButton(icon: androidx.compose.ui.graphics.vector.ImageVector, description: String, onClick: () -> Unit) {
+    Box(
+        modifier = Modifier
+            .size(40.dp)
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(icon, contentDescription = description, tint = TextDark, modifier = Modifier.size(18.dp))
     }
 }
 
@@ -2116,32 +1336,25 @@ private fun BasicTextFieldRateBox(
     value: String,
     onValueChange: (String) -> Unit
 ) {
-    Surface(
-        shape = RoundedCornerShape(6.dp),
-        border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFE5E7EB)),
-        color = Color(0xFFFFFFFF),
+    Box(
         modifier = Modifier
-            .width(64.dp)
-            .height(28.dp)
+            .width(84.dp)
+            .height(40.dp)
+            .clip(RoundedCornerShape(BsRadius.control))
+            .background(BsColors.Surface)
+            .border(1.dp, BsColors.BorderStrong, RoundedCornerShape(BsRadius.control))
+            .padding(horizontal = 8.dp),
+        contentAlignment = Alignment.Center
     ) {
-        Box(
-            modifier = Modifier.padding(horizontal = 6.dp),
-            contentAlignment = Alignment.CenterStart
-        ) {
-            androidx.compose.foundation.text.BasicTextField(
-                value = value,
-                onValueChange = onValueChange,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                singleLine = true,
-                textStyle = androidx.compose.ui.text.TextStyle(
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Medium,
-                    color = Color(0xFF111827),
-                    textAlign = TextAlign.Center
-                ),
-                modifier = Modifier.fillMaxWidth()
-            )
-        }
+        androidx.compose.foundation.text.BasicTextField(
+            value = value,
+            onValueChange = onValueChange,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+            singleLine = true,
+            textStyle = BsType.Amount.copy(fontSize = 14.sp, color = TextDark, textAlign = TextAlign.Center),
+            cursorBrush = androidx.compose.ui.graphics.SolidColor(BrandTerracotta),
+            modifier = Modifier.fillMaxWidth()
+        )
     }
 }
 
@@ -2152,361 +1365,24 @@ private fun PaymentMethodWebButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Surface(
-        shape = RoundedCornerShape(6.dp),
-        color = if (isSelected) Color(0xFFD97706) else Color(0xFFFFFFFF),
-        border = androidx.compose.foundation.BorderStroke(
-            1.dp,
-            if (isSelected) Color(0xFFD97706) else Color(0xFFE5E7EB)
-        ),
+    Box(
         modifier = modifier
-            .height(34.dp)
-            .clickable(onClick = onClick)
+            .height(44.dp)
+            .clip(RoundedCornerShape(BsRadius.control))
+            .background(if (isSelected) BsColors.BrandSubtle else BsColors.Surface)
+            .border(
+                if (isSelected) 1.5.dp else 1.dp,
+                if (isSelected) BrandTerracotta else BsColors.BorderStrong,
+                RoundedCornerShape(BsRadius.control)
+            )
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.Center
     ) {
-        Box(contentAlignment = Alignment.Center) {
-            Text(
-                text = title,
-                fontSize = 11.5.sp,
-                fontWeight = FontWeight.Bold,
-                color = if (isSelected) Color.White else Color(0xFF374151)
-            )
-        }
-    }
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
-// 3. PAYMENT METHOD VIEW (Screen 1 Right: Select payment, Amount, Submit)
-// ─────────────────────────────────────────────────────────────────────────────
-@Composable
-private fun PaymentMethodView(
-    uiState: PosUiState,
-    paidAmountInput: String,
-    onPaidAmountChange: (String) -> Unit,
-    onSelectPaymentOption: (PaymentOption) -> Unit,
-    onBackClick: () -> Unit,
-    onSubmitSale: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    val numberFormat = NumberFormat.getNumberInstance(Locale.US)
-    val grandTotalStr = numberFormat.format(uiState.cart.grandTotal)
-    val subtotalStr = numberFormat.format(uiState.cart.subtotal)
-    val discountStr = numberFormat.format(uiState.cart.totalDiscount)
-
-    var noteInput by remember { mutableStateOf("") }
-    var selectedMethod by remember { mutableStateOf("CASH") }
-
-    Scaffold(
-        modifier = modifier
-            .fillMaxSize()
-            .background(ScreenBg),
-        containerColor = ScreenBg,
-        topBar = {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(ScreenBg)
-                    .statusBarsPadding()
-                    .padding(horizontal = 16.dp, vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                IconButton(onClick = onBackClick) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = TextDark)
-                }
-                Spacer(modifier = Modifier.width(4.dp))
-                Column {
-                    Text(
-                        text = "পেমেন্ট পদ্ধতি",
-                        fontSize = 18.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = TextDark
-                    )
-                    Text(
-                        text = "বিক্রয়ের মোট পরিমাণ: ৳ $grandTotalStr",
-                        fontSize = 12.sp,
-                        color = TextMuted
-                    )
-                }
-            }
-        },
-        bottomBar = {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .navigationBarsPadding()
-                    .padding(16.dp)
-            ) {
-                Button(
-                    onClick = onSubmitSale,
-                    enabled = !uiState.isSubmitting,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(50.dp),
-                    shape = RoundedCornerShape(14.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = BrandTerracotta)
-                ) {
-                    if (uiState.isSubmitting) {
-                        CircularProgressIndicator(color = Color.White, modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text("বিল তৈরি হচ্ছে...")
-                    } else {
-                        Icon(Icons.Default.CheckCircle, contentDescription = null, tint = Color.White, modifier = Modifier.size(18.dp))
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(
-                            text = "বিক্রি সম্পন্ন করুন",
-                            fontSize = 15.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = Color.White
-                        )
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(8.dp))
-
-                OutlinedButton(
-                    onClick = onBackClick,
-                    shape = RoundedCornerShape(14.dp),
-                    border = androidx.compose.foundation.BorderStroke(1.dp, BorderColor),
-                    colors = ButtonDefaults.outlinedButtonColors(contentColor = TextDark),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(44.dp)
-                ) {
-                    Text("বাতিল করুন", fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold)
-                }
-            }
-        }
-    ) { innerPadding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding)
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp)
-        ) {
-            if (uiState.submissionError != null) {
-                Card(
-                    colors = CardDefaults.cardColors(containerColor = Color(0xFFFEE2E2)),
-                    shape = RoundedCornerShape(10.dp),
-                    modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp)
-                ) {
-                    Text(
-                        text = uiState.submissionError!!,
-                        color = Color(0xFFDC2626),
-                        fontSize = 13.sp,
-                        modifier = Modifier.padding(12.dp)
-                    )
-                }
-            }
-
-            // Receipt summary card
-            Card(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .border(1.dp, BorderColor, shape = RoundedCornerShape(14.dp)),
-                shape = RoundedCornerShape(14.dp),
-                colors = CardDefaults.cardColors(containerColor = CardBg)
-            ) {
-                Column(modifier = Modifier.padding(14.dp)) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Default.ReceiptLong, contentDescription = null, tint = BrandTerracotta, modifier = Modifier.size(18.dp))
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text("সাবটোটাল:", fontSize = 13.sp, color = TextMuted)
-                        }
-                        Text("৳ $subtotalStr", fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold, color = TextDark)
-                    }
-
-                    Spacer(modifier = Modifier.height(4.dp))
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Text("ডিসকাউন্ট:", fontSize = 13.sp, color = TextMuted)
-                        Text("- ৳ $discountStr", fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold, color = Color(0xFF047857))
-                    }
-
-                    Spacer(modifier = Modifier.height(8.dp))
-                    HorizontalDivider(color = BorderColor)
-                    Spacer(modifier = Modifier.height(8.dp))
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text("মোট পরিমাণ:", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = TextDark)
-                        Text("৳ $grandTotalStr", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = BrandTerracotta)
-                    }
-                }
-            }
-
-            Spacer(modifier = Modifier.height(18.dp))
-
-            Text("পেমেন্ট পদ্ধতি নির্বাচন", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = TextDark)
-            Spacer(modifier = Modifier.height(10.dp))
-
-            // 6-grid Payment Methods matching Screen 3:
-            // 1. নগদ (Cash)
-            // 2. কার্ড (Card)
-            // 3. bKash
-            // 4. Nagad
-            // 5. ব্যাংক (Bank)
-            // 6. অন্যান্য (Other)
-            val paymentMethods = listOf(
-                Triple("CASH", "নগদ (Cash)", Icons.Default.Money),
-                Triple("CARD", "কার্ড (Card)", Icons.Default.CreditCard),
-                Triple("BKASH", "bKash", Icons.Default.Send),
-                Triple("NAGAD", "Nagad", Icons.Default.LocalFireDepartment),
-                Triple("BANK", "ব্যাংক (Bank)", Icons.Default.AccountBalance),
-                Triple("OTHER", "অন্যান্য (Other)", Icons.Default.MoreHoriz)
-            )
-
-            LazyVerticalGrid(
-                columns = GridCells.Fixed(3),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(170.dp)
-            ) {
-                items(paymentMethods) { (code, label, icon) ->
-                    val isSelected = selectedMethod == code
-                    Card(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(12.dp))
-                            .border(
-                                width = if (isSelected) 1.5.dp else 1.dp,
-                                color = if (isSelected) BrandTerracotta else BorderColor,
-                                shape = RoundedCornerShape(12.dp)
-                            )
-                            .clickable {
-                                selectedMethod = code
-                                when (code) {
-                                    "CASH" -> onSelectPaymentOption(PaymentOption.CASH)
-                                    "CARD" -> onSelectPaymentOption(PaymentOption.CARD)
-                                    "BKASH", "NAGAD" -> onSelectPaymentOption(PaymentOption.MOBILE_BANKING)
-                                    else -> onSelectPaymentOption(PaymentOption.CASH)
-                                }
-                            },
-                        shape = RoundedCornerShape(12.dp),
-                        colors = CardDefaults.cardColors(containerColor = if (isSelected) Color(0xFFFFF8F3) else CardBg)
-                    ) {
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(vertical = 12.dp, horizontal = 4.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.Center
-                        ) {
-                            Icon(
-                                imageVector = icon,
-                                contentDescription = label,
-                                tint = if (isSelected) BrandTerracotta else when (code) {
-                                    "BKASH" -> Color(0xFFE2136E)
-                                    "NAGAD" -> Color(0xFFF7941D)
-                                    else -> TextDark
-                                },
-                                modifier = Modifier.size(24.dp)
-                            )
-                            Spacer(modifier = Modifier.height(6.dp))
-                            Text(
-                                text = label,
-                                fontSize = 11.5.sp,
-                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                                color = if (isSelected) BrandTerracotta else TextDark,
-                                textAlign = TextAlign.Center
-                            )
-                        }
-                    }
-                }
-            }
-
-            Spacer(modifier = Modifier.height(14.dp))
-
-            // প্রদত্ব পরিমাণ
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text("প্রদত্ত পরিমাণ", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = TextDark)
-                Text(
-                    text = "সম্পূর্ণ পরিশোধ",
-                    fontSize = 11.5.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = BrandTerracotta,
-                    modifier = Modifier.clickable { onPaidAmountChange(uiState.cart.grandTotal.toString()) }
-                )
-            }
-            Spacer(modifier = Modifier.height(6.dp))
-            OutlinedTextField(
-                value = paidAmountInput,
-                onValueChange = onPaidAmountChange,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                singleLine = true,
-                shape = RoundedCornerShape(10.dp),
-                colors = OutlinedTextFieldDefaults.colors(
-                    focusedContainerColor = CardBg,
-                    unfocusedContainerColor = CardBg,
-                    focusedBorderColor = BrandTerracotta,
-                    unfocusedBorderColor = BorderColor
-                ),
-                modifier = Modifier.fillMaxWidth()
-            )
-
-            Spacer(modifier = Modifier.height(12.dp))
-
-            // ফেরত (যদি থাকে)
-            Text("ফেরত (যদি থাকে)", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = TextDark)
-            Spacer(modifier = Modifier.height(6.dp))
-            val paidDouble = paidAmountInput.toDoubleOrNull() ?: 0.0
-            val grandTotalDouble = uiState.cart.grandTotal.toDouble()
-            val change = maxOf(0.0, paidDouble - grandTotalDouble)
-            OutlinedTextField(
-                value = numberFormat.format(change),
-                onValueChange = {},
-                readOnly = true,
-                singleLine = true,
-                shape = RoundedCornerShape(10.dp),
-                colors = OutlinedTextFieldDefaults.colors(
-                    focusedContainerColor = Color(0xFFF3ECE4),
-                    unfocusedContainerColor = Color(0xFFF3ECE4),
-                    focusedBorderColor = BorderColor,
-                    unfocusedBorderColor = BorderColor
-                ),
-                modifier = Modifier.fillMaxWidth()
-            )
-
-            Spacer(modifier = Modifier.height(12.dp))
-
-            // লেনদেনের নোট
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Default.EditNote, contentDescription = null, tint = BrandTerracotta, modifier = Modifier.size(18.dp))
-                Spacer(modifier = Modifier.width(6.dp))
-                Text("লেনদেনের নোট (ঐচ্ছিক)", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = TextDark)
-            }
-            Spacer(modifier = Modifier.height(6.dp))
-            OutlinedTextField(
-                value = noteInput,
-                onValueChange = { noteInput = it },
-                placeholder = { Text("যেমন: কাস্টমার থেকে ক্যাশ পেয়েছি...", fontSize = 12.5.sp, color = TextMuted) },
-                singleLine = true,
-                shape = RoundedCornerShape(10.dp),
-                colors = OutlinedTextFieldDefaults.colors(
-                    focusedContainerColor = CardBg,
-                    unfocusedContainerColor = CardBg,
-                    focusedBorderColor = BrandTerracotta,
-                    unfocusedBorderColor = BorderColor
-                ),
-                modifier = Modifier.fillMaxWidth()
-            )
-
-            Spacer(modifier = Modifier.height(20.dp))
-        }
+        Text(
+            text = title,
+            style = MaterialTheme.typography.labelLarge,
+            color = if (isSelected) BsColors.BrandStrong else TextDark
+        )
     }
 }
 
@@ -2539,7 +1415,7 @@ private fun CustomerPickerModal(
             ) {
                 Text("গ্রাহক নির্বাচন করুন", fontWeight = FontWeight.Bold, fontSize = 16.sp)
                 Text(
-                    text = "+ নতুন গ্রাহক",
+                    text = "নতুন গ্রাহক",
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Bold,
                     color = BrandTerracotta,
@@ -2581,7 +1457,7 @@ private fun CustomerPickerModal(
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .background(Color(0xFFFAFAFA), shape = RoundedCornerShape(8.dp))
+                                    .background(BsColors.Surface, shape = RoundedCornerShape(8.dp))
                                     .border(1.dp, BorderColor, shape = RoundedCornerShape(8.dp))
                                     .clickable { onSelect(cust) }
                                     .padding(10.dp),

@@ -1,5 +1,18 @@
 package com.bebshaos.app.ui.inventory
 
+import com.bebshaos.app.ui.theme.BsBadge
+import com.bebshaos.app.ui.theme.BsCard
+import com.bebshaos.app.ui.theme.BsChip
+import com.bebshaos.app.ui.theme.BsColors
+import com.bebshaos.app.ui.theme.BsPrimaryButton
+import com.bebshaos.app.ui.theme.BsRadius
+import com.bebshaos.app.ui.theme.BsSpacing
+import com.bebshaos.app.ui.theme.BsTextField
+import com.bebshaos.app.ui.theme.BsTone
+import com.bebshaos.app.ui.theme.BsTopBar
+import com.bebshaos.app.ui.theme.BsType
+import androidx.compose.material.icons.outlined.Notifications
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -105,23 +118,15 @@ import com.bebshaos.app.ui.components.AppNavTab
 import com.bebshaos.app.ui.components.BebshaBottomNavBar
 
 // Visual palette exactly matching BebshaOS Inventory Design Mockup
-private val BgCanvas = Color(0xFFF9F7F4)
-private val BgCard = Color(0xFFFFFFFF)
-private val BorderColor = Color(0xFFECE7E0)
-private val BrandDarkBrown = Color(0xFF5D2E12)
-private val BrandBrownBtn = Color(0xFF8B3A13)
-private val BrandOrange = Color(0xFFEA580C)
-private val TextDark = Color(0xFF1C1917)
-private val TextMuted = Color(0xFF78716C)
-private val TextLight = Color(0xFF9CA3AF)
-
-// Status Badges Colors
-private val BadgeGreenBg = Color(0xFFDCFCE7)
-private val BadgeGreenText = Color(0xFF15803D)
-private val BadgeAmberBg = Color(0xFFFEF3C7)
-private val BadgeAmberText = Color(0xFFB45309)
-private val BadgeRedBg = Color(0xFFFEE2E2)
-private val BadgeRedText = Color(0xFFDC2626)
+private val BgCanvas = BsColors.Canvas
+private val BgCard = BsColors.Surface
+private val BorderColor = BsColors.Border
+private val BrandDarkBrown = BsColors.BrandStrong
+private val BrandBrownBtn = BsColors.Brand
+private val BrandOrange = BsColors.Brand
+private val TextDark = BsColors.Ink
+private val TextMuted = BsColors.InkMuted
+private val TextLight = BsColors.InkDisabled
 
 @Composable
 fun InventoryScreen(
@@ -219,6 +224,7 @@ fun InventoryScreen(
             )
         },
         containerColor = BgCanvas,
+        contentWindowInsets = androidx.compose.foundation.layout.WindowInsets(0, 0, 0, 0),
         modifier = modifier
             .fillMaxSize()
             .nestedScroll(nestedScrollConnection)
@@ -226,130 +232,53 @@ fun InventoryScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(innerPadding)
-                .padding(horizontal = 14.dp, vertical = 6.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+                .padding(innerPadding),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            // ─── 1. TOP APP BAR (BebshaOS Logo, Store, Bell, Avatar) ─────────
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(vertical = 2.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                IconButton(
-                    onClick = onNavigateBack,
-                    modifier = Modifier.size(36.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Menu,
-                        contentDescription = "Menu",
-                        tint = TextDark,
-                        modifier = Modifier.size(24.dp)
-                    )
-                }
-
-                Spacer(modifier = Modifier.width(6.dp))
-
-                // Full BebshaOS Logo & Tagline
-                Column {
-                    Image(
-                        painter = painterResource(id = R.drawable.bebshaos_logo),
-                        contentDescription = "BebshaOS",
-                        modifier = Modifier
-                            .height(34.dp)
-                            .aspectRatio(1024f / 341f),
-                        contentScale = ContentScale.Fit,
-                        alignment = Alignment.CenterStart
-                    )
-                    Spacer(modifier = Modifier.height(2.dp))
-                    Text(
-                        text = "আপনার ব্যবসা, আরও সহজে",
-                        fontSize = 10.5.sp,
-                        color = TextMuted
-                    )
-                }
-
-                Spacer(modifier = Modifier.weight(1f))
-
-                // Pin / Unpin Toggle Button
-                Box(
-                    modifier = Modifier
-                        .size(32.dp)
-                        .background(
-                            if (isHeaderPinned) Color(0xFFFFEDE5) else Color(0xFFF3ECE4),
-                            shape = CircleShape
-                        )
-                        .clickable {
-                            isHeaderPinned = !isHeaderPinned
-                            prefs.edit().putBoolean("is_inventory_header_pinned", isHeaderPinned).apply()
-                            if (isHeaderPinned) {
-                                isHeaderVisible = true
-                            }
-                            val toastMsg = if (isHeaderPinned) {
-                                "হেডার পিন করা হয়েছে (স্থায়ী থাকবে)"
-                            } else {
-                                "হেডার আনপিন করা হয়েছে (নিচে স্ক্রোল করলে সরে যাবে)"
-                            }
-                            android.widget.Toast.makeText(context, toastMsg, android.widget.Toast.LENGTH_SHORT).show()
-                        },
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = if (isHeaderPinned) Icons.Filled.PushPin else Icons.Outlined.PushPin,
-                        contentDescription = if (isHeaderPinned) "আনপিন করুন" else "পিন করুন",
-                        tint = if (isHeaderPinned) BrandBrownBtn else TextDark,
-                        modifier = Modifier
-                            .size(17.dp)
-                            .graphicsLayer {
-                                rotationZ = if (isHeaderPinned) 0f else -30f
-                            }
-                    )
-                }
-
-                Spacer(modifier = Modifier.width(6.dp))
-
-                // Bell with notification red dot
-                Box(contentAlignment = Alignment.TopEnd) {
-                    IconButton(
-                        onClick = onNavigateToNotifications,
-                        modifier = Modifier.size(36.dp)
-                    ) {
+            BsTopBar(
+                title = "স্টক",
+                subtitle = state.selectedBranchName.takeIf { it.isNotBlank() },
+                onBack = onNavigateBack,
+                actions = {
+                    IconButton(onClick = {
+                        isHeaderPinned = !isHeaderPinned
+                        prefs.edit().putBoolean("is_inventory_header_pinned", isHeaderPinned).apply()
+                        if (isHeaderPinned) {
+                            isHeaderVisible = true
+                        }
+                        val toastMsg = if (isHeaderPinned) {
+                            "হেডার পিন করা হয়েছে (স্থায়ী থাকবে)"
+                        } else {
+                            "হেডার আনপিন করা হয়েছে (নিচে স্ক্রোল করলে সরে যাবে)"
+                        }
+                        android.widget.Toast.makeText(context, toastMsg, android.widget.Toast.LENGTH_SHORT).show()
+                    }) {
                         Icon(
-                            imageVector = Icons.Default.Notifications,
-                            contentDescription = "Notifications",
-                            tint = TextDark,
-                            modifier = Modifier.size(22.dp)
+                            imageVector = if (isHeaderPinned) Icons.Filled.PushPin else Icons.Outlined.PushPin,
+                            contentDescription = if (isHeaderPinned) "আনপিন করুন" else "পিন করুন",
+                            tint = if (isHeaderPinned) BsColors.Brand else BsColors.InkSecondary,
+                            modifier = Modifier
+                                .size(20.dp)
+                                .graphicsLayer { rotationZ = if (isHeaderPinned) 0f else -30f }
                         )
                     }
-                    Box(
-                        modifier = Modifier
-                            .padding(top = 6.dp, end = 6.dp)
-                            .size(7.dp)
-                            .clip(CircleShape)
-                            .background(Color.Red)
+                    IconButton(onClick = onNavigateToNotifications) {
+                        Icon(
+                            imageVector = Icons.Outlined.Notifications,
+                            contentDescription = "নোটিফিকেশন",
+                            tint = BsColors.InkSecondary
+                        )
+                    }
+                    BsPrimaryButton(
+                        text = "নতুন পণ্য",
+                        leadingIcon = Icons.Default.Add,
+                        onClick = { onNavigateToAddProduct(null) },
+                        modifier = Modifier.padding(end = 8.dp).height(40.dp)
                     )
                 }
+            )
 
-                Spacer(modifier = Modifier.width(6.dp))
-
-                Box(
-                    modifier = Modifier
-                        .size(32.dp)
-                        .clip(CircleShape)
-                        .background(Color(0xFF8B4513)),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = "N",
-                        color = Color.White,
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.Bold
-                    )
-                }
-            }
-
-            // Collapsible Header Section: Screen Title + Action Buttons + Stat Cards + Status Filters + Search Bar + Category Chips
+            // Collapsible header: summary, search, filters
             AnimatedVisibility(
                 visible = isHeaderPinned || isHeaderVisible || state.searchQuery.isNotEmpty(),
                 enter = expandVertically(
@@ -362,321 +291,147 @@ fun InventoryScreen(
                     animationSpec = tween(durationMillis = 200, easing = FastOutSlowInEasing)
                 ) + fadeOut(animationSpec = tween(150))
             ) {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    // ─── 2. SCREEN TITLE & ACTION BUTTONS (ইম্পোর্ট, + নতুন পণ্য) ──────
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Row(
-                            modifier = Modifier.weight(1f),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Icon(
-                                imageVector = Icons.Outlined.Inventory2,
-                                contentDescription = null,
-                                tint = BrandDarkBrown,
-                                modifier = Modifier.size(26.dp)
-                            )
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Column {
-                                Text(
-                                    text = "ইনভেন্টরি",
-                                    fontSize = 20.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = TextDark
-                                )
-                                Text(
-                                    text = "আপনার সকল পণ্য, স্টক এবং মজুদের সম্পূর্ণ নিয়ন্ত্রণ",
-                                    fontSize = 10.sp,
-                                    color = TextMuted,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                            }
-                        }
-
-                        Row(
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            // ইম্পোর্ট Button
-                            Row(
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(8.dp))
-                                    .background(BgCard)
-                                    .border(1.dp, BorderColor, RoundedCornerShape(8.dp))
-                                    .clickable { /* Import */ }
-                                    .padding(horizontal = 9.dp, vertical = 7.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Default.Upload,
-                                    contentDescription = null,
-                                    tint = TextDark,
-                                    modifier = Modifier.size(15.dp)
-                                )
-                                Spacer(modifier = Modifier.width(4.dp))
-                                Text(
-                                    text = "ইম্পোর্ট",
-                                    fontSize = 11.sp,
-                                    fontWeight = FontWeight.Medium,
-                                    color = TextDark
-                                )
-                            }
-
-                            // + নতুন পণ্য Button
-                            Row(
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(8.dp))
-                                    .background(BrandBrownBtn)
-                                    .clickable { onNavigateToAddProduct(null) }
-                                    .padding(horizontal = 10.dp, vertical = 7.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Default.Add,
-                                    contentDescription = null,
-                                    tint = Color.White,
-                                    modifier = Modifier.size(15.dp)
-                                )
-                                Spacer(modifier = Modifier.width(4.dp))
-                                Text(
-                                    text = "নতুন পণ্য",
-                                    fontSize = 11.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = Color.White
-                                )
-                            }
+                Column(
+                    modifier = Modifier.padding(horizontal = BsSpacing.screen),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    // Summary: real counts only
+                    BsCard(contentPadding = PaddingValues(vertical = 12.dp)) {
+                        Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                            SummaryCell("মোট পণ্য", state.totalProductCount.toString(), BsColors.Ink, Modifier.weight(1f))
+                            SummaryDivider()
+                            SummaryCell("কম স্টক", state.lowStockCount.toString(),
+                                if (state.lowStockCount > 0) BsColors.Warning else BsColors.Ink, Modifier.weight(1f))
+                            SummaryDivider()
+                            SummaryCell("স্টক শেষ", state.outOfStockCount.toString(),
+                                if (state.outOfStockCount > 0) BsColors.Danger else BsColors.Ink, Modifier.weight(1f))
                         }
                     }
 
-                    // ─── 3. 4 TOP STAT CARDS (মোট পণ্য, স্টকে আছে, স্টক শেষ, কম স্টক) ─
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        TopStatMiniCard(
-                            title = "মোট পণ্য",
-                            count = state.totalProductCount.toString(),
-                            growth = "↑ +12%",
-                            growthColor = BadgeGreenText,
-                            iconBg = Color(0xFFDCFCE7),
-                            iconTint = Color(0xFF16A34A),
-                            modifier = Modifier.weight(1f)
-                        )
+                    // Search + scanner
+                    BsTextField(
+                        value = state.searchQuery,
+                        onValueChange = { viewModel.onSearchChange(it) },
+                        placeholder = "নাম, SKU বা বারকোড দিয়ে খুঁজুন",
+                        leadingIcon = Icons.Default.Search,
+                        trailing = {
+                            IconButton(onClick = {
+                                com.bebshaos.app.util.BarcodeScannerHelper.scanBarcode(
+                                    context = context,
+                                    onSuccess = { barcode ->
+                                        viewModel.onSearchChange(barcode)
+                                        val matchingProduct = state.allProducts.firstOrNull {
+                                            it.barcode.equals(barcode, ignoreCase = true) ||
+                                            it.sku.equals(barcode, ignoreCase = true)
+                                        }
+                                        if (matchingProduct == null && state.items.none { it.sku.equals(barcode, ignoreCase = true) }) {
+                                            scannedNotFoundBarcode = barcode
+                                        } else {
+                                            android.widget.Toast.makeText(
+                                                context,
+                                                "পণ্য পাওয়া গেছে!",
+                                                android.widget.Toast.LENGTH_SHORT
+                                            ).show()
+                                        }
+                                    }
+                                )
+                            }) {
+                                Icon(
+                                    imageVector = Icons.Default.QrCodeScanner,
+                                    contentDescription = "বারকোড স্ক্যান",
+                                    tint = BsColors.InkSecondary
+                                )
+                            }
+                        }
+                    )
 
-                        TopStatMiniCard(
-                            title = "স্টকে আছে",
-                            count = state.inStockCount.toString(),
-                            growth = "↑ +8%",
-                            growthColor = BadgeGreenText,
-                            iconBg = Color(0xFFFEF3C7),
-                            iconTint = Color(0xFFD97706),
-                            modifier = Modifier.weight(1f)
-                        )
-
-                        TopStatMiniCard(
-                            title = "স্টক শেষ",
-                            count = state.outOfStockCount.toString(),
-                            growth = "↓ +4%",
-                            growthColor = BadgeRedText,
-                            iconBg = Color(0xFFFEE2E2),
-                            iconTint = Color(0xFFDC2626),
-                            modifier = Modifier.weight(1f)
-                        )
-
-                        TopStatMiniCard(
-                            title = "কম স্টক",
-                            count = state.lowStockCount.toString(),
-                            growth = "↓ +2%",
-                            growthColor = BadgeRedText,
-                            iconBg = Color(0xFFDBEAFE),
-                            iconTint = Color(0xFF2563EB),
-                            modifier = Modifier.weight(1f)
-                        )
-                    }
-
-                    // ─── 4. STATUS FILTER PILL TABS ──────────────────────────────────
+                    // Stock status filters
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
                             .horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        StatusFilterChip(
-                            label = "সব পণ্য (${state.totalProductCount})",
-                            icon = Icons.Default.GridView,
-                            isSelected = state.stockFilter == StockFilter.ALL,
+                        BsChip(
+                            label = "সব (${state.totalProductCount})",
+                            selected = state.stockFilter == StockFilter.ALL,
                             onClick = { viewModel.setStockFilter(StockFilter.ALL) }
                         )
-
-                        StatusFilterChip(
+                        BsChip(
                             label = "স্টকে আছে (${state.inStockCount})",
-                            icon = Icons.Outlined.Inventory2,
-                            isSelected = state.stockFilter == StockFilter.IN_STOCK,
+                            selected = state.stockFilter == StockFilter.IN_STOCK,
                             onClick = { viewModel.setStockFilter(StockFilter.IN_STOCK) }
                         )
-
-                        StatusFilterChip(
+                        BsChip(
                             label = "কম স্টক (${state.lowStockCount})",
-                            icon = Icons.Outlined.Schedule,
-                            isSelected = state.stockFilter == StockFilter.LOW_STOCK,
+                            selected = state.stockFilter == StockFilter.LOW_STOCK,
                             onClick = { viewModel.setStockFilter(StockFilter.LOW_STOCK) }
                         )
-
-                        StatusFilterChip(
+                        BsChip(
                             label = "স্টক শেষ (${state.outOfStockCount})",
-                            icon = Icons.Default.WarningAmber,
-                            isSelected = state.stockFilter == StockFilter.OUT_OF_STOCK,
+                            selected = state.stockFilter == StockFilter.OUT_OF_STOCK,
                             onClick = { viewModel.setStockFilter(StockFilter.OUT_OF_STOCK) }
                         )
                     }
 
-                    // ─── 5. SEARCH & SCANNER BAR ─────────────────────────────────────
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(BgCard)
-                            .border(1.dp, BorderColor, RoundedCornerShape(12.dp))
-                            .padding(horizontal = 12.dp, vertical = 9.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Search,
-                            contentDescription = null,
-                            tint = TextLight,
-                            modifier = Modifier.size(18.dp)
-                        )
-
-                        Spacer(modifier = Modifier.width(8.dp))
-
-                        Box(modifier = Modifier.weight(1f)) {
-                            if (state.searchQuery.isEmpty()) {
-                                Text(
-                                    text = "পণ্যের নাম, SKU বা বারকোড দিয়ে খুঁজুন...",
-                                    fontSize = 12.sp,
-                                    color = TextLight
+                    // Categories (only real ones)
+                    val catList = if (state.categories.isNotEmpty()) {
+                        state.categories.map { it.name }.distinct()
+                    } else {
+                        state.allProducts.mapNotNull { it.categoryName }.filter { it.isNotBlank() }.distinct()
+                    }
+                    if (catList.isNotEmpty()) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            BsChip(
+                                label = "সব ক্যাটাগরি",
+                                selected = state.selectedCategory == null,
+                                onClick = { viewModel.selectCategory(null) }
+                            )
+                            catList.forEach { catName ->
+                                val isSel = state.selectedCategory == catName
+                                BsChip(
+                                    label = catName,
+                                    selected = isSel,
+                                    onClick = { viewModel.selectCategory(if (isSel) null else catName) }
                                 )
                             }
-                            BasicTextField(
-                                value = state.searchQuery,
-                                onValueChange = { viewModel.onSearchChange(it) },
-                                singleLine = true,
-                                textStyle = androidx.compose.ui.text.TextStyle(
-                                    fontSize = 12.sp,
-                                    color = TextDark
-                                ),
-                                modifier = Modifier.fillMaxWidth()
-                            )
-                        }
-
-                        Spacer(modifier = Modifier.width(8.dp))
-
-                        Icon(
-                            imageVector = Icons.Default.QrCodeScanner,
-                            contentDescription = "Scan",
-                            tint = BrandOrange,
-                            modifier = Modifier
-                                .size(20.dp)
-                                .clickable {
-                                    com.bebshaos.app.util.BarcodeScannerHelper.scanBarcode(
-                                        context = context,
-                                        onSuccess = { barcode ->
-                                            viewModel.onSearchChange(barcode)
-                                            val matchingProduct = state.allProducts.firstOrNull {
-                                                it.barcode.equals(barcode, ignoreCase = true) ||
-                                                it.sku.equals(barcode, ignoreCase = true)
-                                            }
-                                            if (matchingProduct == null && state.items.none { it.sku.equals(barcode, ignoreCase = true) }) {
-                                                scannedNotFoundBarcode = barcode
-                                            } else {
-                                                android.widget.Toast.makeText(
-                                                    context,
-                                                    "পণ্য পাওয়া গেছে!",
-                                                    android.widget.Toast.LENGTH_SHORT
-                                                ).show()
-                                            }
-                                        }
-                                    )
-                                }
-                        )
-
-                        Spacer(modifier = Modifier.width(10.dp))
-
-                        Icon(
-                            imageVector = Icons.Default.Tune,
-                            contentDescription = "Filters",
-                            tint = TextDark,
-                            modifier = Modifier.size(18.dp)
-                        )
-                    }
-
-                    // ─── 6. CATEGORY CHIPS ROW (Categories from Database) ───────────
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        CategoryChip(
-                            name = "সব ক্যাটাগরি",
-                            icon = "⊞",
-                            isSelected = state.selectedCategory == null,
-                            onClick = { viewModel.selectCategory(null) }
-                        )
-
-                        // Only real categories from the database
-                        val catList = if (state.categories.isNotEmpty()) {
-                            state.categories.map { it.name }.distinct()
-                        } else {
-                            state.allProducts.mapNotNull { it.categoryName }.filter { it.isNotBlank() }.distinct()
-                        }
-
-                        catList.forEach { catName ->
-                            val isSel = state.selectedCategory == catName
-                            CategoryChip(
-                                name = catName,
-                                icon = "🏷️",
-                                isSelected = isSel,
-                                onClick = { viewModel.selectCategory(if (isSel) null else catName) }
-                            )
                         }
                     }
                 }
             }
 
-            // ─── 7. SORTING & VIEW MODE TOGGLE (Grid vs List) ────────────────
+            // Sort + view mode
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = BsSpacing.screen),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                // Sort dropdown
                 Box {
                     Row(
                         modifier = Modifier
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(BgCard)
-                            .border(1.dp, BorderColor, RoundedCornerShape(8.dp))
+                            .clip(RoundedCornerShape(BsRadius.sm))
                             .clickable { sortMenuExpanded = true }
-                            .padding(horizontal = 9.dp, vertical = 6.dp),
+                            .padding(horizontal = 4.dp, vertical = 6.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = state.selectedSort,
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Medium,
-                            color = TextDark
+                            text = "সাজানো: ${state.selectedSort}",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = BsColors.InkSecondary
                         )
-                        Spacer(modifier = Modifier.width(4.dp))
+                        Spacer(modifier = Modifier.width(2.dp))
                         Icon(
                             imageVector = Icons.Default.KeyboardArrowDown,
                             contentDescription = null,
-                            tint = TextMuted,
-                            modifier = Modifier.size(15.dp)
+                            tint = BsColors.InkMuted,
+                            modifier = Modifier.size(18.dp)
                         )
                     }
 
@@ -693,7 +448,7 @@ fun InventoryScreen(
                             "স্টক: কম থেকে বেশি"
                         ).forEach { sortOption ->
                             DropdownMenuItem(
-                                text = { Text(sortOption, fontSize = 12.sp) },
+                                text = { Text(sortOption, style = MaterialTheme.typography.bodyMedium) },
                                 onClick = {
                                     viewModel.setSort(sortOption)
                                     sortMenuExpanded = false
@@ -703,45 +458,24 @@ fun InventoryScreen(
                     }
                 }
 
-                // Grid / List View Toggle buttons
                 Row(
                     modifier = Modifier
-                        .clip(RoundedCornerShape(8.dp))
-                        .background(BgCard)
-                        .border(1.dp, BorderColor, RoundedCornerShape(8.dp)),
+                        .clip(RoundedCornerShape(BsRadius.sm))
+                        .border(1.dp, BsColors.Border, RoundedCornerShape(BsRadius.sm)),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .size(32.dp)
-                            .clip(RoundedCornerShape(topStart = 8.dp, bottomStart = 8.dp))
-                            .background(if (state.isGridView) BrandBrownBtn else Color.Transparent)
-                            .clickable { if (!state.isGridView) viewModel.toggleViewMode() },
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.GridView,
-                            contentDescription = "Grid",
-                            tint = if (state.isGridView) Color.White else TextMuted,
-                            modifier = Modifier.size(16.dp)
-                        )
-                    }
-
-                    Box(
-                        modifier = Modifier
-                            .size(32.dp)
-                            .clip(RoundedCornerShape(topEnd = 8.dp, bottomEnd = 8.dp))
-                            .background(if (!state.isGridView) BrandBrownBtn else Color.Transparent)
-                            .clickable { if (state.isGridView) viewModel.toggleViewMode() },
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.FormatListBulleted,
-                            contentDescription = "List",
-                            tint = if (!state.isGridView) Color.White else TextMuted,
-                            modifier = Modifier.size(16.dp)
-                        )
-                    }
+                    ViewToggleButton(
+                        icon = Icons.AutoMirrored.Filled.FormatListBulleted,
+                        description = "তালিকা",
+                        selected = !state.isGridView,
+                        onClick = { if (state.isGridView) viewModel.toggleViewMode() }
+                    )
+                    ViewToggleButton(
+                        icon = Icons.Default.GridView,
+                        description = "গ্রিড",
+                        selected = state.isGridView,
+                        onClick = { if (!state.isGridView) viewModel.toggleViewMode() }
+                    )
                 }
             }
 
@@ -831,7 +565,7 @@ fun InventoryScreen(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                         modifier = Modifier.weight(1f),
-                        contentPadding = PaddingValues(bottom = 12.dp)
+                        contentPadding = PaddingValues(start = BsSpacing.screen, end = BsSpacing.screen, bottom = BsSpacing.lg)
                     ) {
                         items(filteredItems, key = { it.id }) { item ->
                             InventoryGridCard(
@@ -847,7 +581,7 @@ fun InventoryScreen(
                         state = listState,
                         modifier = Modifier.weight(1f),
                         verticalArrangement = Arrangement.spacedBy(8.dp),
-                        contentPadding = PaddingValues(bottom = 12.dp)
+                        contentPadding = PaddingValues(start = BsSpacing.screen, end = BsSpacing.screen, bottom = BsSpacing.lg)
                     ) {
                         items(filteredItems, key = { it.id }) { item ->
                             val isChecked = selectedItemIds.contains(item.id)
@@ -1026,136 +760,88 @@ fun InventoryScreen(
 // ─── REUSABLE COMPONENTS ─────────────────────────────────────────────────────
 
 @Composable
-private fun TopStatMiniCard(
-    title: String,
-    count: String,
-    growth: String,
-    growthColor: Color,
-    iconBg: Color,
-    iconTint: Color,
-    modifier: Modifier = Modifier
-) {
-    Card(
-        shape = RoundedCornerShape(12.dp),
-        colors = CardDefaults.cardColors(containerColor = BgCard),
-        border = androidx.compose.foundation.BorderStroke(1.dp, BorderColor),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
-        modifier = modifier
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(8.dp)
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(24.dp)
-                        .clip(RoundedCornerShape(6.dp))
-                        .background(iconBg),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = Icons.Outlined.Inventory2,
-                        contentDescription = null,
-                        tint = iconTint,
-                        modifier = Modifier.size(14.dp)
-                    )
-                }
-
-                Spacer(modifier = Modifier.width(5.dp))
-
-                Text(
-                    text = title,
-                    fontSize = 10.sp,
-                    color = TextMuted,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-
-            Spacer(modifier = Modifier.height(4.dp))
-
-            Text(
-                text = count,
-                fontSize = 15.sp,
-                fontWeight = FontWeight.Bold,
-                color = TextDark
-            )
-
-            Spacer(modifier = Modifier.height(2.dp))
-
-            Text(
-                text = growth,
-                fontSize = 8.sp,
-                fontWeight = FontWeight.Bold,
-                color = growthColor
-            )
-        }
+private fun SummaryCell(label: String, value: String, valueColor: Color, modifier: Modifier = Modifier) {
+    Column(modifier = modifier, horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(
+            text = value,
+            style = BsType.AmountLarge,
+            color = valueColor
+        )
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodySmall,
+            color = BsColors.InkMuted
+        )
     }
 }
 
 @Composable
-private fun StatusFilterChip(
-    label: String,
+private fun SummaryDivider() {
+    Box(
+        modifier = Modifier
+            .width(1.dp)
+            .height(32.dp)
+            .background(BsColors.Border)
+    )
+}
+
+@Composable
+private fun ViewToggleButton(
     icon: ImageVector,
-    isSelected: Boolean,
+    description: String,
+    selected: Boolean,
     onClick: () -> Unit
 ) {
-    Row(
+    Box(
         modifier = Modifier
-            .clip(RoundedCornerShape(8.dp))
-            .background(if (isSelected) BrandBrownBtn else BgCard)
-            .border(1.dp, if (isSelected) BrandBrownBtn else BorderColor, RoundedCornerShape(8.dp))
-            .clickable(onClick = onClick)
-            .padding(horizontal = 9.dp, vertical = 7.dp),
-        verticalAlignment = Alignment.CenterVertically
+            .size(36.dp)
+            .background(if (selected) BsColors.BrandSubtle else Color.Transparent)
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.Center
     ) {
         Icon(
             imageVector = icon,
-            contentDescription = null,
-            tint = if (isSelected) Color.White else TextMuted,
-            modifier = Modifier.size(13.dp)
-        )
-        Spacer(modifier = Modifier.width(4.dp))
-        Text(
-            text = label,
-            fontSize = 11.sp,
-            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-            color = if (isSelected) Color.White else TextDark
+            contentDescription = description,
+            tint = if (selected) BsColors.Brand else BsColors.InkMuted,
+            modifier = Modifier.size(18.dp)
         )
     }
 }
 
+private fun InventoryItem.stockTone(): BsTone = when {
+    quantity <= 0 -> BsTone.Danger
+    quantity <= minStock -> BsTone.Warning
+    else -> BsTone.Success
+}
+
+private fun InventoryItem.stockLabel(): String = when {
+    quantity <= 0 -> "স্টক শেষ"
+    quantity <= minStock -> "কম স্টক"
+    else -> "স্টকে আছে"
+}
+
+private fun InventoryItem.stockColor(): Color = when {
+    quantity <= 0 -> BsColors.Danger
+    quantity <= minStock -> BsColors.Warning
+    else -> BsColors.Ink
+}
+
+private fun formatQty(q: Double): String =
+    if (q % 1.0 == 0.0) q.toLong().toString() else String.format(java.util.Locale.US, "%.2f", q)
+
 @Composable
-private fun CategoryChip(
-    name: String,
-    icon: String,
-    isSelected: Boolean,
-    onClick: () -> Unit
-) {
-    Row(
+private fun ItemInitial(name: String, size: androidx.compose.ui.unit.Dp = 44.dp) {
+    Box(
         modifier = Modifier
-            .clip(RoundedCornerShape(8.dp))
-            .background(if (isSelected) BrandOrange else BgCard)
-            .border(1.dp, if (isSelected) BrandOrange else BorderColor, RoundedCornerShape(8.dp))
-            .clickable(onClick = onClick)
-            .padding(horizontal = 10.dp, vertical = 6.dp),
-        verticalAlignment = Alignment.CenterVertically
+            .size(size)
+            .clip(RoundedCornerShape(BsRadius.sm))
+            .background(BsColors.SurfaceSunken),
+        contentAlignment = Alignment.Center
     ) {
         Text(
-            text = icon,
-            fontSize = 11.sp
-        )
-        Spacer(modifier = Modifier.width(4.dp))
-        Text(
-            text = name,
-            fontSize = 11.sp,
-            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-            color = if (isSelected) Color.White else TextDark
+            text = name.trim().take(1).uppercase().ifBlank { "?" },
+            style = MaterialTheme.typography.titleMedium,
+            color = BsColors.InkSecondary
         )
     }
 }
@@ -1170,209 +856,85 @@ private fun InventoryListItemCard(
 ) {
     var showMenu by remember { mutableStateOf(false) }
 
-    val statusBadgeText = when {
-        item.quantity <= 0 -> "⚠️ স্টক শেষ"
-        item.quantity <= item.minStock -> "🕒 কম স্টক"
-        else -> "🟢 স্টকে আছে"
-    }
-
-    val badgeBg = when {
-        item.quantity <= 0 -> BadgeRedBg
-        item.quantity <= item.minStock -> BadgeAmberBg
-        else -> BadgeGreenBg
-    }
-
-    val badgeText = when {
-        item.quantity <= 0 -> BadgeRedText
-        item.quantity <= item.minStock -> BadgeAmberText
-        else -> BadgeGreenText
-    }
-
-    Card(
-        shape = RoundedCornerShape(14.dp),
-        colors = CardDefaults.cardColors(containerColor = BgCard),
-        border = androidx.compose.foundation.BorderStroke(1.dp, BorderColor),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
-        modifier = Modifier.fillMaxWidth()
-    ) {
+    BsCard(contentPadding = PaddingValues(start = 12.dp, top = 12.dp, bottom = 12.dp, end = 4.dp)) {
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 10.dp, vertical = 10.dp),
+            modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            // Checkbox
-            Checkbox(
-                checked = isChecked,
-                onCheckedChange = onCheckedChange,
-                colors = CheckboxDefaults.colors(
-                    checkedColor = BrandOrange,
-                    uncheckedColor = TextLight
-                ),
-                modifier = Modifier.size(24.dp)
-            )
+            ItemInitial(item.productName)
 
-            Spacer(modifier = Modifier.width(8.dp))
+            Spacer(modifier = Modifier.width(12.dp))
 
-            // Product Icon Squircle Thumbnail
-            Box(
-                modifier = Modifier
-                    .size(48.dp)
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(Color(0xFFFFF3EB)),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = Icons.Default.Inventory2,
-                    contentDescription = null,
-                    tint = BrandOrange,
-                    modifier = Modifier.size(24.dp)
-                )
-            }
-
-            Spacer(modifier = Modifier.width(10.dp))
-
-            // Center: Name, SKU, Category Tag, Price
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = item.productName,
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = TextDark,
+                    style = MaterialTheme.typography.titleSmall,
+                    color = BsColors.Ink,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
-
-                val codeText = buildString {
-                    append("SKU: ${item.sku ?: "N/A"}")
-                    if (!item.barcode.isNullOrBlank()) {
-                        append(" • বারকোড: ${item.barcode}")
-                    }
+                val meta = listOfNotNull(
+                    item.categoryName?.takeIf { it.isNotBlank() },
+                    item.sku?.takeIf { it.isNotBlank() }?.let { "SKU $it" },
+                    item.barcode?.takeIf { it.isNotBlank() }
+                ).joinToString(" · ")
+                if (meta.isNotEmpty()) {
+                    Text(
+                        text = meta,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = BsColors.InkMuted,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
                 }
+                Spacer(modifier = Modifier.height(4.dp))
                 Text(
-                    text = codeText,
-                    fontSize = 10.sp,
-                    color = TextMuted
-                )
-
-                Spacer(modifier = Modifier.height(2.dp))
-
-                item.categoryName?.let { cat ->
-                    Box(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(4.dp))
-                            .background(Color(0xFFFFF7ED))
-                            .padding(horizontal = 5.dp, vertical = 1.dp)
-                    ) {
-                        Text(
-                            text = cat,
-                            fontSize = 9.sp,
-                            color = BrandOrange,
-                            fontWeight = FontWeight.Medium
-                        )
-                    }
-                    Spacer(modifier = Modifier.height(2.dp))
-                }
-
-                Text(
-                    text = "৳ ${String.format(java.util.Locale.US, "%.2f", item.sellingPrice)}",
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = TextDark
+                    text = "৳ ${String.format(java.util.Locale.US, "%,.2f", item.sellingPrice)}",
+                    style = BsType.Amount,
+                    color = BsColors.InkSecondary
                 )
             }
 
             Spacer(modifier = Modifier.width(8.dp))
 
-            // Right: Status badge, Quantity, Branch, Actions
-            Column(
-                horizontalAlignment = Alignment.End,
-                verticalArrangement = Arrangement.spacedBy(3.dp)
-            ) {
-                // Status Badge
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(6.dp))
-                        .background(badgeBg)
-                        .padding(horizontal = 6.dp, vertical = 2.dp)
-                ) {
-                    Text(
-                        text = statusBadgeText,
-                        fontSize = 9.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = badgeText
+            Column(horizontalAlignment = Alignment.End) {
+                Text(
+                    text = "${formatQty(item.quantity)} ${item.unit}",
+                    style = BsType.Amount,
+                    color = item.stockColor()
+                )
+                Spacer(modifier = Modifier.height(4.dp))
+                BsBadge(text = item.stockLabel(), tone = item.stockTone())
+            }
+
+            Box {
+                IconButton(onClick = { showMenu = true }) {
+                    Icon(
+                        imageVector = Icons.Default.MoreVert,
+                        contentDescription = "আরও",
+                        tint = BsColors.InkMuted
                     )
                 }
-
-                // Quantity Text
-                Text(
-                    text = "${item.quantity.toInt()} ${item.unit}",
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = badgeText
-                )
-
-                // Branch
-                Text(
-                    text = "📍 ${item.branchName ?: "Main Branch"}",
-                    fontSize = 8.sp,
-                    color = TextLight
-                )
-
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    // 3-dots more menu
-                    Box {
-                        IconButton(
-                            onClick = { showMenu = true },
-                            modifier = Modifier.size(26.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.MoreVert,
-                                contentDescription = "More",
-                                tint = TextMuted,
-                                modifier = Modifier.size(16.dp)
-                            )
+                DropdownMenu(
+                    expanded = showMenu,
+                    onDismissRequest = { showMenu = false }
+                ) {
+                    DropdownMenuItem(
+                        text = { Text("স্টক যোগ করুন", style = MaterialTheme.typography.bodyMedium) },
+                        leadingIcon = { Icon(Icons.Default.Add, contentDescription = null) },
+                        onClick = {
+                            showMenu = false
+                            onQuickStockIn()
                         }
-
-                        DropdownMenu(
-                            expanded = showMenu,
-                            onDismissRequest = { showMenu = false }
-                        ) {
-                            DropdownMenuItem(
-                                text = { Text("স্টক ইন / মাল জমা", fontSize = 12.sp) },
-                                onClick = {
-                                    showMenu = false
-                                    onQuickStockIn()
-                                }
-                            )
-                            DropdownMenuItem(
-                                text = { Text("স্টক সমন্বয় (অডিট)", fontSize = 12.sp) },
-                                onClick = {
-                                    showMenu = false
-                                    onAdjustStock()
-                                }
-                            )
+                    )
+                    DropdownMenuItem(
+                        text = { Text("স্টক সমন্বয় (অডিট)", style = MaterialTheme.typography.bodyMedium) },
+                        leadingIcon = { Icon(Icons.Default.Tune, contentDescription = null) },
+                        onClick = {
+                            showMenu = false
+                            onAdjustStock()
                         }
-                    }
-
-                    Spacer(modifier = Modifier.width(4.dp))
-
-                    // Quick Add Orange "+" Button
-                    Box(
-                        modifier = Modifier
-                            .size(28.dp)
-                            .clip(CircleShape)
-                            .background(BrandOrange)
-                            .clickable(onClick = onQuickStockIn),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Add,
-                            contentDescription = "Quick Add",
-                            tint = Color.White,
-                            modifier = Modifier.size(16.dp)
-                        )
-                    }
+                    )
                 }
             }
         }
@@ -1385,93 +947,61 @@ private fun InventoryGridCard(
     onQuickStockIn: () -> Unit,
     onAdjustStock: () -> Unit
 ) {
-    Card(
-        shape = RoundedCornerShape(14.dp),
-        colors = CardDefaults.cardColors(containerColor = BgCard),
-        border = androidx.compose.foundation.BorderStroke(1.dp, BorderColor),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(10.dp)
+    BsCard(contentPadding = PaddingValues(12.dp), onClick = onAdjustStock) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            ItemInitial(item.productName, size = 36.dp)
+            Spacer(modifier = Modifier.weight(1f))
+            BsBadge(text = item.stockLabel(), tone = item.stockTone())
+        }
+        Spacer(modifier = Modifier.height(8.dp))
+        Text(
+            text = item.productName,
+            style = MaterialTheme.typography.titleSmall,
+            color = BsColors.Ink,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis
+        )
+        item.sku?.takeIf { it.isNotBlank() }?.let {
+            Text(
+                text = "SKU $it",
+                style = MaterialTheme.typography.bodySmall,
+                color = BsColors.InkMuted,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+        Spacer(modifier = Modifier.height(8.dp))
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
         ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = "${formatQty(item.quantity)} ${item.unit}",
+                    style = BsType.Amount,
+                    color = item.stockColor()
+                )
+                Text(
+                    text = "৳ ${String.format(java.util.Locale.US, "%,.2f", item.sellingPrice)}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = BsColors.InkMuted
+                )
+            }
             Box(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .height(70.dp)
-                    .clip(RoundedCornerShape(8.dp))
-                    .background(Color(0xFFFFF4EC)),
+                    .size(36.dp)
+                    .clip(RoundedCornerShape(BsRadius.sm))
+                    .border(1.dp, BsColors.BorderStrong, RoundedCornerShape(BsRadius.sm))
+                    .clickable(onClick = onQuickStockIn),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
-                    imageVector = Icons.Default.Inventory2,
-                    contentDescription = null,
-                    tint = BrandOrange,
-                    modifier = Modifier.size(32.dp)
+                    imageVector = Icons.Default.Add,
+                    contentDescription = "স্টক যোগ করুন",
+                    tint = BsColors.Ink,
+                    modifier = Modifier.size(18.dp)
                 )
             }
-
-            Spacer(modifier = Modifier.height(6.dp))
-
-            Text(
-                text = item.productName,
-                fontSize = 12.sp,
-                fontWeight = FontWeight.Bold,
-                color = TextDark,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-
-            val gridCodeText = if (!item.barcode.isNullOrBlank()) "${item.sku ?: "SKU"} • ${item.barcode}" else "SKU: ${item.sku ?: "N/A"}"
-            Text(
-                text = gridCodeText,
-                fontSize = 9.sp,
-                color = TextMuted,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-
-            Spacer(modifier = Modifier.height(4.dp))
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = "৳ ${String.format(java.util.Locale.US, "%.2f", item.sellingPrice)}",
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = TextDark
-                )
-
-                Box(
-                    modifier = Modifier
-                        .size(24.dp)
-                        .clip(CircleShape)
-                        .background(BrandOrange)
-                        .clickable(onClick = onQuickStockIn),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Add,
-                        contentDescription = "Add",
-                        tint = Color.White,
-                        modifier = Modifier.size(14.dp)
-                    )
-                }
-            }
-
-            Spacer(modifier = Modifier.height(4.dp))
-
-            Text(
-                text = "স্টক: ${item.quantity.toInt()} ${item.unit}",
-                fontSize = 10.sp,
-                fontWeight = FontWeight.SemiBold,
-                color = if (item.quantity <= item.minStock) BadgeAmberText else BadgeGreenText
-            )
         }
     }
 }

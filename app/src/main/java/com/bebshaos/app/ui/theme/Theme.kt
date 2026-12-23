@@ -1,50 +1,64 @@
 package com.bebshaos.app.ui.theme
 
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 
-private val DarkColorScheme = darkColorScheme(
-    primary = EmeraldPrimary,
+/*
+ * Every Material component (dialogs, menus, date pickers, snackbars) reads this
+ * scheme, so screens that still use stock Material widgets pick up the same
+ * brand, neutrals and radii as the custom ones.
+ *
+ * The app is light-only for now: most screens were drawn for a light canvas, and
+ * a half-dark app looks broken. Dark mode can come back once every screen reads
+ * colours from the theme.
+ */
+private val LightColors = lightColorScheme(
+    primary = BsColors.Brand,
     onPrimary = Color.White,
-    primaryContainer = Slate800,
-    onPrimaryContainer = EmeraldContainer,
-    secondary = CoralSecondary,
+    primaryContainer = BsColors.BrandSubtle,
+    onPrimaryContainer = BsColors.BrandStrong,
+    inversePrimary = BsColors.BrandBorder,
+    secondary = BsColors.InkSecondary,
     onSecondary = Color.White,
-    background = Slate900,
-    surface = Slate800,
-    onBackground = Color.White,
-    onSurface = Color.White,
-    error = ErrorRed
-)
-
-private val LightColorScheme = lightColorScheme(
-    primary = EmeraldDark,
-    onPrimary = Color.White,
-    primaryContainer = EmeraldContainer,
-    onPrimaryContainer = OnEmeraldContainer,
-    secondary = CoralSecondary,
-    onSecondary = Color.White,
-    background = Slate50,
-    surface = Color.White,
-    onBackground = Slate900,
-    onSurface = Slate900,
-    error = ErrorRed,
-    errorContainer = ErrorContainer
+    secondaryContainer = BsColors.SurfaceSunken,
+    onSecondaryContainer = BsColors.Ink,
+    tertiary = BsColors.Success,
+    onTertiary = Color.White,
+    tertiaryContainer = BsColors.SuccessSubtle,
+    onTertiaryContainer = BsColors.Success,
+    background = BsColors.Canvas,
+    onBackground = BsColors.Ink,
+    surface = BsColors.Surface,
+    onSurface = BsColors.Ink,
+    surfaceVariant = BsColors.SurfaceSunken,
+    onSurfaceVariant = BsColors.InkSecondary,
+    surfaceTint = Color.Transparent,
+    inverseSurface = BsColors.InkSurface,
+    inverseOnSurface = Color.White,
+    error = BsColors.Danger,
+    onError = Color.White,
+    errorContainer = BsColors.DangerSubtle,
+    onErrorContainer = BsColors.Danger,
+    outline = BsColors.BorderStrong,
+    outlineVariant = BsColors.Border,
+    scrim = BsColors.Scrim,
+    surfaceBright = BsColors.Surface,
+    surfaceDim = BsColors.SurfaceSunken,
+    surfaceContainerLowest = BsColors.Surface,
+    surfaceContainerLow = BsColors.Surface,
+    surfaceContainer = BsColors.Surface,
+    surfaceContainerHigh = BsColors.Surface,
+    surfaceContainerHighest = BsColors.SurfaceSunken
 )
 
 @Composable
-fun BebshaOSTheme(
-    darkTheme: Boolean = isSystemInDarkTheme(),
-    content: @Composable () -> Unit
-) {
-    val colorScheme = if (darkTheme) DarkColorScheme else LightColorScheme
-
+fun BebshaOSTheme(content: @Composable () -> Unit) {
     MaterialTheme(
-        colorScheme = colorScheme,
+        colorScheme = LightColors,
+        typography = BsTypography,
+        shapes = BsShapes,
         content = content
     )
 }

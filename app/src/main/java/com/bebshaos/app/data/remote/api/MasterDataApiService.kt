@@ -7,6 +7,7 @@ import com.bebshaos.app.data.remote.dto.ProductDto
 import retrofit2.Response
 import retrofit2.http.Body
 import retrofit2.http.GET
+import retrofit2.http.PATCH
 import retrofit2.http.POST
 import retrofit2.http.Path
 import retrofit2.http.Query
@@ -42,8 +43,21 @@ interface MasterDataApiService {
         @Body request: com.bebshaos.app.data.remote.dto.CreateCustomerRequestDto
     ): Response<com.bebshaos.app.data.remote.dto.CustomerCreateResponseDto>
 
+    @PATCH("organizations/{organizationId}/customers/{customerId}")
+    suspend fun updateCustomer(
+        @Path("organizationId") organizationId: String,
+        @Path("customerId") customerId: String,
+        @Body request: com.bebshaos.app.data.remote.dto.UpdateCustomerRequestDto
+    ): Response<com.bebshaos.app.data.remote.dto.CustomerCreateResponseDto>
+
     @POST("products")
     suspend fun createProduct(
+        @Body request: com.bebshaos.app.data.remote.dto.CreateProductRequestDto
+    ): Response<com.bebshaos.app.data.remote.dto.ProductEnvelopeDto>
+
+    @PATCH("products/{id}")
+    suspend fun updateProduct(
+        @Path("id") id: String,
         @Body request: com.bebshaos.app.data.remote.dto.CreateProductRequestDto
     ): Response<com.bebshaos.app.data.remote.dto.ProductEnvelopeDto>
 

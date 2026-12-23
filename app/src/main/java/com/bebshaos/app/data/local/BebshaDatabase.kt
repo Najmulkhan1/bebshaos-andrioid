@@ -24,7 +24,7 @@ import com.bebshaos.app.data.local.entity.SyncQueueEntity
         SyncQueueEntity::class,
         SyncMetadataEntity::class
     ],
-    version = 2,
+    version = 4,
     exportSchema = true
 )
 abstract class BebshaDatabase : RoomDatabase() {
@@ -78,6 +78,32 @@ abstract class BebshaDatabase : RoomDatabase() {
             }
         }
 
+        /** Pharmacy fields on products: batch flag, medicine info, shelf location and packs. */
+        val MIGRATION_2_3 = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE `products` ADD COLUMN `trackBatch` INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("ALTER TABLE `products` ADD COLUMN `genericName` TEXT")
+                db.execSQL("ALTER TABLE `products` ADD COLUMN `strength` TEXT")
+                db.execSQL("ALTER TABLE `products` ADD COLUMN `dosageForm` TEXT")
+                db.execSQL("ALTER TABLE `products` ADD COLUMN `requiresPrescription` INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("ALTER TABLE `products` ADD COLUMN `rack` TEXT")
+                db.execSQL("ALTER TABLE `products` ADD COLUMN `shelfRow` TEXT")
+                db.execSQL("ALTER TABLE `products` ADD COLUMN `unitsJson` TEXT")
+            }
+        }
+
+        /** Gold and silver items: metal, purity, weight, making charge and stone price. */
+        val MIGRATION_3_4 = object : Migration(3, 4) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE `products` ADD COLUMN `metalType` TEXT")
+                db.execSQL("ALTER TABLE `products` ADD COLUMN `metalPurity` TEXT")
+                db.execSQL("ALTER TABLE `products` ADD COLUMN `weightGrams` REAL")
+                db.execSQL("ALTER TABLE `products` ADD COLUMN `makingChargeType` TEXT")
+                db.execSQL("ALTER TABLE `products` ADD COLUMN `makingCharge` REAL")
+                db.execSQL("ALTER TABLE `products` ADD COLUMN `stonePrice` REAL")
+            }
+        }
+
         @Volatile
         private var INSTANCE: BebshaDatabase? = null
 
@@ -88,7 +114,7 @@ abstract class BebshaDatabase : RoomDatabase() {
                     BebshaDatabase::class.java,
                     DATABASE_NAME
                 )
-                    .addMigrations(MIGRATION_1_2)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
                     .build().also { INSTANCE = it }
             }
         }

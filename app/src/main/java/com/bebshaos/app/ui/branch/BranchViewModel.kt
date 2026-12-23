@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.bebshaos.app.data.local.SecureStorage
 import com.bebshaos.app.domain.model.Branch
+import com.bebshaos.app.domain.repository.OperationsRepository
 import com.bebshaos.app.domain.repository.SalesRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -26,12 +27,18 @@ data class BranchUiState(
     val nameError: String? = null,
     val codeError: String? = null,
     val errorMessage: String? = null,
-    val successMessage: String? = null
+    val successMessage: String? = null,
+    val editingBranch: Branch? = null,
+    val editNameInput: String = "",
+    val editCodeInput: String = "",
+    val archiveTarget: Branch? = null,
+    val isActionWorking: Boolean = false
 )
 
 class BranchViewModel(
     private val salesRepository: SalesRepository,
-    private val secureStorage: SecureStorage
+    private val secureStorage: SecureStorage,
+    private val operationsRepository: OperationsRepository? = null
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(BranchUiState())
@@ -157,13 +164,71 @@ class BranchViewModel(
         }
     }
 
+    // ─── Edit & archive (website parity) ─────────────────────────────────────
+
+    val canManageBranches: Boolean get() = operationsRepository != null
+
+    fun startEditBranch(branch: Branch) = _uiState.update {
+        it.copy(editingBranch = branch, editNameInput = branch.name, editCodeInput = branch.code.orEmpty())
+    }
+
+    fun onEditNameChange(value: String) = _uiState.update { it.copy(editNameInput = value) }
+    fun onEditCodeChange(value: String) = _uiState.update { it.copy(editCodeInput = value.uppercase()) }
+    fun dismissEditBranch() = _uiState.update { it.copy(editingBranch = null) }
+
+    fun saveBranchEdit() {
+        val repo = operationsRepository ?: return
+        val orgId = secureStorage.getActiveOrganizationId() ?: return
+        val state = _uiState.value
+        val branch = state.editingBranch ?: return
+        if (state.editNameInput.isBlank()) {
+            _uiState.update { it.copy(errorMessage = "শাখার নাম লাগবে") }
+            return
+        }
+        _uiState.update { it.copy(isActionWorking = true) }
+        viewModelScope.launch {
+            repo.updateBranch(orgId, branch.id, state.editNameInput, state.editCodeInput, null, null)
+                .onSuccess {
+                    _uiState.update { it.copy(isActionWorking = false, editingBranch = null, successMessage = "শাখা আপডেট হয়েছে") }
+                    loadBranches()
+                }
+                .onFailure { e -> _uiState.update { it.copy(isActionWorking = false, errorMessage = e.message) } }
+        }
+    }
+
+    fun requestArchiveBranch(branch: Branch) {
+        if (branch.isDefault) {
+            _uiState.update { it.copy(errorMessage = "প্রধান শাখা বন্ধ করা যায় না। আগে অন্য শাখাকে প্রধান করুন।") }
+            return
+        }
+        _uiState.update { it.copy(archiveTarget = branch) }
+    }
+
+    fun dismissArchiveBranch() = _uiState.update { it.copy(archiveTarget = null) }
+
+    fun confirmArchiveBranch() {
+        val repo = operationsRepository ?: return
+        val orgId = secureStorage.getActiveOrganizationId() ?: return
+        val branch = _uiState.value.archiveTarget ?: return
+        _uiState.update { it.copy(isActionWorking = true) }
+        viewModelScope.launch {
+            repo.archiveBranch(orgId, branch.id)
+                .onSuccess {
+                    _uiState.update { it.copy(isActionWorking = false, archiveTarget = null, successMessage = "${branch.name} বন্ধ করা হয়েছে") }
+                    loadBranches()
+                }
+                .onFailure { e -> _uiState.update { it.copy(isActionWorking = false, archiveTarget = null, errorMessage = e.message) } }
+        }
+    }
+
     class Factory(
         private val salesRepository: SalesRepository,
-        private val secureStorage: SecureStorage
+        private val secureStorage: SecureStorage,
+        private val operationsRepository: OperationsRepository? = null
     ) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>): T {
-            return BranchViewModel(salesRepository, secureStorage) as T
+            return BranchViewModel(salesRepository, secureStorage, operationsRepository) as T
         }
     }
 }

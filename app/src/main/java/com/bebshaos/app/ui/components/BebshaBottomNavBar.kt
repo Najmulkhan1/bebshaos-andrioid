@@ -33,6 +33,11 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.ui.draw.clip
+import com.bebshaos.app.ui.theme.BsColors
 
 import androidx.compose.material.icons.automirrored.filled.TrendingUp
 import androidx.compose.material.icons.automirrored.outlined.TrendingUp
@@ -56,16 +61,16 @@ fun BebshaBottomNavBar(
     onTabSelected: (AppNavTab) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val activeColor = Color(0xFFD97706)   // Warm Terracotta / Orange matching mockup active tab
-    val inactiveColor = Color(0xFF78716C) // Soft stone gray for inactive icons matching mockup
+    val activeColor = BsColors.BrandStrong
+    val inactiveColor = BsColors.InkMuted
 
+    Column(modifier = modifier.fillMaxWidth().background(BsColors.Surface)) {
+    HorizontalDivider(thickness = 1.dp, color = BsColors.Border)
     Row(
-        modifier = modifier
+        modifier = Modifier
             .fillMaxWidth()
-            .background(Color(0xFFFCFBF9))
-            .border(width = 1.dp, color = Color(0xFFECE7E0))
             .navigationBarsPadding()
-            .padding(top = 6.dp, bottom = 4.dp),
+            .padding(top = 4.dp, bottom = 2.dp),
         horizontalArrangement = Arrangement.SpaceAround,
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -80,7 +85,7 @@ fun BebshaBottomNavBar(
         )
 
         BottomNavItem(
-            label = "বিক্রি (POS)",
+            label = "বিক্রি",
             icon = if (currentTab == AppNavTab.SALES) Icons.Filled.ShoppingCart else Icons.Outlined.ShoppingCart,
             isSelected = currentTab == AppNavTab.SALES,
             activeColor = activeColor,
@@ -90,7 +95,7 @@ fun BebshaBottomNavBar(
         )
 
         BottomNavItem(
-            label = "ইনভেন্টরি",
+            label = "স্টক",
             icon = if (currentTab == AppNavTab.INVENTORY) Icons.Filled.Inventory2 else Icons.Outlined.Inventory2,
             isSelected = currentTab == AppNavTab.INVENTORY,
             activeColor = activeColor,
@@ -119,6 +124,7 @@ fun BebshaBottomNavBar(
             modifier = Modifier.weight(1f)
         )
     }
+    }
 }
 
 @Composable
@@ -144,18 +150,26 @@ private fun BottomNavItem(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = label,
-            tint = if (isSelected) activeColor else inactiveColor,
-            modifier = Modifier.size(24.dp)
-        )
+        Box(
+            modifier = Modifier
+                .clip(RoundedCornerShape(50))
+                .background(if (isSelected) BsColors.BrandSubtle else Color.Transparent)
+                .padding(horizontal = 18.dp, vertical = 4.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = if (isSelected) activeColor else inactiveColor,
+                modifier = Modifier.size(22.dp)
+            )
+        }
         Text(
             text = label,
             color = if (isSelected) activeColor else inactiveColor,
-            fontSize = 11.sp,
-            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-            modifier = Modifier.padding(top = 3.dp)
+            fontSize = 11.5.sp,
+            fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
+            modifier = Modifier.padding(top = 2.dp)
         )
     }
 }

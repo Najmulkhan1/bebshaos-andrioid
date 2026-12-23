@@ -122,6 +122,39 @@ class LoginViewModel(
         }
     }
 
+    fun submitGoogleIdToken(idToken: String) {
+        if (_uiState.value.isLoading) return
+
+        viewModelScope.launch {
+            _uiState.update { it.copy(isLoading = true, errorMessage = null, successNotice = null) }
+
+            val result = authRepository.loginWithGoogle(idToken)
+
+            result.fold(
+                onSuccess = {
+                    _uiState.update { it.copy(isLoading = false, isSuccess = true) }
+                },
+                onFailure = { error ->
+                    _uiState.update {
+                        it.copy(
+                            isLoading = false,
+                            errorMessage = error.localizedMessage ?: "Google লগইন ব্যর্থ হয়েছে"
+                        )
+                    }
+                }
+            )
+        }
+    }
+
+    fun onGoogleSignInError(message: String) {
+        _uiState.update {
+            it.copy(
+                isLoading = false,
+                errorMessage = message
+            )
+        }
+    }
+
     // --- Registration Handlers ---
 
     fun onStoreNameChanged(newName: String) {
@@ -132,6 +165,10 @@ class LoginViewModel(
                 errorMessage = null
             )
         }
+    }
+
+    fun onBusinessTypeChanged(value: String) {
+        _uiState.update { it.copy(businessType = value) }
     }
 
     fun onOwnerNameChanged(newName: String) {
@@ -334,7 +371,8 @@ class LoginViewModel(
 
             // 3. Create Store (Organization)
             val orgRes = authRepository.createOrganization(
-                name = currentState.storeName.trim()
+                name = currentState.storeName.trim(),
+                businessType = currentState.businessType
             )
 
             // Even if org creation was already completed or returned an org, we are logged in with active org

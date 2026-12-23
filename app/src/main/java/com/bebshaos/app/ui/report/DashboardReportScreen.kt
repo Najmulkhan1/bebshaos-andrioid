@@ -75,6 +75,13 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.bebshaos.app.ui.components.AppNavTab
 import com.bebshaos.app.ui.components.BebshaBottomNavBar
+import com.bebshaos.app.data.local.SecureStorage
+import com.bebshaos.app.data.remote.api.FinanceApiService
+import com.bebshaos.app.data.remote.dto.ReportSalesDataDto
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.HorizontalDivider
 
 // Visual palette matching BebshaOS Executive Dashboard Mockup
 private val BgCanvas = Color(0xFFF9F7F4)
@@ -90,6 +97,8 @@ private val GreenGrowth = Color(0xFF16A34A)
 @Composable
 fun DashboardReportScreen(
     viewModel: ReportViewModel,
+    financeApiService: FinanceApiService? = null,
+    secureStorage: SecureStorage? = null,
     onNavigateBack: () -> Unit,
     onNavigateToSales: () -> Unit = {},
     onNavigateToProducts: () -> Unit = {},
@@ -102,6 +111,26 @@ fun DashboardReportScreen(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     var branchMenuExpanded by remember { mutableStateOf(false) }
+
+    var detailedSales by remember { mutableStateOf<ReportSalesDataDto?>(null) }
+    var salesDetailFilter by remember { mutableStateOf("ALL") } // ALL, CASH, DUE
+    val orgId = remember(secureStorage) { secureStorage?.getActiveOrganizationId() ?: "" }
+
+    LaunchedEffect(orgId, state.startDate, state.endDate, state.selectedBranchId, financeApiService) {
+        if (financeApiService != null && orgId.isNotBlank()) {
+            try {
+                val res = financeApiService.getSalesSummaryReport(
+                    organizationId = orgId,
+                    startDate = state.startDate,
+                    endDate = state.endDate,
+                    branchId = state.selectedBranchId
+                )
+                if (res.isSuccessful) {
+                    detailedSales = res.body()?.data
+                }
+            } catch (_: Exception) {}
+        }
+    }
 
     Scaffold(
         bottomBar = {
@@ -1161,6 +1190,142 @@ fun DashboardReportScreen(
                                                 fontWeight = FontWeight.Bold,
                                                 color = TextDark
                                             )
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+                        // Card 3: বিক্রির বিস্তারিত তালিকা (POS + হিসাবের খাতা)
+                        detailedSales?.let { salesData ->
+                            Spacer(modifier = Modifier.height(4.dp))
+                            Card(
+                                shape = RoundedCornerShape(16.dp),
+                                colors = CardDefaults.cardColors(containerColor = BgCard),
+                                border = androidx.compose.foundation.BorderStroke(1.dp, BorderColor),
+                                elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Column(
+                                    modifier = Modifier.padding(14.dp),
+                                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                                ) {
+                                    Text(
+                                        text = "বিক্রির বিস্তারিত তালিকা (POS ও খাতা)",
+                                        fontSize = 14.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = TextDark
+                                    )
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                    ) {
+                                        Column(
+                                            modifier = Modifier
+                                                .weight(1f)
+                                                .background(Color(0xFFECFDF5), RoundedCornerShape(10.dp))
+                                                .padding(8.dp)
+                                        ) {
+                                            Text("নগদ বিক্রি", fontSize = 10.sp, color = Color(0xFF047857))
+                                            Text(
+                                                "৳${salesData.summary.totalPaid.toInt()}",
+                                                fontSize = 13.sp,
+                                                fontWeight = FontWeight.Bold,
+                                                color = Color(0xFF065F46)
+                                            )
+                                        }
+                                        Column(
+                                            modifier = Modifier
+                                                .weight(1f)
+                                                .background(Color(0xFFFEF2F2), RoundedCornerShape(10.dp))
+                                                .padding(8.dp)
+                                        ) {
+                                            Text("বাকিতে বিক্রি", fontSize = 10.sp, color = Color(0xFFB91C1C))
+                                            Text(
+                                                "৳${salesData.summary.totalDue.toInt()}",
+                                                fontSize = 13.sp,
+                                                fontWeight = FontWeight.Bold,
+                                                color = Color(0xFF991B1B)
+                                            )
+                                        }
+                                        Column(
+                                            modifier = Modifier
+                                                .weight(1f)
+                                                .background(Color(0xFFFFF7ED), RoundedCornerShape(10.dp))
+                                                .padding(8.dp)
+                                        ) {
+                                            Text("মোট বিক্রি", fontSize = 10.sp, color = BrandOrange)
+                                            Text(
+                                                "৳${salesData.summary.totalSales.toInt()}",
+                                                fontSize = 13.sp,
+                                                fontWeight = FontWeight.Bold,
+                                                color = TextDark
+                                            )
+                                        }
+                                    }
+
+                                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                        listOf("ALL" to "সব", "CASH" to "নগদ", "DUE" to "বাকি").forEach { (k, label) ->
+                                            FilterChip(
+                                                selected = salesDetailFilter == k,
+                                                onClick = { salesDetailFilter = k },
+                                                label = { Text(label, fontSize = 11.sp) },
+                                                colors = FilterChipDefaults.filterChipColors(
+                                                    selectedContainerColor = BrandOrange.copy(alpha = 0.15f),
+                                                    selectedLabelColor = BrandOrange
+                                                )
+                                            )
+                                        }
+                                    }
+
+                                    val filteredDetails = salesData.entries.filter { item ->
+                                        when (salesDetailFilter) {
+                                            "CASH" -> item.paidAmount > 0.0
+                                            "DUE" -> item.dueAmount > 0.0
+                                            else -> true
+                                        }
+                                    }
+
+                                    if (filteredDetails.isEmpty()) {
+                                        Text(
+                                            "এই ফিল্টারে কোনো বিক্রি পাওয়া যায়নি",
+                                            fontSize = 12.sp,
+                                            color = TextMuted
+                                        )
+                                    } else {
+                                        filteredDetails.take(30).forEachIndexed { index, item ->
+                                            if (index > 0) HorizontalDivider(color = BorderColor)
+                                            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                                Row(
+                                                    modifier = Modifier.fillMaxWidth(),
+                                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                                    verticalAlignment = Alignment.CenterVertically
+                                                ) {
+                                                    Text(
+                                                        text = "${item.reference} (${if (item.source == "POS") "POS" else "খাতা"})",
+                                                        fontSize = 12.sp,
+                                                        fontWeight = FontWeight.SemiBold,
+                                                        color = TextDark
+                                                    )
+                                                    Text(
+                                                        text = "মোট: ৳${item.totalAmount.toInt()}",
+                                                        fontSize = 12.sp,
+                                                        fontWeight = FontWeight.Bold,
+                                                        color = TextDark
+                                                    )
+                                                }
+                                                if (!item.customerName.isNullOrBlank()) {
+                                                    Text("কাস্টমার: ${item.customerName}", fontSize = 11.sp, color = TextMuted)
+                                                }
+                                                if (item.itemsSummary.isNotBlank()) {
+                                                    Text("পণ্য: ${item.itemsSummary}", fontSize = 11.sp, color = TextMuted)
+                                                }
+                                                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                                    Text("নগদ: ৳${item.paidAmount.toInt()}", fontSize = 11.sp, color = Color(0xFF047857))
+                                                    Text("বাকি: ৳${item.dueAmount.toInt()}", fontSize = 11.sp, color = Color(0xFFB91C1C))
+                                                    Text(item.date.take(10), fontSize = 10.sp, color = TextLight)
+                                                }
+                                            }
                                         }
                                     }
                                 }

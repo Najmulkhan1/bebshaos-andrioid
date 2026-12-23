@@ -1,5 +1,6 @@
 package com.bebshaos.app.data.local.entity
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.Index
 import androidx.room.PrimaryKey
@@ -54,7 +55,26 @@ data class ProductEntity(
     val status: String,
     val createdAt: String?,
     val updatedAt: String?,
-    val syncedAt: Long = System.currentTimeMillis()
+    val syncedAt: Long = System.currentTimeMillis(),
+    // Pharmacy fields (added in DB version 3)
+    @ColumnInfo(defaultValue = "0")
+    val trackBatch: Boolean = false,
+    val genericName: String? = null,
+    val strength: String? = null,
+    val dosageForm: String? = null,
+    @ColumnInfo(defaultValue = "0")
+    val requiresPrescription: Boolean = false,
+    val rack: String? = null,
+    val shelfRow: String? = null,
+    /** Packs as JSON: [{"name":"পাতা","factor":10,"barcode":null}] */
+    val unitsJson: String? = null,
+    // Gold/silver fields (added in DB version 4)
+    val metalType: String? = null,
+    val metalPurity: String? = null,
+    val weightGrams: Double? = null,
+    val makingChargeType: String? = null,
+    val makingCharge: Double? = null,
+    val stonePrice: Double? = null
 )
 
 @Entity(

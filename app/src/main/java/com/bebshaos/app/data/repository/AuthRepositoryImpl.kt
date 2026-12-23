@@ -3,6 +3,8 @@ package com.bebshaos.app.data.repository
 import com.bebshaos.app.data.local.SecureStorage
 import com.bebshaos.app.data.remote.api.AuthApiService
 import com.bebshaos.app.data.remote.dto.CreateOrganizationRequestDto
+import com.bebshaos.app.data.remote.dto.DeleteAccountRequestDto
+import com.bebshaos.app.data.remote.dto.GoogleLoginRequestDto
 import com.bebshaos.app.data.remote.dto.LoginRequestDto
 import com.bebshaos.app.data.remote.dto.PasswordResetConfirmDto
 import com.bebshaos.app.data.remote.dto.PasswordResetRequestDto
@@ -80,7 +82,8 @@ class AuthRepositoryImpl(
                 name = activeOrgName ?: "My Business",
                 slug = activeOrgSlug ?: activeOrgId,
                 status = "ACTIVE",
-                roleName = activeOrgRole
+                roleName = activeOrgRole,
+                businessType = secureStorage.getActiveOrganizationBusinessType() ?: "RETAIL"
             )
             _activeOrganizationState.value = restoredOrg
             _organizationsState.value = listOf(restoredOrg)
@@ -108,44 +111,60 @@ class AuthRepositoryImpl(
             val response = authApiService.login(
                 LoginRequestDto(email = email.trim(), password = password)
             )
-
-            if (!response.isSuccessful || response.body() == null) {
-                val errorMsg = parseErrorMessage(response.errorBody()?.string()) ?: "Login failed (${response.code()})"
-                return@withContext Result.failure(Exception(errorMsg))
-            }
-
-            val envelope = response.body()
-            val body = envelope?.data
-            if (body == null) {
-                val errorMsg = envelope?.message ?: parseErrorMessage(response.errorBody()?.string()) ?: "Login failed (${response.code()})"
-                return@withContext Result.failure(Exception(errorMsg))
-            }
-            val resolvedSessionId = JwtHelper.extractSessionId(body.accessToken) ?: ""
-
-            // Securely persist credentials
-            secureStorage.saveTokens(
-                accessToken = body.accessToken,
-                refreshToken = body.refreshToken,
-                sessionId = resolvedSessionId
-            )
-
-            val session = AuthSession(
-                accessToken = body.accessToken,
-                refreshToken = body.refreshToken,
-                sessionId = resolvedSessionId
-            )
-            _sessionState.value = session
-
-            // Fetch user profile
-            fetchCurrentUser()
-
-            // Fetch organizations right after authentication
-            fetchOrganizations()
-
-            Result.success(_sessionState.value ?: session)
+            handleAuthResponse(response)
         } catch (e: Exception) {
             Result.failure(e)
         }
+    }
+
+    override suspend fun loginWithGoogle(idToken: String): Result<AuthSession> = withContext(Dispatchers.IO) {
+        try {
+            val response = authApiService.googleLogin(
+                GoogleLoginRequestDto(idToken = idToken)
+            )
+            handleAuthResponse(response)
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
+    private suspend fun handleAuthResponse(
+        response: retrofit2.Response<com.bebshaos.app.data.remote.dto.ApiEnvelope<com.bebshaos.app.data.remote.dto.AuthResponseDto>>
+    ): Result<AuthSession> {
+        if (!response.isSuccessful || response.body() == null) {
+            val errorMsg = parseErrorMessage(response.errorBody()?.string()) ?: "Login failed (${response.code()})"
+            return Result.failure(Exception(errorMsg))
+        }
+
+        val envelope = response.body()
+        val body = envelope?.data
+        if (body == null) {
+            val errorMsg = envelope?.message ?: parseErrorMessage(response.errorBody()?.string()) ?: "Login failed (${response.code()})"
+            return Result.failure(Exception(errorMsg))
+        }
+        val resolvedSessionId = JwtHelper.extractSessionId(body.accessToken) ?: ""
+
+        // Securely persist credentials
+        secureStorage.saveTokens(
+            accessToken = body.accessToken,
+            refreshToken = body.refreshToken,
+            sessionId = resolvedSessionId
+        )
+
+        val session = AuthSession(
+            accessToken = body.accessToken,
+            refreshToken = body.refreshToken,
+            sessionId = resolvedSessionId
+        )
+        _sessionState.value = session
+
+        // Fetch user profile
+        fetchCurrentUser()
+
+        // Fetch organizations right after authentication
+        fetchOrganizations()
+
+        return Result.success(_sessionState.value ?: session)
     }
 
     override suspend fun register(name: String, email: String, password: String): Result<RegisterResponseDto> = withContext(Dispatchers.IO) {
@@ -209,10 +228,10 @@ class AuthRepositoryImpl(
         }
     }
 
-    override suspend fun createOrganization(name: String): Result<Organization> = withContext(Dispatchers.IO) {
+    override suspend fun createOrganization(name: String, businessType: String): Result<Organization> = withContext(Dispatchers.IO) {
         try {
             val response = authApiService.createOrganization(
-                CreateOrganizationRequestDto(name = name.trim())
+                CreateOrganizationRequestDto(name = name.trim(), businessType = businessType.takeIf { it != "RETAIL" })
             )
 
             val dto = response.body()?.data
@@ -222,7 +241,8 @@ class AuthRepositoryImpl(
                     name = dto.name,
                     slug = dto.slug,
                     status = dto.status,
-                    roleName = dto.members?.firstOrNull()?.role?.name ?: "OWNER"
+                    roleName = dto.members?.firstOrNull()?.role?.name ?: "OWNER",
+                    businessType = dto.businessType
                 )
 
                 val updatedList = _organizationsState.value.filter { it.id != org.id } + org
@@ -271,6 +291,24 @@ class AuthRepositoryImpl(
         }
     }
 
+    override suspend fun deleteAccount(password: String?): Result<Unit> = withContext(Dispatchers.IO) {
+        try {
+            val response = authApiService.deleteAccount(
+                DeleteAccountRequestDto(password = password?.takeIf { it.isNotBlank() })
+            )
+            if (!response.isSuccessful) {
+                val errorMsg = parseErrorMessage(response.errorBody()?.string())
+                    ?: response.body()?.message
+                    ?: "Failed to delete account (${response.code()})"
+                return@withContext Result.failure(Exception(errorMsg))
+            }
+            clearSession()
+            Result.success(Unit)
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
     override suspend fun fetchCurrentUser(): Result<UserProfile> = withContext(Dispatchers.IO) {
         try {
             val response = authApiService.getMe()
@@ -306,7 +344,8 @@ class AuthRepositoryImpl(
                         name = dto.name,
                         slug = dto.slug,
                         status = dto.status,
-                        roleName = dto.members?.firstOrNull()?.role?.name
+                        roleName = dto.members?.firstOrNull()?.role?.name,
+                        businessType = dto.businessType
                     )
                 }
                 _organizationsState.value = orgs
@@ -354,6 +393,7 @@ class AuthRepositoryImpl(
             slug = organization.slug,
             roleName = organization.roleName
         )
+        secureStorage.saveActiveOrganizationBusinessType(organization.businessType)
         _activeOrganizationState.value = organization
         _sessionState.value = _sessionState.value?.copy(activeOrganizationId = organization.id)
     }

@@ -101,7 +101,15 @@ class AppContainer(private val context: Context) {
             productDao = database.productDao(),
             customerDao = database.customerDao(),
             syncQueueDao = database.syncQueueDao(),
-            json = json
+            json = json,
+            metalRates = metalRateRepository::observeRates
+        )
+    }
+
+    val metalRateRepository: com.bebshaos.app.domain.repository.MetalRateRepository by lazy {
+        com.bebshaos.app.data.repository.MetalRateRepositoryImpl(
+            api = retrofit.create(com.bebshaos.app.data.remote.api.MetalRateApiService::class.java),
+            prefs = context.getSharedPreferences("bebshaos_metal_rates", Context.MODE_PRIVATE)
         )
     }
 
@@ -143,6 +151,18 @@ class AppContainer(private val context: Context) {
 
     val financeRepository: com.bebshaos.app.domain.repository.FinanceRepository by lazy {
         com.bebshaos.app.data.repository.FinanceRepositoryImpl(financeApiService)
+    }
+
+    val operationsApiService: com.bebshaos.app.data.remote.api.OperationsApiService by lazy {
+        retrofit.create(com.bebshaos.app.data.remote.api.OperationsApiService::class.java)
+    }
+
+    val operationsRepository: com.bebshaos.app.domain.repository.OperationsRepository by lazy {
+        com.bebshaos.app.data.repository.OperationsRepositoryImpl(
+            api = operationsApiService,
+            productDao = database.productDao(),
+            customerDao = database.customerDao()
+        )
     }
 
     val notificationApiService: com.bebshaos.app.data.remote.api.NotificationApiService by lazy {

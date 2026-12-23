@@ -51,7 +51,9 @@ import java.util.Locale
 fun SupplierListScreen(
     viewModel: SupplierViewModel,
     onNavigateBack: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onSupplierClick: (String) -> Unit = {},
+    onOpenArchived: (() -> Unit)? = null
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
 
@@ -65,6 +67,9 @@ fun SupplierListScreen(
                     }
                 },
                 actions = {
+                    if (onOpenArchived != null) {
+                        androidx.compose.material3.TextButton(onClick = onOpenArchived) { Text("আর্কাইভ") }
+                    }
                     IconButton(onClick = { viewModel.loadSuppliers() }, enabled = !state.isLoading) {
                         if (state.isLoading) {
                             CircularProgressIndicator(
@@ -126,7 +131,7 @@ fun SupplierListScreen(
                     modifier = Modifier.fillMaxSize()
                 ) {
                     items(state.suppliers, key = { it.id }) { supplier ->
-                        SupplierItemCard(supplier = supplier)
+                        SupplierItemCard(supplier = supplier, onClick = { onSupplierClick(supplier.id) })
                     }
                 }
             }
@@ -149,8 +154,9 @@ fun SupplierListScreen(
 }
 
 @Composable
-fun SupplierItemCard(supplier: Supplier) {
+fun SupplierItemCard(supplier: Supplier, onClick: () -> Unit = {}) {
     Card(
+        onClick = onClick,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
         modifier = Modifier.fillMaxWidth()

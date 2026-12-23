@@ -1,3 +1,4 @@
 <resources>
     <string name="app_name">Bebsha OS</string>
+    <string name="google_web_client_id" translatable="false">1003425667917-6k9hibnthg22lkfsui76qb5d4iids5a2.apps.googleusercontent.com</string>
 </resources>

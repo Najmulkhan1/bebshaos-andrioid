@@ -9,6 +9,11 @@ data class LoginRequestDto(
 )
 
 @Serializable
+data class GoogleLoginRequestDto(
+    val idToken: String
+)
+
+@Serializable
 data class RegisterRequestDto(
     val name: String,
     val email: String,
@@ -34,7 +39,8 @@ data class ResendOtpRequestDto(
 
 @Serializable
 data class CreateOrganizationRequestDto(
-    val name: String
+    val name: String,
+    val businessType: String? = null
 )
 
 @Serializable
@@ -91,6 +97,7 @@ data class OrganizationDto(
     val name: String,
     val slug: String,
     val status: String,
+    val businessType: String = "RETAIL",
     val members: List<OrganizationMemberDto>? = null
 )
 
@@ -115,4 +122,9 @@ data class PasswordResetVerifyResponseDto(
 data class PasswordResetConfirmDto(
     val resetToken: String,
     val newPassword: String
+)
+
+@Serializable
+data class DeleteAccountRequestDto(
+    val password: String? = null
 )
