@@ -188,15 +188,17 @@ fun ReceiptScreen(
                                 )
                             }
                             item.metal?.let { m ->
+                                fun taka(v: java.math.BigDecimal) = "৳${v.setScale(2, java.math.RoundingMode.HALF_UP).toPlainString()}"
                                 val charges = listOfNotNull(
-                                    m.ratePerBhori?.let { "রেট/ভরি ৳${it.toPlainString()}" },
-                                    m.makingCharge?.takeIf { it.signum() > 0 }?.let { "মজুরি ৳${it.toPlainString()}" },
-                                    m.stonePrice?.takeIf { it.signum() > 0 }?.let { "পাথর ৳${it.toPlainString()}" }
+                                    m.ratePerBhori?.let { "রেট/ভরি ${taka(it)}" },
+                                    m.makingCharge?.takeIf { it.signum() > 0 }?.let { "মজুরি ${taka(it)}" },
+                                    m.stonePrice?.takeIf { it.signum() > 0 }?.let { "পাথর ${taka(it)}" }
                                 ).joinToString(" · ")
                                 Text(
                                     text = "${Jewellery.metalLabel(m.type, m.purity)} · ${Jewellery.weightLabel(m.weightGrams)}" +
                                         if (charges.isEmpty()) "" else "\n$charges",
-                                    style = MaterialTheme.typography.bodySmall
+                                    style = MaterialTheme.typography.bodySmall,
+                                    modifier = Modifier.fillMaxWidth()
                                 )
                             }
                             Spacer(modifier = Modifier.height(4.dp))
