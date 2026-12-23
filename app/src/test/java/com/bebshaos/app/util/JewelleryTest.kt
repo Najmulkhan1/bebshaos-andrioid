@@ -53,4 +53,18 @@ class JewelleryTest {
         assertTrue(Jewellery.isStale(rates, LocalDate.of(2026, 12, 24), dhaka))
         assertTrue(Jewellery.isStale(emptyList()))
     }
+
+    @Test
+    fun `price table steps add up to a bhori and match the weight price`() {
+        val rate = BigDecimal("200504")
+        assertEquals("12531.50", Jewellery.pointsPrice(60, rate).toPlainString())
+        assertEquals("2088.58", Jewellery.pointsPrice(10, rate).toPlainString())
+        assertEquals("208.86", Jewellery.pointsPrice(1, rate).toPlainString())
+        assertEquals("17189.99", total("1", "200504", null, "0"))
+        for ((points, _, _) in Jewellery.weightSteps) {
+            val grams = Jewellery.bhoriToGrams(BhoriWeight(point = points)).toPlainString()
+            val diff = Jewellery.pointsPrice(points, rate) - BigDecimal(total(grams, "200504", null, "0"))
+            assertTrue("$points points", diff.abs() < BigDecimal.ONE)
+        }
+    }
 }
