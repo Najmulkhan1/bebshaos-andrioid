@@ -89,6 +89,17 @@ class PosViewModel(
         }
     }
 
+    /**
+     * Brings in products and customers added elsewhere, so a phone that just signed in can sell
+     * straight away. Offline this fails quietly and the lists on the device stay in use.
+     */
+    fun refreshCatalog() {
+        val orgId = activeOrgId
+        if (orgId.isBlank()) return
+        viewModelScope.launch { masterDataRepository.refreshProducts(orgId) }
+        viewModelScope.launch { masterDataRepository.refreshCustomers(orgId) }
+    }
+
     /** Offline this fails quietly and the last known rates stay in use. */
     fun refreshMetalRates() {
         val repo = metalRateRepository ?: return

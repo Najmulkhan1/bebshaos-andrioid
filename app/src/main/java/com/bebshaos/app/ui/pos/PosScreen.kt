@@ -143,6 +143,7 @@ fun PosScreen(
     // Refresh inventory stocks on entry
     LaunchedEffect(Unit) {
         viewModel.loadInventoryStock()
+        viewModel.refreshCatalog()
         viewModel.refreshMetalRates()
     }
 

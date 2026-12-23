@@ -22,7 +22,8 @@ data class ReceiptUiState(
     val sale: SaleRecord? = null,
     val isLoading: Boolean = false,
     val errorMessage: String? = null,
-    val organizationName: String = "BebshaOS Business",
+    /** The shop's own name, at the top of the receipt and the printed slip. */
+    val organizationName: String = "BebshaOS",
     val paperWidth: PrinterPaperWidth = PrinterPaperWidth.WIDTH_58MM,
     val pairedDevices: List<BluetoothPrinterDevice> = emptyList(),
     val selectedDevice: BluetoothPrinterDevice? = null,
@@ -40,7 +41,12 @@ class ReceiptViewModel(
     private val secureStorage: SecureStorage
 ) : ViewModel() {
 
-    private val _uiState = MutableStateFlow(ReceiptUiState(sale = initialSale))
+    private val _uiState = MutableStateFlow(
+        ReceiptUiState(
+            sale = initialSale,
+            organizationName = secureStorage.getActiveOrganizationName()?.takeIf { it.isNotBlank() } ?: "BebshaOS"
+        )
+    )
     val uiState: StateFlow<ReceiptUiState> = _uiState.asStateFlow()
 
     init {

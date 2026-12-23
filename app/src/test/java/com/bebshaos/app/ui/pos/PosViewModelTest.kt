@@ -235,4 +235,17 @@ class PosViewModelTest {
         viewModel.addProductToCart(com.bebshaos.app.util.Jewellery.withPrice(ring, rates))
         assertEquals(BigDecimal("200000.00"), viewModel.uiState.value.cart.grandTotal)
     }
+
+    @Test
+    fun `opening the POS brings in products and customers`() = runTest {
+        every { secureStorage.getActiveOrganizationId() } returns "org-1"
+        coEvery { masterDataRepository.refreshProducts(any()) } returns Result.failure(java.io.IOException("offline"))
+        coEvery { masterDataRepository.refreshCustomers(any()) } returns Result.success(Unit)
+        val viewModel = PosViewModel(masterDataRepository, salesRepository, secureStorage)
+        viewModel.refreshCatalog()
+        advanceUntilIdle()
+        coVerify(exactly = 1) { masterDataRepository.refreshProducts("org-1") }
+        coVerify(exactly = 1) { masterDataRepository.refreshCustomers("org-1") }
+        assertNull(viewModel.uiState.value.submissionError)
+    }
 }

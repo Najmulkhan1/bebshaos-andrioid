@@ -191,11 +191,22 @@ class MasterDataRepositoryImpl(
         }
     }
 
+    /** Records edited on this device that the server hasn't received yet; a refresh must not undo them. */
+    private suspend fun unsyncedIds(organizationId: String, type: SyncQueueEntityType): Set<String> {
+        val queue = syncQueueDao ?: return emptySet()
+        return listOf(SyncQueueStatus.PENDING, SyncQueueStatus.PROCESSING)
+            .flatMap { queue.getOperationsByStatus(organizationId, it, limit = 500) }
+            .filter { it.entityType == type }
+            .mapNotNull { it.serverId }
+            .toSet()
+    }
+
     override suspend fun refreshProducts(organizationId: String): Result<Unit> = withContext(Dispatchers.IO) {
         try {
             val response = masterDataApiService.getProducts(page = 1, limit = 100)
             if (response.isSuccessful && response.body() != null) {
-                val dtos = response.body()!!.data
+                val unsynced = unsyncedIds(organizationId, SyncQueueEntityType.PRODUCT)
+                val dtos = response.body()!!.data.filterNot { it.id in unsynced }
                 if (dtos.isNotEmpty()) {
                     val localPacks = productDao.getProductsList(organizationId).associate { it.id to it.unitsJson }
                     val entities = dtos.map { dto -> dto.toEntity(organizationId, existingUnitsJson = localPacks[dto.id]) }
@@ -215,7 +226,8 @@ class MasterDataRepositoryImpl(
         try {
             val response = masterDataApiService.getCustomers(organizationId = organizationId, page = 1, limit = 100)
             if (response.isSuccessful && response.body() != null) {
-                val dtos = response.body()!!.data
+                val unsynced = unsyncedIds(organizationId, SyncQueueEntityType.CUSTOMER)
+                val dtos = response.body()!!.data.filterNot { it.id in unsynced }
                 if (dtos.isNotEmpty()) {
                     val entities = dtos.map { dto ->
                         CustomerEntity(
