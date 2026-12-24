@@ -53,7 +53,9 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.ShoppingBag
 import androidx.compose.material.icons.filled.ShoppingCart
+import androidx.compose.material.icons.filled.SoupKitchen
 import androidx.compose.material.icons.filled.Storefront
+import androidx.compose.material.icons.filled.TableRestaurant
 import androidx.compose.material.icons.filled.SwapHoriz
 import androidx.compose.material.icons.filled.Sync
 import androidx.compose.material.icons.filled.SystemUpdate
@@ -261,7 +263,8 @@ fun HomeScreen(
                         onNavigateToExpenses = onNavigateToExpenses,
                         onNavigateToReports = onNavigateToReports,
                         onNavigateToSales = onNavigateToSales,
-                        onOpenMenuTab = { viewModel.selectTab(HomeTab.MORE) }
+                        onOpenMenuTab = { viewModel.selectTab(HomeTab.MORE) },
+                        onNavigateToRoute = onNavigateToRoute
                     )
                 }
                 HomeTab.MORE -> {
@@ -290,7 +293,8 @@ fun HomeScreen(
                         onNavigateToRoute = onNavigateToRoute,
                         onCheckForUpdates = onCheckForUpdates,
                         isPharmacy = uiState.activeOrganization?.isPharmacy == true,
-                        isJewellery = uiState.activeOrganization?.isJewellery == true
+                        isJewellery = uiState.activeOrganization?.isJewellery == true,
+                        isRestaurant = uiState.activeOrganization?.isRestaurant == true
                     )
                 }
                 else -> {
@@ -485,7 +489,8 @@ private fun HomeScreenContent(
     onNavigateToExpenses: () -> Unit,
     onNavigateToReports: () -> Unit,
     onNavigateToSales: () -> Unit,
-    onOpenMenuTab: () -> Unit
+    onOpenMenuTab: () -> Unit,
+    onNavigateToRoute: (String) -> Unit
 ) {
     Column(
         modifier = Modifier
@@ -584,11 +589,15 @@ private fun HomeScreenContent(
 
             BsSectionHeader(title = "দ্রুত কাজ", actionLabel = "সব দেখুন", onAction = onOpenMenuTab)
             BsCard(contentPadding = PaddingValues(vertical = BsSpacing.sm, horizontal = BsSpacing.xs)) {
-                val actions = listOf(
+                // A restaurant opens its tables and kitchen all day, so they take two of the eight tiles.
+                val isRestaurant = uiState.activeOrganization?.isRestaurant == true
+                val actions = listOfNotNull(
+                    if (isRestaurant) Triple("টেবিল", Icons.Default.TableRestaurant) { onNavigateToRoute(com.bebshaos.app.ui.navigation.Screen.Restaurant.route) } else null,
+                    if (isRestaurant) Triple("রান্নাঘর", Icons.Default.SoupKitchen) { onNavigateToRoute(com.bebshaos.app.ui.navigation.Screen.Kitchen.route) } else null,
                     Triple("পণ্য", Icons.Default.Inventory2, onNavigateToProducts),
                     Triple("গ্রাহক", Icons.Default.Group, onNavigateToCustomers),
-                    Triple("সরবরাহকারী", Icons.Default.LocalShipping, onNavigateToSuppliers),
-                    Triple("খাতা", Icons.AutoMirrored.Filled.MenuBook, onNavigateToCustomers),
+                    if (isRestaurant) null else Triple("সরবরাহকারী", Icons.Default.LocalShipping, onNavigateToSuppliers),
+                    if (isRestaurant) null else Triple("খাতা", Icons.AutoMirrored.Filled.MenuBook, onNavigateToCustomers),
                     Triple("খরচ", Icons.Default.AccountBalanceWallet, onNavigateToExpenses),
                     Triple("বিক্রির তালিকা", Icons.AutoMirrored.Filled.ReceiptLong, onNavigateToSales),
                     Triple("রিপোর্ট", Icons.Default.BarChart, onNavigateToReports),
@@ -714,11 +723,14 @@ private fun MenuScreenContent(
     onNavigateToRoute: (String) -> Unit = {},
     onCheckForUpdates: () -> Unit = {},
     isPharmacy: Boolean = false,
-    isJewellery: Boolean = false
+    isJewellery: Boolean = false,
+    isRestaurant: Boolean = false
 ) {
     val groups: List<Pair<String, List<MenuEntry>>> = listOf(
         "বিক্রি ও পণ্য" to listOfNotNull(
             MenuEntry("বিক্রি (POS)", "দ্রুত বিক্রি করুন", Icons.Default.ShoppingCart, onNavigateToPos),
+            if (isRestaurant) MenuEntry("টেবিল ও অর্ডার", "অর্ডার নিন ও বিল করুন", Icons.Default.TableRestaurant) { onNavigateToRoute(com.bebshaos.app.ui.navigation.Screen.Restaurant.route) } else null,
+            if (isRestaurant) MenuEntry("রান্নাঘর", "কী রান্না বাকি দেখুন", Icons.Default.SoupKitchen) { onNavigateToRoute(com.bebshaos.app.ui.navigation.Screen.Kitchen.route) } else null,
             if (isJewellery) MenuEntry("সোনা-রুপার রেট", "আজকের রেট দিন", Icons.Default.Diamond) { onNavigateToRoute(com.bebshaos.app.ui.navigation.Screen.MetalRates.route) } else null,
             MenuEntry("বিক্রির তালিকা", "আগের সব বিক্রি", Icons.AutoMirrored.Filled.ReceiptLong, onNavigateToSales),
             MenuEntry(if (isPharmacy) "ওষুধ ও পণ্য" else "পণ্য", "পণ্য যোগ ও সম্পাদনা", Icons.Default.Inventory2, onNavigateToProducts),

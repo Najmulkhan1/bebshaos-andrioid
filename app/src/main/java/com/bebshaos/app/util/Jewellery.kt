@@ -18,6 +18,29 @@ object Jewellery {
     private val POINTS_PER_BHORI = BigDecimal(960)
     private val HUNDRED = BigDecimal(100)
 
+    /**
+     * BAJUS deductions for old gold since 22 November 2026, on the metal value only (no making
+     * charge or stones). They change by notice, so the calculator lets the shop type its own.
+     */
+    const val OLD_GOLD_EXCHANGE_PERCENT = 9
+    const val OLD_GOLD_BUY_PERCENT = 15
+
+    /** Everyday weights: points (960 = 1 ভরি), name, and what it equals. */
+    val weightSteps: List<Triple<Int, String, String>> = listOf(
+        Triple(1, "১ পয়েন্ট", ""),
+        Triple(10, "১ রতি", "১০ পয়েন্ট"),
+        Triple(60, "১ আনা", "৬ রতি"),
+        Triple(120, "২ আনা", "১২ রতি"),
+        Triple(240, "৪ আনা", "সিকি ভরি"),
+        Triple(480, "৮ আনা", "আধা ভরি"),
+        Triple(720, "১২ আনা", "পৌনে এক ভরি"),
+        Triple(960, "১ ভরি", "১৬ আনা বা ৯৬ রতি")
+    )
+
+    /** Price of a weight given in points, without making charge. */
+    fun pointsPrice(points: Int, ratePerBhori: BigDecimal): BigDecimal =
+        ratePerBhori.multiply(BigDecimal(points)).divide(POINTS_PER_BHORI, 2, RoundingMode.HALF_UP)
+
     val metals: List<Pair<String, String>> = listOf("GOLD" to "সোনা", "SILVER" to "রুপা")
     val purities: List<Pair<String, String>> = listOf(
         "K24" to "২৪ ক্যারেট",

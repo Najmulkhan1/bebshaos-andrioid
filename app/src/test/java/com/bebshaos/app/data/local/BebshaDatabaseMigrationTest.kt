@@ -12,6 +12,7 @@ import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -72,7 +73,7 @@ class BebshaDatabaseMigrationTest {
             ApplicationProvider.getApplicationContext(),
             BebshaDatabase::class.java,
             dbName
-        ).addMigrations(BebshaDatabase.MIGRATION_1_2, BebshaDatabase.MIGRATION_2_3, BebshaDatabase.MIGRATION_3_4)
+        ).addMigrations(BebshaDatabase.MIGRATION_1_2, BebshaDatabase.MIGRATION_2_3, BebshaDatabase.MIGRATION_3_4, BebshaDatabase.MIGRATION_4_5)
             .allowMainThreadQueries()
             .build()
 
@@ -84,6 +85,7 @@ class BebshaDatabaseMigrationTest {
         assertNull(product.unitsJson)
         assertNull(product.metalType)
         assertNull(product.weightGrams)
+        assertTrue(product.trackStock)
         db.close()
     }
 }

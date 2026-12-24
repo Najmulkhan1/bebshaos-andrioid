@@ -74,7 +74,10 @@ data class ProductEntity(
     val weightGrams: Double? = null,
     val makingChargeType: String? = null,
     val makingCharge: Double? = null,
-    val stonePrice: Double? = null
+    val stonePrice: Double? = null,
+    // Cooked food sells without stock (added in DB version 5)
+    @ColumnInfo(defaultValue = "1")
+    val trackStock: Boolean = true
 )
 
 @Entity(

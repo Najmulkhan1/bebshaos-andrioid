@@ -1,5 +1,6 @@
 package com.bebshaos.app.ui.metalrate
 
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -29,7 +30,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.bebshaos.app.domain.model.MetalRate
 import com.bebshaos.app.ui.product.WeightInput
 import com.bebshaos.app.ui.theme.BsCard
+import com.bebshaos.app.ui.theme.BsChip
 import com.bebshaos.app.ui.theme.BsColors
+import com.bebshaos.app.ui.theme.BsDivider
 import com.bebshaos.app.ui.theme.BsDropdownField
 import com.bebshaos.app.ui.theme.BsPrimaryButton
 import com.bebshaos.app.ui.theme.BsSegmented
@@ -102,6 +105,11 @@ fun MetalRateScreen(viewModel: MetalRateViewModel, onNavigateBack: () -> Unit) {
                             }
                         }
                     }
+                    Text(
+                        "বাজুসের ঘোষিত রেটে ভ্যাট ধরা থাকে। ওই রেট দিলে বিলে আলাদা ভ্যাট যোগ করবেন না।",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = BsColors.InkMuted
+                    )
                     BsPrimaryButton(
                         text = "রেট সেভ করুন",
                         onClick = viewModel::save,
@@ -110,7 +118,10 @@ fun MetalRateScreen(viewModel: MetalRateViewModel, onNavigateBack: () -> Unit) {
                     )
                 }
             }
-            if (state.rates.isNotEmpty()) RateCalculator(state.rates)
+            if (state.rates.isNotEmpty()) {
+                RateCalculator(state.rates)
+                WeightPriceTable(state.rates)
+            }
         }
     }
 }
@@ -131,6 +142,22 @@ private fun RateCalculator(rates: List<MetalRate>) {
     BsCard(modifier = Modifier.fillMaxWidth()) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text("দাম হিসাব", style = MaterialTheme.typography.titleMedium, color = BsColors.Ink)
+            Row(
+                modifier = Modifier.horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                listOf(
+                    "বিক্রি" to 0,
+                    "পুরাতন বদল (−৯%)" to Jewellery.OLD_GOLD_EXCHANGE_PERCENT,
+                    "পুরাতন কেনা (−১৫%)" to Jewellery.OLD_GOLD_BUY_PERCENT
+                ).forEach { (label, value) ->
+                    BsChip(
+                        label = label,
+                        selected = percent.compareTo(BigDecimal(value)) == 0,
+                        onClick = { deduction = if (value == 0) "" else value.toString() }
+                    )
+                }
+            }
             BsDropdownField(
                 selected = rate,
                 options = rates,
@@ -154,6 +181,52 @@ private fun RateCalculator(rates: List<MetalRate>) {
                     modifier = Modifier.weight(1f)
                 )
                 Text("৳ ${result.toPlainString()}", style = BsType.Amount, color = BsColors.Ink)
+            }
+            if (percent.signum() > 0) {
+                Text(
+                    "সোনায় বাজুসের নিয়ম (২২ নভেম্বর ২০২৬ থেকে): বদলে ৯%, কেনায় ১৫% বাদ। মজুরি ও পাথরের দাম ধরা যাবে না। নিয়ম বদলালে ঘরে নতুন % লিখুন।",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = BsColors.InkMuted
+                )
+            }
+        }
+    }
+}
+
+/** What 1 point, roti, ana… costs at the chosen rate. */
+@Composable
+private fun WeightPriceTable(rates: List<MetalRate>) {
+    var picked by remember { mutableStateOf<Pair<String, String>?>(null) }
+    val rate = rates.firstOrNull { (it.metal to it.purity) == picked } ?: rates.first()
+    BsCard(modifier = Modifier.fillMaxWidth()) {
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text("কোন ওজনের কত দাম", style = MaterialTheme.typography.titleMedium, color = BsColors.Ink)
+            Text(
+                "১ ভরি = ১৬ আনা = ৯৬ রতি = ৯৬০ পয়েন্ট = ১১.৬৬৪ গ্রাম। দাম মজুরি ছাড়া।",
+                style = MaterialTheme.typography.bodySmall,
+                color = BsColors.InkMuted
+            )
+            BsDropdownField(
+                selected = rate,
+                options = rates,
+                optionLabel = { Jewellery.metalLabel(it.metal, it.purity) },
+                onSelect = { picked = it.metal to it.purity },
+                label = "ক্যারেট"
+            )
+            val rows = Jewellery.weightSteps.map { (points, name, equals) ->
+                Triple(name, equals, Jewellery.pointsPrice(points, rate.rate))
+            } + Triple("১ গ্রাম", "", Jewellery.price(BigDecimal.ONE, rate.rate, null, BigDecimal.ZERO, BigDecimal.ZERO).metalValue)
+            rows.forEach { (name, equals, price) ->
+                BsDivider()
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(name, style = MaterialTheme.typography.titleSmall, color = BsColors.Ink)
+                        if (equals.isNotEmpty()) {
+                            Text("= $equals", style = MaterialTheme.typography.bodySmall, color = BsColors.InkMuted)
+                        }
+                    }
+                    Text("৳ ${price.toPlainString()}", style = BsType.Amount, color = BsColors.Ink)
+                }
             }
         }
     }

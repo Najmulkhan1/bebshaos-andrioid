@@ -614,7 +614,7 @@ private fun CatalogView(
                     modifier = Modifier.fillMaxSize()
                 ) {
                     items(sortedProducts, key = { it.id }) { product ->
-                        val stockQty = uiState.stockMap[product.id] ?: 0.0
+                        val stockQty = if (product.trackStock) uiState.stockMap[product.id] ?: 0.0 else Double.POSITIVE_INFINITY
                         PosProductListItem(
                             product = product,
                             stockQuantity = stockQty,
@@ -634,7 +634,7 @@ private fun CatalogView(
                     modifier = Modifier.fillMaxSize()
                 ) {
                     items(sortedProducts, key = { it.id }) { product ->
-                        val stockQty = uiState.stockMap[product.id] ?: 0.0
+                        val stockQty = if (product.trackStock) uiState.stockMap[product.id] ?: 0.0 else Double.POSITIVE_INFINITY
                         PosProductGridCard(
                             product = product,
                             stockQuantity = stockQty,
@@ -652,6 +652,7 @@ private fun CatalogView(
 private fun stockBadge(stockQuantity: Double, minStock: Double, unit: String): Pair<String, BsTone> {
     val qty = if (stockQuantity % 1.0 == 0.0) "${stockQuantity.toInt()}" else "$stockQuantity"
     return when {
+        stockQuantity == Double.POSITIVE_INFINITY -> "স্টক লাগে না" to BsTone.Neutral
         stockQuantity <= 0 -> "স্টক শেষ" to BsTone.Danger
         stockQuantity <= minStock -> "কম: $qty $unit" to BsTone.Warning
         else -> "$qty $unit" to BsTone.Success
@@ -753,7 +754,7 @@ private fun PosProductListItem(
                     )
                     BsBadge(stockLabel, tone = stockTone)
                 }
-                if (product.units.isNotEmpty() && stockQuantity > 0) {
+                if (product.units.isNotEmpty() && product.trackStock && stockQuantity > 0) {
                     Text(
                         text = "স্টক: " + com.bebshaos.app.util.PharmacyText.formatPackQuantity(stockQuantity, product.units, product.unit),
                         style = MaterialTheme.typography.bodySmall,
@@ -1057,7 +1058,7 @@ private fun CartReviewView(
                 } else {
                     uiState.cart.items.forEachIndexed { index, item ->
                         if (index > 0) BsDivider()
-                        val maxStock = (uiState.stockMap[item.product.id]?.toInt()) ?: 10
+                        val maxStock = if (item.product.trackStock) uiState.stockMap[item.product.id]?.toInt() else null
                         CartItemWebRow(
                             item = item,
                             maxStock = maxStock,
@@ -1185,7 +1186,7 @@ private fun TotalLine(label: String, value: String, valueColor: Color = TextMute
 @Composable
 private fun CartItemWebRow(
     item: CartItem,
-    maxStock: Int,
+    maxStock: Int?,
     onUpdatePrice: (BigDecimal) -> Unit,
     onIncrement: () -> Unit,
     onDecrement: () -> Unit,
@@ -1219,7 +1220,7 @@ private fun CartItemWebRow(
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
-                    text = listOfNotNull(item.product.sku?.takeIf { it.isNotBlank() }, "স্টক $maxStock").joinToString(" · "),
+                    text = listOfNotNull(item.product.sku?.takeIf { it.isNotBlank() }, maxStock?.let { "স্টক $it" }).joinToString(" · "),
                     style = MaterialTheme.typography.bodySmall,
                     color = TextMuted
                 )

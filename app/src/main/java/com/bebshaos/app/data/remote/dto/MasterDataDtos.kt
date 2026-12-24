@@ -73,7 +73,8 @@ data class ProductDto(
     val weightGrams: Double? = null,
     val makingChargeType: String? = null,
     val makingCharge: Double? = null,
-    val stonePrice: Double? = null
+    val stonePrice: Double? = null,
+    val trackStock: Boolean = true
 )
 
 @Serializable
@@ -195,7 +196,8 @@ data class CreateProductRequestDto(
     @EncodeDefault(EncodeDefault.Mode.NEVER) val weightGrams: Double? = null,
     @EncodeDefault(EncodeDefault.Mode.NEVER) val makingChargeType: String? = null,
     @EncodeDefault(EncodeDefault.Mode.NEVER) val makingCharge: Double? = null,
-    @EncodeDefault(EncodeDefault.Mode.NEVER) val stonePrice: Double? = null
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val stonePrice: Double? = null,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val trackStock: Boolean? = null
 )
 
 @Serializable
