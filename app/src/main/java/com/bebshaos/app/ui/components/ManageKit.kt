@@ -1,5 +1,14 @@
 package com.bebshaos.app.ui.components
 
+import com.bebshaos.app.ui.theme.bsTextFieldColors
+import androidx.compose.ui.text.style.TextOverflow
+import com.bebshaos.app.ui.theme.BsType
+import com.bebshaos.app.ui.theme.BsTone
+import com.bebshaos.app.ui.theme.BsBadge
+import com.bebshaos.app.ui.theme.BsChip
+import com.bebshaos.app.ui.theme.BsCard
+import com.bebshaos.app.ui.theme.BsColors
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -15,7 +24,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -89,21 +98,13 @@ fun statusLabel(status: String): String = when (status.uppercase()) {
 
 @Composable
 fun StatusPill(status: String, modifier: Modifier = Modifier) {
-    val color = when (status.uppercase()) {
-        "COMPLETED", "PAID", "ACTIVE", "POSTED" -> EmeraldPrimary
-        "PENDING", "TRIALING", "TRIAL", "PARTIALLY_RETURNED" -> GoldAccent
-        "CANCELLED", "FAILED", "REVERSED", "PAST_DUE" -> ErrorRed
-        else -> Slate500
+    val tone = when (status.uppercase()) {
+        "COMPLETED", "PAID", "ACTIVE", "POSTED" -> BsTone.Success
+        "PENDING", "TRIALING", "TRIAL", "PARTIALLY_RETURNED" -> BsTone.Warning
+        "CANCELLED", "FAILED", "REVERSED", "PAST_DUE" -> BsTone.Danger
+        else -> BsTone.Neutral
     }
-    Surface(shape = RoundedCornerShape(50), color = color.copy(alpha = 0.12f), modifier = modifier) {
-        Text(
-            text = statusLabel(status),
-            color = color,
-            fontSize = 11.sp,
-            fontWeight = FontWeight.SemiBold,
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.dp)
-        )
-    }
+    BsBadge(statusLabel(status), modifier, tone)
 }
 
 /**
@@ -131,10 +132,11 @@ fun ManageScaffold(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(title, fontWeight = FontWeight.Bold, fontSize = 18.sp) },
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = BsColors.Canvas, scrolledContainerColor = BsColors.Canvas),
+                title = { Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "ফিরে যান")
+                        Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = "ফিরে যান")
                     }
                 },
                 actions = actions
@@ -152,17 +154,10 @@ fun SectionCard(
     title: String? = null,
     content: @Composable ColumnScope.() -> Unit
 ) {
-    Card(
-        modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(14.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
-    ) {
-        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            if (title != null) {
-                Text(title, fontWeight = FontWeight.Bold, fontSize = 15.sp)
-            }
-            content()
+    BsCard(modifier = modifier.fillMaxWidth()) {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (title != null) Text(title, style = MaterialTheme.typography.titleMedium)
+            this@BsCard.content()
         }
     }
 }
@@ -170,12 +165,12 @@ fun SectionCard(
 @Composable
 fun LabelValueRow(label: String, value: String, valueColor: Color = Color.Unspecified, bold: Boolean = false) {
     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-        Text(label, color = Slate500, fontSize = 13.sp, modifier = Modifier.weight(1f))
+        Text(label, color = BsColors.InkSecondary, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
         Text(
             value,
             color = valueColor,
-            fontSize = 14.sp,
-            fontWeight = if (bold) FontWeight.Bold else FontWeight.Medium
+            style = BsType.Amount,
+            fontWeight = if (bold) FontWeight.Bold else FontWeight.SemiBold
         )
     }
 }
@@ -193,11 +188,7 @@ fun <T> ChoiceChips(
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         options.forEach { option ->
-            FilterChip(
-                selected = option == selected,
-                onClick = { onSelect(option) },
-                label = { Text(label(option)) }
-            )
+            BsChip(label = label(option), selected = option == selected, onClick = { onSelect(option) })
         }
     }
 }
@@ -212,6 +203,7 @@ fun FormField(
     singleLine: Boolean = true
 ) {
     OutlinedTextField(
+        colors = bsTextFieldColors(),
         value = value,
         onValueChange = onValueChange,
         label = { Text(label) },

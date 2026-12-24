@@ -1,5 +1,9 @@
 package com.bebshaos.app.ui.sync
 
+import androidx.compose.foundation.shape.RoundedCornerShape
+import com.bebshaos.app.ui.theme.BsRadius
+import com.bebshaos.app.ui.theme.BsColors
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -14,12 +18,11 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.CloudDone
-import androidx.compose.material.icons.filled.CloudOff
-import androidx.compose.material.icons.filled.CloudSync
-import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material.icons.outlined.CloudDone
+import androidx.compose.material.icons.outlined.CloudSync
+import androidx.compose.material.icons.outlined.Refresh
+import androidx.compose.material.icons.outlined.Warning
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -77,10 +80,11 @@ fun SyncScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Sync & Offline Queue") },
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = BsColors.Canvas, scrolledContainerColor = BsColors.Canvas),
+                title = { Text("অফলাইন সিঙ্ক") },
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack) {
-                        Icon(imageVector = Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                        Icon(imageVector = Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = "ফিরে যান")
                     }
                 },
                 actions = {
@@ -91,7 +95,7 @@ fun SyncScreen(
                         if (uiState.isSyncing) {
                             CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
                         } else {
-                            Icon(imageVector = Icons.Default.Refresh, contentDescription = "Sync Now")
+                            Icon(imageVector = Icons.Outlined.Refresh, contentDescription = "এখনই পাঠান")
                         }
                     }
                 }
@@ -126,14 +130,14 @@ fun SyncScreen(
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Icon(
-                                imageVector = if (syncStatus.pendingCount == 0) Icons.Default.CloudDone else Icons.Default.CloudSync,
+                                imageVector = if (syncStatus.pendingCount == 0) Icons.Outlined.CloudDone else Icons.Outlined.CloudSync,
                                 contentDescription = null,
                                 tint = MaterialTheme.colorScheme.onPrimaryContainer,
                                 modifier = Modifier.size(28.dp)
                             )
                             Spacer(modifier = Modifier.width(8.dp))
                             Text(
-                                text = "Queue Status",
+                                text = "সিঙ্কের অবস্থা",
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.onPrimaryContainer
@@ -141,6 +145,7 @@ fun SyncScreen(
                         }
 
                         Button(
+                            shape = RoundedCornerShape(BsRadius.control),
                             onClick = { viewModel.triggerSyncNow() },
                             enabled = !uiState.isSyncing
                         ) {
@@ -151,9 +156,9 @@ fun SyncScreen(
                                     color = MaterialTheme.colorScheme.onPrimary
                                 )
                                 Spacer(modifier = Modifier.width(8.dp))
-                                Text("Syncing...")
+                                Text("পাঠানো হচ্ছে…")
                             } else {
-                                Text("Sync Now")
+                                Text("এখনই পাঠান")
                             }
                         }
                     }
@@ -166,7 +171,7 @@ fun SyncScreen(
                     ) {
                         Column {
                             Text(
-                                text = "Pending Operations",
+                                text = "পাঠানো বাকি",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.7f)
                             )
@@ -180,7 +185,7 @@ fun SyncScreen(
 
                         Column(horizontalAlignment = Alignment.End) {
                             Text(
-                                text = "Last Synced",
+                                text = "শেষবার পাঠানো",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.7f)
                             )
@@ -188,7 +193,7 @@ fun SyncScreen(
                                 SimpleDateFormat("hh:mm:ss a, dd MMM", Locale.getDefault())
                                     .format(Date(syncStatus.lastSyncTimestamp))
                             } else {
-                                "Never"
+                                "এখনো হয়নি"
                             }
                             Text(
                                 text = lastSyncStr,
@@ -203,7 +208,7 @@ fun SyncScreen(
                         Spacer(modifier = Modifier.height(8.dp))
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Icon(
-                                imageVector = Icons.Default.Warning,
+                                imageVector = Icons.Outlined.Warning,
                                 contentDescription = null,
                                 tint = MaterialTheme.colorScheme.error,
                                 modifier = Modifier.size(16.dp)
@@ -220,7 +225,7 @@ fun SyncScreen(
             }
 
             Text(
-                text = "Operations History (${queueItems.size})",
+                text = "কাজের তালিকা (${queueItems.size})",
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.SemiBold
             )
@@ -237,14 +242,14 @@ fun SyncScreen(
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
                         Icon(
-                            imageVector = Icons.Default.CloudDone,
+                            imageVector = Icons.Outlined.CloudDone,
                             contentDescription = null,
                             modifier = Modifier.size(48.dp),
                             tint = MaterialTheme.colorScheme.primary
                         )
                         Spacer(modifier = Modifier.height(8.dp))
                         Text(
-                            text = "No offline operations in queue",
+                            text = "পাঠানোর মতো কিছু জমে নেই",
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -309,7 +314,7 @@ private fun QueueItemRow(
             if (!item.lastError.isNullOrBlank()) {
                 Spacer(modifier = Modifier.height(6.dp))
                 Text(
-                    text = "Error: ${item.lastError}",
+                    text = "সমস্যা: ${item.lastError}",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.error
                 )
@@ -322,16 +327,17 @@ private fun QueueItemRow(
                     horizontalArrangement = Arrangement.End
                 ) {
                     OutlinedButton(
+                        shape = RoundedCornerShape(BsRadius.control),
                         onClick = onRetry,
                         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp)
                     ) {
                         Icon(
-                            imageVector = Icons.Default.Refresh,
+                            imageVector = Icons.Outlined.Refresh,
                             contentDescription = null,
                             modifier = Modifier.size(14.dp)
                         )
                         Spacer(modifier = Modifier.width(4.dp))
-                        Text("Retry", style = MaterialTheme.typography.labelMedium)
+                        Text("আবার পাঠান", style = MaterialTheme.typography.labelMedium)
                     }
                 }
             }
@@ -342,11 +348,11 @@ private fun QueueItemRow(
 @Composable
 private fun StatusBadge(status: SyncQueueStatus) {
     val (bgColor, textColor, label) = when (status) {
-        SyncQueueStatus.PENDING -> Triple(MaterialTheme.colorScheme.secondaryContainer, MaterialTheme.colorScheme.onSecondaryContainer, "PENDING")
-        SyncQueueStatus.PROCESSING -> Triple(MaterialTheme.colorScheme.tertiaryContainer, MaterialTheme.colorScheme.onTertiaryContainer, "SYNCING")
-        SyncQueueStatus.SYNCED -> Triple(Color(0xFFE8F5E9), Color(0xFF2E7D32), "SYNCED")
-        SyncQueueStatus.CONFLICT -> Triple(Color(0xFFFFF3E0), Color(0xFFE65100), "CONFLICT")
-        SyncQueueStatus.REJECTED -> Triple(MaterialTheme.colorScheme.errorContainer, MaterialTheme.colorScheme.onErrorContainer, "REJECTED")
+        SyncQueueStatus.PENDING -> Triple(MaterialTheme.colorScheme.secondaryContainer, MaterialTheme.colorScheme.onSecondaryContainer, "বাকি")
+        SyncQueueStatus.PROCESSING -> Triple(MaterialTheme.colorScheme.tertiaryContainer, MaterialTheme.colorScheme.onTertiaryContainer, "পাঠানো হচ্ছে")
+        SyncQueueStatus.SYNCED -> Triple(BsColors.SuccessSubtle, BsColors.Success, "পাঠানো হয়েছে")
+        SyncQueueStatus.CONFLICT -> Triple(BsColors.WarningSubtle, BsColors.Warning, "মেলেনি")
+        SyncQueueStatus.REJECTED -> Triple(MaterialTheme.colorScheme.errorContainer, MaterialTheme.colorScheme.onErrorContainer, "গ্রহণ হয়নি")
     }
 
     Card(

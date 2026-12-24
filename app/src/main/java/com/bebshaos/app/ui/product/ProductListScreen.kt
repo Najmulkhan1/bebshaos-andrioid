@@ -21,9 +21,6 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.filled.KeyboardArrowUp
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -49,26 +46,13 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.ArrowDropDown
-import androidx.compose.material.icons.filled.AutoAwesome
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.HelpOutline
-import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.Layers
-import androidx.compose.material.icons.filled.QrCode
-import androidx.compose.material.icons.filled.Security
-import androidx.compose.material.icons.filled.Warning
-import androidx.compose.material.icons.filled.Clear
-import androidx.compose.material.icons.filled.FilterList
-import androidx.compose.material.icons.filled.Inventory2
-import androidx.compose.material.icons.filled.MonetizationOn
-import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.QrCodeScanner
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.Tune
+import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.Clear
+import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.KeyboardArrowDown
+import androidx.compose.material.icons.outlined.KeyboardArrowUp
+import androidx.compose.material.icons.outlined.QrCodeScanner
+import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -193,7 +177,7 @@ fun ProductListScreen(
                 actions = {
                     BsPrimaryButton(
                         text = "নতুন",
-                        leadingIcon = Icons.Default.Add,
+                        leadingIcon = Icons.Outlined.Add,
                         onClick = { viewModel.showAddProductDialog() },
                         modifier = Modifier.padding(end = 8.dp).height(40.dp)
                     )
@@ -231,12 +215,12 @@ fun ProductListScreen(
                 value = uiState.searchQuery,
                 onValueChange = viewModel::onSearchQueryChanged,
                 placeholder = "নাম, কোড বা বারকোড",
-                leadingIcon = Icons.Default.Search,
+                leadingIcon = Icons.Outlined.Search,
                 trailing = {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         if (uiState.searchQuery.isNotBlank()) {
                             IconButton(onClick = { viewModel.onSearchQueryChanged("") }) {
-                                Icon(Icons.Default.Clear, contentDescription = "মুছুন", tint = TextMuted, modifier = Modifier.size(18.dp))
+                                Icon(Icons.Outlined.Clear, contentDescription = "মুছুন", tint = TextMuted, modifier = Modifier.size(18.dp))
                             }
                         }
                         IconButton(onClick = {
@@ -245,7 +229,7 @@ fun ProductListScreen(
                                 onSuccess = { barcode -> viewModel.onSearchQueryChanged(barcode) }
                             )
                         }) {
-                            Icon(Icons.Default.QrCodeScanner, contentDescription = "বারকোড স্ক্যান", tint = BrandTerracotta, modifier = Modifier.size(22.dp))
+                            Icon(Icons.Outlined.QrCodeScanner, contentDescription = "বারকোড স্ক্যান", tint = BrandTerracotta, modifier = Modifier.size(22.dp))
                         }
                     }
                 },
@@ -279,11 +263,10 @@ fun ProductListScreen(
             } else {
                 LazyColumn(
                     modifier = Modifier
-                        .fillMaxSize()
-                        .clip(RoundedCornerShape(topStart = BsRadius.card, topEnd = BsRadius.card))
+                        .fillMaxWidth()
+                        .padding(bottom = 16.dp)
+                        .clip(RoundedCornerShape(BsRadius.card))
                         .background(BsColors.Surface)
-                        .border(1.dp, BorderColor, RoundedCornerShape(topStart = BsRadius.card, topEnd = BsRadius.card)),
-                    contentPadding = PaddingValues(bottom = 16.dp)
                 ) {
                     itemsIndexed(filteredProducts, key = { _, p -> p.id }) { index, product ->
                         if (index > 0) BsDivider(inset = 72.dp)
@@ -660,7 +643,7 @@ private fun AddProductPage(
                                 }
                             )
                         }) {
-                            Icon(Icons.Default.QrCodeScanner, contentDescription = "বারকোড স্ক্যান", tint = BsColors.Brand)
+                            Icon(Icons.Outlined.QrCodeScanner, contentDescription = "বারকোড স্ক্যান", tint = BsColors.Brand)
                         }
                     }
                 )
@@ -727,7 +710,7 @@ private fun AddProductPage(
                         )
                     }
                     Icon(
-                        imageVector = if (showCostPlanner) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown,
+                        imageVector = if (showCostPlanner) Icons.Outlined.KeyboardArrowUp else Icons.Outlined.KeyboardArrowDown,
                         contentDescription = null,
                         tint = BsColors.InkMuted
                     )
@@ -761,7 +744,7 @@ private fun AddProductPage(
                                     BsChip(
                                         label = name,
                                         selected = false,
-                                        leadingIcon = Icons.Default.Add,
+                                        leadingIcon = Icons.Outlined.Add,
                                         onClick = {
                                             costItems = costItems + SellingCostItem(
                                                 id = java.util.UUID.randomUUID().toString(),
@@ -857,7 +840,7 @@ private fun CostItemEditor(
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(item.name, style = MaterialTheme.typography.titleSmall, color = BsColors.Ink, modifier = Modifier.weight(1f))
             IconButton(onClick = onRemove, modifier = Modifier.size(32.dp)) {
-                Icon(Icons.Default.Close, contentDescription = "খরচ মুছুন", tint = BsColors.InkMuted, modifier = Modifier.size(18.dp))
+                Icon(Icons.Outlined.Close, contentDescription = "খরচ মুছুন", tint = BsColors.InkMuted, modifier = Modifier.size(18.dp))
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

@@ -1,5 +1,10 @@
 package com.bebshaos.app.ui.loans
 
+import com.bebshaos.app.ui.theme.BsRadius
+import com.bebshaos.app.ui.theme.bsTextFieldColors
+import com.bebshaos.app.ui.theme.BsChip
+import com.bebshaos.app.ui.theme.BsColors
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -22,15 +27,15 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.AccountBalance
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.ExpandLess
-import androidx.compose.material.icons.filled.ExpandMore
-import androidx.compose.material.icons.filled.Payment
-import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material.icons.outlined.AccountBalance
+import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.ExpandLess
+import androidx.compose.material.icons.outlined.ExpandMore
+import androidx.compose.material.icons.outlined.Payment
+import androidx.compose.material.icons.outlined.Person
+import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -38,7 +43,6 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -153,6 +157,7 @@ fun LoansScreen(
     Scaffold(
         topBar = {
             TopAppBar(
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = BsColors.Canvas, scrolledContainerColor = BsColors.Canvas),
                 title = {
                     Column {
                         Text("লোন ও কিস্তির হিসাব", fontWeight = FontWeight.Bold)
@@ -165,12 +170,12 @@ fun LoansScreen(
                 },
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                        Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = "ফিরে যান")
                     }
                 },
                 actions = {
                     IconButton(onClick = { loadLoans() }, enabled = !isLoading) {
-                        Icon(Icons.Default.Refresh, contentDescription = "Refresh")
+                        Icon(Icons.Outlined.Refresh, contentDescription = "আবার লোড করুন")
                     }
                 }
             )
@@ -178,10 +183,10 @@ fun LoansScreen(
         floatingActionButton = {
             FloatingActionButton(
                 onClick = { showAddDialog = true },
-                containerColor = Color(0xFFB45309),
+                containerColor = BsColors.Brand,
                 contentColor = Color.White
             ) {
-                Icon(Icons.Default.Add, contentDescription = "নতুন লোন")
+                Icon(Icons.Outlined.Add, contentDescription = "নতুন লোন")
             }
         },
         modifier = modifier.fillMaxSize()
@@ -190,7 +195,7 @@ fun LoansScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
-                .background(Color(0xFFF9F7F4))
+                .background(BsColors.Canvas)
         ) {
             // Summary 2x2 Grid
             Column(
@@ -201,13 +206,13 @@ fun LoansScreen(
                     LoanStatCard(
                         label = "মোট লোন",
                         value = "৳${fmt.format(totalPayable)}",
-                        valueColor = Color(0xFF1F2937),
+                        valueColor = BsColors.Ink,
                         modifier = Modifier.weight(1f)
                     )
                     LoanStatCard(
                         label = "মোট দিয়েছি",
                         value = "৳${fmt.format(totalPaid)}",
-                        valueColor = Color(0xFF16A34A),
+                        valueColor = BsColors.Success,
                         modifier = Modifier.weight(1f)
                     )
                 }
@@ -215,13 +220,13 @@ fun LoansScreen(
                     LoanStatCard(
                         label = "বাকি আছে",
                         value = "৳${fmt.format(totalRemaining)}",
-                        valueColor = Color(0xFFDC2626),
+                        valueColor = BsColors.Danger,
                         modifier = Modifier.weight(1f)
                     )
                     LoanStatCard(
                         label = if (nextLoan?.nextDueDate != null) "মাসিক কিস্তি (${nextLoan.nextDueDate})" else "মাসিক কিস্তি",
                         value = "৳${fmt.format(monthlyEmiTotal)}",
-                        valueColor = Color(0xFFD97706),
+                        valueColor = BsColors.Warning,
                         modifier = Modifier.weight(1f)
                     )
                 }
@@ -240,21 +245,17 @@ fun LoansScreen(
                     "PERSON" to "ব্যক্তি"
                 )
                 items(tabs) { (key, label) ->
-                    FilterChip(
-                        selected = filterMode == key,
-                        onClick = { filterMode = key },
-                        label = { Text(label, fontSize = 12.sp) }
-                    )
+                    BsChip(label, filterMode == key, { filterMode = key })
                 }
             }
 
             errorMsg?.let { msg ->
                 Surface(
-                    color = Color(0xFFFEE2E2),
+                    color = BsColors.DangerSubtle,
                     shape = RoundedCornerShape(8.dp),
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp)
                 ) {
-                    Text(msg, color = Color(0xFFB91C1C), fontSize = 12.sp, modifier = Modifier.padding(10.dp))
+                    Text(msg, color = BsColors.Danger, fontSize = 12.sp, modifier = Modifier.padding(10.dp))
                 }
             }
 
@@ -290,37 +291,37 @@ fun LoansScreen(
                                     Column(modifier = Modifier.weight(1f)) {
                                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                             Icon(
-                                                imageVector = if (loan.lenderType == "BANK") Icons.Default.AccountBalance else Icons.Default.Person,
+                                                imageVector = if (loan.lenderType == "BANK") Icons.Outlined.AccountBalance else Icons.Outlined.Person,
                                                 contentDescription = null,
-                                                tint = Color(0xFFB45309),
+                                                tint = BsColors.Warning,
                                                 modifier = Modifier.size(16.dp)
                                             )
-                                            Text(loan.lenderName, fontWeight = FontWeight.Bold, fontSize = 15.sp, color = Color(0xFF111827))
+                                            Text(loan.lenderName, fontWeight = FontWeight.Bold, fontSize = 15.sp, color = BsColors.Ink)
                                         }
                                         Text(
                                             text = "মাসিক কিস্তি: ৳${fmt.format(loan.monthlyInstallment)} • কিস্তি ${loan.paidInstallmentsCount}/${loan.totalInstallments}",
                                             fontSize = 12.sp,
-                                            color = Color(0xFF4B5563)
+                                            color = BsColors.InkSecondary
                                         )
                                         if (!loan.nextDueDate.isNullOrBlank() && loan.status == "ACTIVE") {
                                             Text(
                                                 text = "পরবর্তী কিস্তির তারিখ: ${loan.nextDueDate}",
                                                 fontSize = 12.sp,
                                                 fontWeight = FontWeight.SemiBold,
-                                                color = Color(0xFFD97706)
+                                                color = BsColors.Warning
                                             )
                                         }
                                     }
 
                                     Surface(
                                         shape = RoundedCornerShape(99.dp),
-                                        color = if (loan.status == "COMPLETED") Color(0xFFDCFCE7) else Color(0xFFFEE2E2)
+                                        color = if (loan.status == "COMPLETED") BsColors.SuccessSubtle else BsColors.DangerSubtle
                                     ) {
                                         Text(
                                             text = if (loan.status == "COMPLETED") "পরিশোধিত" else "চলমান",
-                                            fontSize = 11.sp,
+                                            fontSize = 11.5.sp,
                                             fontWeight = FontWeight.SemiBold,
-                                            color = if (loan.status == "COMPLETED") Color(0xFF15803D) else Color(0xFFB91C1C),
+                                            color = if (loan.status == "COMPLETED") BsColors.Success else BsColors.Danger,
                                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
                                         )
                                     }
@@ -330,15 +331,15 @@ fun LoansScreen(
                                     modifier = Modifier.fillMaxWidth(),
                                     horizontalArrangement = Arrangement.SpaceBetween
                                 ) {
-                                    Text("দিয়েছি: ৳${fmt.format(loan.totalPaid)}", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = Color(0xFF16A34A))
-                                    Text("বাকি: ৳${fmt.format(loan.remainingAmount)}", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color(0xFFDC2626))
+                                    Text("দিয়েছি: ৳${fmt.format(loan.totalPaid)}", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = BsColors.Success)
+                                    Text("বাকি: ৳${fmt.format(loan.remainingAmount)}", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = BsColors.Danger)
                                 }
 
                                 LinearProgressIndicator(
                                     progress = { progress },
                                     modifier = Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(99.dp)),
-                                    color = if (loan.status == "COMPLETED") Color(0xFF16A34A) else Color(0xFFB45309),
-                                    trackColor = Color(0xFFE5E7EB)
+                                    color = if (loan.status == "COMPLETED") BsColors.Success else BsColors.Warning,
+                                    trackColor = BsColors.Border
                                 )
 
                                 Row(
@@ -348,24 +349,26 @@ fun LoansScreen(
                                 ) {
                                     if (loan.status == "ACTIVE") {
                                         Button(
+                                            shape = RoundedCornerShape(BsRadius.control),
                                             onClick = { payingLoan = loan },
-                                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF16A34A)),
+                                            colors = ButtonDefaults.buttonColors(containerColor = BsColors.Success),
                                             contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
                                             modifier = Modifier.height(34.dp)
                                         ) {
-                                            Icon(Icons.Default.Payment, contentDescription = null, modifier = Modifier.size(15.dp))
+                                            Icon(Icons.Outlined.Payment, contentDescription = null, modifier = Modifier.size(15.dp))
                                             Spacer(Modifier.width(4.dp))
                                             Text("কিস্তি দিন", fontSize = 12.sp)
                                         }
                                     }
 
                                     OutlinedButton(
+                                        shape = RoundedCornerShape(BsRadius.control),
                                         onClick = { expandedLoanId = if (isExpanded) null else loan.id },
                                         contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
                                         modifier = Modifier.height(34.dp)
                                     ) {
                                         Icon(
-                                            imageVector = if (isExpanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
+                                            imageVector = if (isExpanded) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore,
                                             contentDescription = null,
                                             modifier = Modifier.size(16.dp)
                                         )
@@ -386,22 +389,22 @@ fun LoansScreen(
                                         },
                                         modifier = Modifier.size(32.dp)
                                     ) {
-                                        Icon(Icons.Default.Delete, contentDescription = "মুছুন", tint = Color(0xFFDC2626), modifier = Modifier.size(18.dp))
+                                        Icon(Icons.Outlined.Delete, contentDescription = "মুছুন", tint = BsColors.Danger, modifier = Modifier.size(18.dp))
                                     }
                                 }
 
                                 if (isExpanded) {
-                                    HorizontalDivider(color = Color(0xFFE5E7EB))
+                                    HorizontalDivider(color = BsColors.Border)
                                     if (loan.payments.isEmpty()) {
-                                        Text("এখনো কোনো কিস্তি পরিশোধ করা হয়নি।", fontSize = 12.sp, color = Color(0xFF6B7280))
+                                        Text("এখনো কোনো কিস্তি পরিশোধ করা হয়নি।", fontSize = 12.sp, color = BsColors.InkMuted)
                                     } else {
                                         loan.payments.forEach { p ->
                                             Row(
                                                 modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp),
                                                 horizontalArrangement = Arrangement.SpaceBetween
                                             ) {
-                                                Text("${p.paidAt} (${p.method})${if (!p.note.isNullOrBlank()) " • ${p.note}" else ""}", fontSize = 11.5.sp, color = Color(0xFF4B5563))
-                                                Text("৳${fmt.format(p.amount)}", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color(0xFF16A34A))
+                                                Text("${p.paidAt} (${p.method})${if (!p.note.isNullOrBlank()) " • ${p.note}" else ""}", fontSize = 11.5.sp, color = BsColors.InkSecondary)
+                                                Text("৳${fmt.format(p.amount)}", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = BsColors.Success)
                                             }
                                         }
                                     }
@@ -446,10 +449,11 @@ fun LoansScreen(
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        FilterChip(selected = lenderType == "BANK", onClick = { lenderType = "BANK" }, label = { Text("ব্যাংক / এনজিও") })
-                        FilterChip(selected = lenderType == "PERSON", onClick = { lenderType = "PERSON" }, label = { Text("ব্যক্তি") })
+                        BsChip("ব্যাংক / এনজিও", lenderType == "BANK", { lenderType = "BANK" })
+                        BsChip("ব্যক্তি", lenderType == "PERSON", { lenderType = "PERSON" })
                     }
                     OutlinedTextField(
+                        colors = bsTextFieldColors(),
                         value = lenderName,
                         onValueChange = { lenderName = it },
                         label = { Text(if (lenderType == "BANK") "ব্যাংকের নাম *" else "ব্যক্তির নাম *") },
@@ -457,6 +461,7 @@ fun LoansScreen(
                         modifier = Modifier.fillMaxWidth()
                     )
                     OutlinedTextField(
+                        colors = bsTextFieldColors(),
                         value = lenderPhone,
                         onValueChange = { lenderPhone = it },
                         label = { Text("মোবাইল / অ্যাকাউন্ট (ঐচ্ছিক)") },
@@ -465,6 +470,7 @@ fun LoansScreen(
                     )
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         OutlinedTextField(
+                            colors = bsTextFieldColors(),
                             value = principalStr,
                             onValueChange = {
                                 principalStr = it
@@ -476,6 +482,7 @@ fun LoansScreen(
                             modifier = Modifier.weight(1f)
                         )
                         OutlinedTextField(
+                            colors = bsTextFieldColors(),
                             value = interestStr,
                             onValueChange = {
                                 interestStr = it
@@ -488,6 +495,7 @@ fun LoansScreen(
                         )
                     }
                     OutlinedTextField(
+                        colors = bsTextFieldColors(),
                         value = totalPayableStr,
                         onValueChange = { totalPayableStr = it },
                         label = { Text("মোট পরিশোধযোগ্য (৳) *") },
@@ -497,6 +505,7 @@ fun LoansScreen(
                     )
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         OutlinedTextField(
+                            colors = bsTextFieldColors(),
                             value = monthsStr,
                             onValueChange = {
                                 monthsStr = it
@@ -508,6 +517,7 @@ fun LoansScreen(
                             modifier = Modifier.weight(1f)
                         )
                         OutlinedTextField(
+                            colors = bsTextFieldColors(),
                             value = emiStr,
                             onValueChange = { emiStr = it },
                             label = { Text("মাসিক কিস্তি (৳) *") },
@@ -517,6 +527,7 @@ fun LoansScreen(
                         )
                     }
                     OutlinedTextField(
+                        colors = bsTextFieldColors(),
                         value = firstDueDate,
                         onValueChange = { firstDueDate = it },
                         label = { Text("প্রথম কিস্তির তারিখ (YYYY-MM-DD)") },
@@ -524,6 +535,7 @@ fun LoansScreen(
                         modifier = Modifier.fillMaxWidth()
                     )
                     OutlinedTextField(
+                        colors = bsTextFieldColors(),
                         value = note,
                         onValueChange = { note = it },
                         label = { Text("নোট (ঐচ্ছিক)") },
@@ -534,6 +546,7 @@ fun LoansScreen(
             },
             confirmButton = {
                 Button(
+                    shape = RoundedCornerShape(BsRadius.control),
                     enabled = !isSaving && lenderName.isNotBlank() && (principalStr.toDoubleOrNull() ?: 0.0) > 0,
                     onClick = {
                         val principal = principalStr.toDoubleOrNull() ?: return@Button
@@ -597,8 +610,9 @@ fun LoansScreen(
             title = { Text("কিস্তি পরিশোধ — ${targetLoan.lenderName}", fontWeight = FontWeight.Bold) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("অবশিষ্ট বাকি: ৳${fmt.format(targetLoan.remainingAmount)}", fontSize = 13.sp, color = Color(0xFFDC2626), fontWeight = FontWeight.SemiBold)
+                    Text("অবশিষ্ট বাকি: ৳${fmt.format(targetLoan.remainingAmount)}", fontSize = 13.sp, color = BsColors.Danger, fontWeight = FontWeight.SemiBold)
                     OutlinedTextField(
+                        colors = bsTextFieldColors(),
                         value = amountStr,
                         onValueChange = { amountStr = it },
                         label = { Text("টাকার পরিমাণ (৳) *") },
@@ -608,10 +622,11 @@ fun LoansScreen(
                     )
                     LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         items(listOf("CASH" to "ক্যাশ", "BANK" to "ব্যাংক", "BKASH" to "বিকাশ", "NAGAD" to "নগদ")) { (k, lbl) ->
-                            FilterChip(selected = method == k, onClick = { method = k }, label = { Text(lbl, fontSize = 11.sp) })
+                            BsChip(lbl, method == k, { method = k })
                         }
                     }
                     OutlinedTextField(
+                        colors = bsTextFieldColors(),
                         value = note,
                         onValueChange = { note = it },
                         label = { Text("নোট (ঐচ্ছিক)") },
@@ -622,6 +637,7 @@ fun LoansScreen(
             },
             confirmButton = {
                 Button(
+                    shape = RoundedCornerShape(BsRadius.control),
                     enabled = !isPaying && (amountStr.toDoubleOrNull() ?: 0.0) > 0,
                     onClick = {
                         val amt = amountStr.toDoubleOrNull() ?: return@Button
@@ -649,7 +665,7 @@ fun LoansScreen(
                             }
                         }
                     },
-                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF16A34A))
+                    colors = ButtonDefaults.buttonColors(containerColor = BsColors.Success)
                 ) {
                     Text(if (isPaying) "জমা হচ্ছে..." else "কিস্তি জমা দিন")
                 }
@@ -675,7 +691,7 @@ private fun LoanStatCard(
         modifier = modifier
     ) {
         Column(modifier = Modifier.padding(12.dp)) {
-            Text(label, fontSize = 11.sp, color = Color(0xFF6B7280), maxLines = 1)
+            Text(label, fontSize = 11.5.sp, color = BsColors.InkMuted, maxLines = 1)
             Spacer(Modifier.height(4.dp))
             Text(value, fontSize = 17.sp, fontWeight = FontWeight.Bold, color = valueColor)
         }

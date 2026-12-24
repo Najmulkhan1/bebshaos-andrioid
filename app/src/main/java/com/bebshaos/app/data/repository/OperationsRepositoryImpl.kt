@@ -653,7 +653,7 @@ class OperationsRepositoryImpl(
     // ─── Reports ─────────────────────────────────────────────────────────────
 
     override suspend fun getProfitLoss(organizationId: String, range: ReportRange) =
-        fetch("লাভ-ক্ষতি লোড হয়নি", { api.getProfitLoss(organizationId, range.startDate, range.endDate, range.branchId) }) { dto ->
+        fetch("লাভ-ক্ষতি লোড হয়নি", { api.getProfitLoss(organizationId, range.startInstant, range.endInstant, range.branchId) }) { dto ->
             val revenues = dto.revenues ?: dto.revenue?.breakdown.orEmpty()
             val expenses = dto.expenses ?: dto.expense?.breakdown.orEmpty()
             ProfitLossReport(
@@ -669,7 +669,7 @@ class OperationsRepositoryImpl(
         }
 
     override suspend fun getPurchasesReport(organizationId: String, range: ReportRange) =
-        fetch("ক্রয় রিপোর্ট লোড হয়নি", { api.getPurchasesReport(organizationId, range.startDate, range.endDate, range.branchId) }) { dto ->
+        fetch("ক্রয় রিপোর্ট লোড হয়নি", { api.getPurchasesReport(organizationId, range.startInstant, range.endInstant, range.branchId) }) { dto ->
             PurchasesReport(
                 totalPurchases = dto.summary.totalPurchases.toMoney(),
                 totalPaid = dto.summary.totalPaid.toMoney(),
@@ -680,7 +680,7 @@ class OperationsRepositoryImpl(
         }
 
     override suspend fun getExpensesReport(organizationId: String, range: ReportRange) =
-        fetch("খরচ রিপোর্ট লোড হয়নি", { api.getExpensesReport(organizationId, range.startDate, range.endDate, range.branchId) }) { dto ->
+        fetch("খরচ রিপোর্ট লোড হয়নি", { api.getExpensesReport(organizationId, range.startInstant, range.endInstant, range.branchId) }) { dto ->
             ExpensesReport(
                 totalExpenses = dto.summary.totalExpenses.toMoney(),
                 count = dto.summary.count,
@@ -704,7 +704,7 @@ class OperationsRepositoryImpl(
 
     override suspend fun getProductProfitability(organizationId: String, range: ReportRange) =
         fetch("পণ্যভিত্তিক লাভ লোড হয়নি", {
-            api.getProductProfitability(organizationId, range.startDate, range.endDate, range.branchId)
+            api.getProductProfitability(organizationId, range.startInstant, range.endInstant, range.branchId)
         }) { dto ->
             ProductProfitabilityReport(
                 totalUnitsSold = dto.summary.totalUnitsSold,

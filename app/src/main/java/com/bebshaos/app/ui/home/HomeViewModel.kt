@@ -1,5 +1,17 @@
 package com.bebshaos.app.ui.home
 
+import com.bebshaos.app.ui.components.formatTaka
+import com.bebshaos.app.domain.repository.OperationsRepository
+import com.bebshaos.app.domain.repository.ReportRange
+import java.math.BigDecimal
+import java.math.RoundingMode
+import java.time.Duration
+import java.time.ZoneOffset
+import java.time.ZonedDateTime
+import java.time.format.DateTimeFormatter
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
@@ -15,7 +27,6 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.text.NumberFormat
 import java.text.SimpleDateFormat
-import java.util.Calendar
 import java.util.Locale
 import java.util.TimeZone
 
@@ -66,11 +77,12 @@ data class HomeUiState(
     val subView: HomeSubView = HomeSubView.OVERVIEW,
     val selectedDateFilter: String = "আজ",
     val todaySales: String = "৳ 0",
-    val salesTrend: String = "০%",
+    val salesTrend: String = "",
     val todayExpense: String = "৳ 0",
-    val expenseTrend: String = "০%",
+    val expenseTrend: String = "",
     val totalProfit: String = "৳ 0",
-    val profitTrend: String = "০%",
+    val isLoss: Boolean = false,
+    val profitTrend: String = "",
     val outstandingDues: String = "৳ 0",
     val searchQuery: String = "",
     val isTipsDismissed: Boolean = false,
@@ -78,15 +90,20 @@ data class HomeUiState(
     val todayActivities: List<ActivityItem> = emptyList()
 )
 
+/** Shown when the server did not give a figure, instead of a guess. */
+private const val NO_FIGURE = "—"
+private val IsoMillis = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'", Locale.US).withZone(ZoneOffset.UTC)
+
 class HomeViewModel(
     private val authRepository: AuthRepository,
     private val salesRepository: SalesRepository? = null,
-    private val financeRepository: FinanceRepository? = null
+    private val financeRepository: FinanceRepository? = null,
+    private val operationsRepository: OperationsRepository? = null
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(HomeUiState())
     val uiState: StateFlow<HomeUiState> = _uiState.asStateFlow()
-
+    private var dashboardJob: Job? = null
     init {
         observeRepositoryState()
         refreshData()
@@ -139,79 +156,32 @@ class HomeViewModel(
         _uiState.update { it.copy(isTipsDismissed = true) }
     }
 
-    private fun getDateRangeForFilter(filter: String): Pair<String?, String?> {
-        val sdf = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'", Locale.US).apply {
-            timeZone = TimeZone.getTimeZone("UTC")
+    /** The chosen period, and the same stretch one period earlier for the trend figures. */
+    private fun periodsFor(filter: String): Pair<ReportRange, ReportRange> {
+        val now = ZonedDateTime.now()
+        val today = now.toLocalDate().atStartOfDay(now.zone)
+        val (start, end, previousStart) = when (filter) {
+            "গতকাল" -> Triple(today.minusDays(1), today.minusNanos(1_000_000), today.minusDays(2))
+            "এই সপ্তাহ" -> Triple(today.minusDays(6), now, today.minusDays(13))
+            "এই মাস" -> Triple(today.withDayOfMonth(1), now, today.withDayOfMonth(1).minusMonths(1))
+            else -> Triple(today, now, today.minusDays(1))
         }
-
-        return when (filter) {
-            "আজ" -> {
-                val start = java.util.Calendar.getInstance().apply {
-                    set(java.util.Calendar.HOUR_OF_DAY, 0)
-                    set(java.util.Calendar.MINUTE, 0)
-                    set(java.util.Calendar.SECOND, 0)
-                    set(java.util.Calendar.MILLISECOND, 0)
-                }
-                val end = java.util.Calendar.getInstance().apply {
-                    set(java.util.Calendar.HOUR_OF_DAY, 23)
-                    set(java.util.Calendar.MINUTE, 59)
-                    set(java.util.Calendar.SECOND, 59)
-                    set(java.util.Calendar.MILLISECOND, 999)
-                }
-                Pair(sdf.format(start.time), sdf.format(end.time))
-            }
-            "গতকাল" -> {
-                val start = java.util.Calendar.getInstance().apply {
-                    add(java.util.Calendar.DAY_OF_YEAR, -1)
-                    set(java.util.Calendar.HOUR_OF_DAY, 0)
-                    set(java.util.Calendar.MINUTE, 0)
-                    set(java.util.Calendar.SECOND, 0)
-                    set(java.util.Calendar.MILLISECOND, 0)
-                }
-                val end = java.util.Calendar.getInstance().apply {
-                    add(java.util.Calendar.DAY_OF_YEAR, -1)
-                    set(java.util.Calendar.HOUR_OF_DAY, 23)
-                    set(java.util.Calendar.MINUTE, 59)
-                    set(java.util.Calendar.SECOND, 59)
-                    set(java.util.Calendar.MILLISECOND, 999)
-                }
-                Pair(sdf.format(start.time), sdf.format(end.time))
-            }
-            "এই সপ্তাহ" -> {
-                val start = java.util.Calendar.getInstance().apply {
-                    add(java.util.Calendar.DAY_OF_YEAR, -7)
-                    set(java.util.Calendar.HOUR_OF_DAY, 0)
-                    set(java.util.Calendar.MINUTE, 0)
-                    set(java.util.Calendar.SECOND, 0)
-                    set(java.util.Calendar.MILLISECOND, 0)
-                }
-                val end = java.util.Calendar.getInstance().apply {
-                    set(java.util.Calendar.HOUR_OF_DAY, 23)
-                    set(java.util.Calendar.MINUTE, 59)
-                    set(java.util.Calendar.SECOND, 59)
-                    set(java.util.Calendar.MILLISECOND, 999)
-                }
-                Pair(sdf.format(start.time), sdf.format(end.time))
-            }
-            "এই মাস" -> {
-                val start = java.util.Calendar.getInstance().apply {
-                    set(java.util.Calendar.DAY_OF_MONTH, 1)
-                    set(java.util.Calendar.HOUR_OF_DAY, 0)
-                    set(java.util.Calendar.MINUTE, 0)
-                    set(java.util.Calendar.SECOND, 0)
-                    set(java.util.Calendar.MILLISECOND, 0)
-                }
-                val end = java.util.Calendar.getInstance().apply {
-                    set(java.util.Calendar.HOUR_OF_DAY, 23)
-                    set(java.util.Calendar.MINUTE, 59)
-                    set(java.util.Calendar.SECOND, 59)
-                    set(java.util.Calendar.MILLISECOND, 999)
-                }
-                Pair(sdf.format(start.time), sdf.format(end.time))
-            }
-            else -> Pair(null, null)
-        }
+        // Compare like with like: this morning against yesterday morning, not against all of yesterday.
+        val previousEnd = minOf(previousStart.plus(Duration.between(start, end)), start.minusNanos(1_000_000))
+        return isoRange(start, end) to isoRange(previousStart, previousEnd)
     }
+
+    private fun isoRange(start: ZonedDateTime, end: ZonedDateTime) =
+        ReportRange(IsoMillis.format(start), IsoMillis.format(end))
+
+    /** "+12%" / "-5%", or empty when there is nothing to compare with. */
+    private fun trend(current: BigDecimal?, previous: BigDecimal?): String {
+        if (current == null || previous == null || previous.signum() <= 0) return ""
+        val percent = (current - previous).multiply(BigDecimal(100)).divide(previous, 0, RoundingMode.HALF_UP)
+        return if (percent.signum() > 0) "+$percent%" else "$percent%"
+    }
+
+    private fun taka(amount: BigDecimal): String = (if (amount.signum() < 0) "−" else "") + formatTaka(amount.abs())
 
     private fun formatTime(isoString: String?): String {
         if (isoString.isNullOrBlank()) return "সম্প্রতি"
@@ -232,64 +202,37 @@ class HomeViewModel(
 
     private fun loadLiveDashboard(orgId: String) {
         if (financeRepository == null && salesRepository == null) return
-        viewModelScope.launch {
+        // Switching the period quickly must not let an older answer land last.
+        dashboardJob?.cancel()
+        dashboardJob = viewModelScope.launch {
             try {
-                val (startDate, endDate) = getDateRangeForFilter(_uiState.value.selectedDateFilter)
-                val formatter = NumberFormat.getNumberInstance(Locale.US)
+                val (period, previous) = periodsFor(_uiState.value.selectedDateFilter)
 
-                // 1. Fetch Authoritative Dashboard KPI
-                val dashboardResult = financeRepository?.getDashboardReport(
-                    organizationId = orgId,
-                    startDate = startDate,
-                    endDate = endDate
-                )
-                val report = dashboardResult?.getOrNull()
-
-                // 2. Fetch Real Sales Records
-                val salesResult = salesRepository?.getSales(
-                    organizationId = orgId,
-                    limit = 20
-                )
-                val salesList = salesResult?.getOrNull() ?: emptyList()
-
-                // 3. Fetch Real Expenses Records
-                val expensesResult = financeRepository?.getExpenses(
-                    organizationId = orgId,
-                    dateFrom = startDate,
-                    dateTo = endDate,
-                    limit = 50
-                )
-                val expensesList = expensesResult?.getOrNull() ?: emptyList()
-
-                // Calculate Totals with Authoritative Priority & Fallbacks
-                val totalSalesAmount: java.math.BigDecimal = when {
-                    report != null -> report.totalSales
-                    salesList.isNotEmpty() -> salesList.fold(java.math.BigDecimal.ZERO) { acc, s -> acc.add(s.totalAmount) }
-                    else -> java.math.BigDecimal.ZERO
+                val reportCall = async { financeRepository?.getDashboardReport(orgId, period.startDate, period.endDate)?.getOrNull() }
+                val previousCall = async { financeRepository?.getDashboardReport(orgId, previous.startDate, previous.endDate)?.getOrNull() }
+                // Profit comes from the books (sales minus cost of goods minus expenses); the
+                // dashboard's own figure leaves out what the goods cost.
+                val profitCall = async { operationsRepository?.getProfitLoss(orgId, period)?.getOrNull()?.netProfit }
+                val previousProfitCall = async { operationsRepository?.getProfitLoss(orgId, previous)?.getOrNull()?.netProfit }
+                val salesCall = async { salesRepository?.getSales(organizationId = orgId, limit = 20)?.getOrNull().orEmpty() }
+                val expensesCall = async {
+                    financeRepository?.getExpenses(
+                        organizationId = orgId, dateFrom = period.startDate, dateTo = period.endDate, limit = 50
+                    )?.getOrNull().orEmpty()
                 }
 
-                val totalDuesAmount: java.math.BigDecimal = when {
-                    report != null -> report.totalReceivables
-                    salesList.isNotEmpty() -> salesList.fold(java.math.BigDecimal.ZERO) { acc, s -> acc.add(s.dueAmount) }
-                    else -> java.math.BigDecimal.ZERO
-                }
-
-                val totalExpenseAmount: java.math.BigDecimal = when {
-                    report != null && report.totalExpenses > java.math.BigDecimal.ZERO -> report.totalExpenses
-                    expensesList.isNotEmpty() -> expensesList.fold(java.math.BigDecimal.ZERO) { acc, e -> acc.add(e.amount) }
-                    else -> java.math.BigDecimal.ZERO
-                }
-
-                val totalProfitAmount: java.math.BigDecimal = when {
-                    report != null && report.totalProfit > java.math.BigDecimal.ZERO -> report.totalProfit
-                    else -> totalSalesAmount.subtract(totalExpenseAmount).max(java.math.BigDecimal.ZERO)
-                }
+                val report = reportCall.await()
+                val before = previousCall.await()
+                val profit = profitCall.await()
+                val previousProfit = previousProfitCall.await()
+                val salesList = salesCall.await()
+                val expensesList = expensesCall.await()
 
                 // Map Recent Sales
                 val mappedRecentSales = salesList.take(5).map { sale ->
                     val itemsCount = sale.items.size
                     val customerName = sale.customerName?.ifBlank { null } ?: "Walk-in Customer"
-                    val amount = "৳ ${formatter.format(sale.totalAmount)}"
+                    val amount = taka(sale.totalAmount)
                     val time = formatTime(sale.completedAt)
                     RecentSaleItem(
                         title = customerName,
@@ -305,7 +248,7 @@ class HomeViewModel(
                     ActivityItem(
                         title = "নতুন বিক্রি",
                         subtitle = sale.customerName?.ifBlank { null } ?: "Walk-in Customer",
-                        amountText = "৳ ${formatter.format(sale.totalAmount)}",
+                        amountText = taka(sale.totalAmount),
                         timeText = formatTime(sale.completedAt),
                         type = ActivityType.SALE
                     )
@@ -315,7 +258,7 @@ class HomeViewModel(
                     ActivityItem(
                         title = "খরচ যোগ",
                         subtitle = expense.categoryName.ifBlank { "সাধারণ খরচ" },
-                        amountText = "৳ ${formatter.format(expense.amount)}",
+                        amountText = taka(expense.amount),
                         timeText = formatTime(expense.expenseDate),
                         type = ActivityType.EXPENSE
                     )
@@ -325,17 +268,20 @@ class HomeViewModel(
 
                 _uiState.update {
                     it.copy(
-                        todaySales = "৳ ${formatter.format(totalSalesAmount)}",
-                        todayExpense = "৳ ${formatter.format(totalExpenseAmount)}",
-                        totalProfit = "৳ ${formatter.format(totalProfitAmount)}",
-                        outstandingDues = "৳ ${formatter.format(totalDuesAmount)}",
-                        salesTrend = if (totalSalesAmount > java.math.BigDecimal.ZERO) "+100%" else "০%",
-                        expenseTrend = if (totalExpenseAmount > java.math.BigDecimal.ZERO) "+100%" else "০%",
-                        profitTrend = if (totalProfitAmount > java.math.BigDecimal.ZERO) "+100%" else "০%",
+                        todaySales = report?.let { r -> taka(r.totalSales) } ?: NO_FIGURE,
+                        todayExpense = report?.let { r -> taka(r.totalExpenses) } ?: NO_FIGURE,
+                        totalProfit = profit?.let(::taka) ?: NO_FIGURE,
+                        isLoss = profit != null && profit.signum() < 0,
+                        outstandingDues = report?.let { r -> taka(r.totalReceivables) } ?: NO_FIGURE,
+                        salesTrend = trend(report?.totalSales, before?.totalSales),
+                        expenseTrend = trend(report?.totalExpenses, before?.totalExpenses),
+                        profitTrend = trend(profit, previousProfit),
                         recentSales = mappedRecentSales,
                         todayActivities = combinedActivities
                     )
                 }
+            } catch (e: CancellationException) {
+                throw e
             } catch (_: Exception) {
                 // Keep current state gracefully
             }
@@ -394,11 +340,12 @@ class HomeViewModel(
     class Factory(
         private val authRepository: AuthRepository,
         private val salesRepository: SalesRepository? = null,
-        private val financeRepository: FinanceRepository? = null
+        private val financeRepository: FinanceRepository? = null,
+    private val operationsRepository: OperationsRepository? = null
     ) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>): T {
-            return HomeViewModel(authRepository, salesRepository, financeRepository) as T
+            return HomeViewModel(authRepository, salesRepository, financeRepository, operationsRepository) as T
         }
     }
 }

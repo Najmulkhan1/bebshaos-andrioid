@@ -1,5 +1,7 @@
 package com.bebshaos.app.ui.supplier
 
+import androidx.compose.foundation.shape.RoundedCornerShape
+import com.bebshaos.app.ui.theme.BsRadius
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -10,7 +12,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -54,7 +56,7 @@ fun SupplierDetailScreen(
         onMessageShown = viewModel::consumeMessage,
         actions = {
             if (supplier != null && !supplier.isArchived) {
-                IconButton(onClick = viewModel::startEditing) { Icon(Icons.Default.Edit, contentDescription = "এডিট") }
+                IconButton(onClick = viewModel::startEditing) { Icon(Icons.Outlined.Edit, contentDescription = "এডিট") }
             }
         }
     ) { padding ->
@@ -111,12 +113,12 @@ fun SupplierDetailScreen(
                             Row {
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(line.description ?: line.entryNumber.orEmpty(), fontSize = 13.sp)
-                                    Text(formatIsoDate(line.date), fontSize = 11.sp)
+                                    Text(formatIsoDate(line.date), fontSize = 11.5.sp)
                                 }
                                 Column(horizontalAlignment = Alignment.End) {
                                     if (line.credit.signum() > 0) Text("+ ${formatTaka(line.credit)}", color = ErrorRed, fontSize = 13.sp)
                                     if (line.debit.signum() > 0) Text("- ${formatTaka(line.debit)}", color = EmeraldPrimary, fontSize = 13.sp)
-                                    Text(formatTaka(line.runningBalance), fontSize = 11.sp)
+                                    Text(formatTaka(line.runningBalance), fontSize = 11.5.sp)
                                 }
                             }
                         }
@@ -124,6 +126,7 @@ fun SupplierDetailScreen(
                 }
 
                 Button(
+                    shape = RoundedCornerShape(BsRadius.control),
                     onClick = viewModel::showArchiveDialog,
                     enabled = !state.isWorking,
                     colors = ButtonDefaults.buttonColors(containerColor = if (supplier.isArchived) EmeraldPrimary else ErrorRed),

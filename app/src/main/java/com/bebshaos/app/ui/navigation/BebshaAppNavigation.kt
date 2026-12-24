@@ -125,7 +125,8 @@ fun BebshaAppNavigation(
                 factory = HomeViewModel.Factory(
                     authRepository = appContainer.authRepository,
                     salesRepository = appContainer.salesRepository,
-                    financeRepository = appContainer.financeRepository
+                    financeRepository = appContainer.financeRepository,
+                    operationsRepository = appContainer.operationsRepository
                 )
             )
             HomeScreen(
@@ -449,23 +450,20 @@ fun BebshaAppNavigation(
         composable(Screen.Reports.route) {
             val reportViewModel: com.bebshaos.app.ui.report.ReportViewModel = viewModel(
                 factory = com.bebshaos.app.ui.report.ReportViewModel.Factory(
-                    financeRepository = appContainer.financeRepository,
+                    operationsRepository = appContainer.operationsRepository,
                     salesRepository = appContainer.salesRepository,
-                    secureStorage = appContainer.secureStorage,
-                    masterDataRepository = appContainer.masterDataRepository
+                    financeApiService = appContainer.financeApiService,
+                    secureStorage = appContainer.secureStorage
                 )
             )
             com.bebshaos.app.ui.report.DashboardReportScreen(
                 viewModel = reportViewModel,
-                financeApiService = appContainer.financeApiService,
-                secureStorage = appContainer.secureStorage,
                 onNavigateBack = { navController.popBackStack() },
                 onNavigateToSales = { navController.navigate(Screen.Sales.route) },
-                onNavigateToProducts = { navController.navigate(Screen.Products.createRoute()) },
                 onNavigateToCustomers = { navController.navigate(Screen.Customers.route) },
+                onNavigateToSuppliers = { navController.navigate(Screen.Suppliers.route) },
                 onNavigateToExpenses = { navController.navigate(Screen.Expenses.route) },
-                onNavigateToInventory = { navController.navigate(Screen.Inventory.route) },
-                onNavigateToNotifications = { navController.navigate(Screen.Notifications.route) },
+                onNavigateToFinancialReports = { navController.navigate(Screen.FinancialReports.route) },
                 onNavigateToTab = { tab ->
                     when (tab) {
                         com.bebshaos.app.ui.components.AppNavTab.HOME -> {

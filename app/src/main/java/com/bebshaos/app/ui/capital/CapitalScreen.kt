@@ -1,5 +1,7 @@
 package com.bebshaos.app.ui.capital
 
+import androidx.compose.foundation.shape.RoundedCornerShape
+import com.bebshaos.app.ui.theme.BsRadius
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -9,7 +11,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
@@ -42,7 +44,7 @@ fun CapitalScreen(viewModel: CapitalViewModel, onNavigateBack: () -> Unit) {
         onNavigateBack = onNavigateBack,
         message = state.message,
         onMessageShown = viewModel::consumeMessage,
-        actions = { IconButton(onClick = viewModel::load) { Icon(Icons.Default.Refresh, contentDescription = "রিফ্রেশ") } }
+        actions = { IconButton(onClick = viewModel::load) { Icon(Icons.Outlined.Refresh, contentDescription = "রিফ্রেশ") } }
     ) { padding ->
         Column(
             modifier = Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(16.dp),
@@ -65,7 +67,7 @@ fun CapitalScreen(viewModel: CapitalViewModel, onNavigateBack: () -> Unit) {
                     bold = true
                 )
             }
-            Button(onClick = viewModel::showFundDialog, modifier = Modifier.fillMaxWidth()) { Text("মূলধন / তহবিল জমা করুন") }
+            Button(shape = RoundedCornerShape(BsRadius.control), onClick = viewModel::showFundDialog, modifier = Modifier.fillMaxWidth()) { Text("মূলধন / তহবিল জমা করুন") }
 
             SectionCard(title = "তহবিল জমার ইতিহাস") {
                 if (state.capitalEntries.isEmpty()) Text("এখনো কোনো তহবিল জমা নেই", fontSize = 13.sp)
@@ -74,7 +76,7 @@ fun CapitalScreen(viewModel: CapitalViewModel, onNavigateBack: () -> Unit) {
                     Row {
                         Column(modifier = Modifier.weight(1f)) {
                             Text(e.description.orEmpty(), fontSize = 13.sp, fontWeight = FontWeight.Medium)
-                            Text("${formatIsoDate(e.date)} • ${e.entryNumber}", fontSize = 11.sp)
+                            Text("${formatIsoDate(e.date)} • ${e.entryNumber}", fontSize = 11.5.sp)
                         }
                         Text(formatTaka(amount), color = EmeraldPrimary)
                     }

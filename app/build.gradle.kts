@@ -22,8 +22,8 @@ android {
         applicationId = "com.bebshaos.app"
         minSdk = 26
         targetSdk = 36
-        versionCode = 13
-        versionName = "1.3.1"
+        versionCode = 14
+        versionName = "1.4.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {
@@ -99,6 +99,8 @@ base {
 
     testOptions {
         unitTests.isReturnDefaultValues = true
+        // Lets tests draw real screens (ScreenPicturesTest)
+        unitTests.isIncludeAndroidResources = true
     }
 
     applicationVariants.all {

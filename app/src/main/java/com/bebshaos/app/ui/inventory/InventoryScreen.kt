@@ -1,5 +1,6 @@
 package com.bebshaos.app.ui.inventory
 
+import com.bebshaos.app.ui.theme.bsTextFieldColors
 import com.bebshaos.app.ui.theme.BsBadge
 import com.bebshaos.app.ui.theme.BsCard
 import com.bebshaos.app.ui.theme.BsChip
@@ -11,7 +12,6 @@ import com.bebshaos.app.ui.theme.BsTextField
 import com.bebshaos.app.ui.theme.BsTone
 import com.bebshaos.app.ui.theme.BsTopBar
 import com.bebshaos.app.ui.theme.BsType
-import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -46,8 +46,6 @@ import androidx.compose.animation.*
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
-import androidx.compose.material.icons.filled.PushPin
-import androidx.compose.material.icons.outlined.PushPin
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
@@ -59,26 +57,18 @@ import android.content.Context
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.automirrored.filled.FormatListBulleted
-import androidx.compose.material.icons.filled.GridView
-import androidx.compose.material.icons.filled.Inventory2
-import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.filled.Menu
-import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.Notifications
-import androidx.compose.material.icons.filled.QrCodeScanner
-import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.Tune
-import androidx.compose.material.icons.filled.Upload
-import androidx.compose.material.icons.filled.WarningAmber
+import androidx.compose.material.icons.automirrored.outlined.FormatListBulleted
+import androidx.compose.material.icons.filled.PushPin
+import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.GridView
 import androidx.compose.material.icons.outlined.Inventory2
-import androidx.compose.material.icons.outlined.Schedule
-import androidx.compose.material.icons.outlined.Store
+import androidx.compose.material.icons.outlined.KeyboardArrowDown
+import androidx.compose.material.icons.outlined.MoreVert
+import androidx.compose.material.icons.outlined.Notifications
+import androidx.compose.material.icons.outlined.PushPin
+import androidx.compose.material.icons.outlined.QrCodeScanner
+import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -271,7 +261,7 @@ fun InventoryScreen(
                     }
                     BsPrimaryButton(
                         text = "নতুন পণ্য",
-                        leadingIcon = Icons.Default.Add,
+                        leadingIcon = Icons.Outlined.Add,
                         onClick = { onNavigateToAddProduct(null) },
                         modifier = Modifier.padding(end = 8.dp).height(40.dp)
                     )
@@ -313,7 +303,7 @@ fun InventoryScreen(
                         value = state.searchQuery,
                         onValueChange = { viewModel.onSearchChange(it) },
                         placeholder = "নাম, SKU বা বারকোড দিয়ে খুঁজুন",
-                        leadingIcon = Icons.Default.Search,
+                        leadingIcon = Icons.Outlined.Search,
                         trailing = {
                             IconButton(onClick = {
                                 com.bebshaos.app.util.BarcodeScannerHelper.scanBarcode(
@@ -337,7 +327,7 @@ fun InventoryScreen(
                                 )
                             }) {
                                 Icon(
-                                    imageVector = Icons.Default.QrCodeScanner,
+                                    imageVector = Icons.Outlined.QrCodeScanner,
                                     contentDescription = "বারকোড স্ক্যান",
                                     tint = BsColors.InkSecondary
                                 )
@@ -428,7 +418,7 @@ fun InventoryScreen(
                         )
                         Spacer(modifier = Modifier.width(2.dp))
                         Icon(
-                            imageVector = Icons.Default.KeyboardArrowDown,
+                            imageVector = Icons.Outlined.KeyboardArrowDown,
                             contentDescription = null,
                             tint = BsColors.InkMuted,
                             modifier = Modifier.size(18.dp)
@@ -465,13 +455,13 @@ fun InventoryScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     ViewToggleButton(
-                        icon = Icons.AutoMirrored.Filled.FormatListBulleted,
+                        icon = Icons.AutoMirrored.Outlined.FormatListBulleted,
                         description = "তালিকা",
                         selected = !state.isGridView,
                         onClick = { if (state.isGridView) viewModel.toggleViewMode() }
                     )
                     ViewToggleButton(
-                        icon = Icons.Default.GridView,
+                        icon = Icons.Outlined.GridView,
                         description = "গ্রিড",
                         selected = state.isGridView,
                         onClick = { if (!state.isGridView) viewModel.toggleViewMode() }
@@ -618,6 +608,7 @@ fun InventoryScreen(
                     )
                     Spacer(modifier = Modifier.height(10.dp))
                     OutlinedTextField(
+                        colors = bsTextFieldColors(),
                         value = addQtyText,
                         onValueChange = { addQtyText = it },
                         label = { Text("নতুন যোগ করার পরিমাণ") },
@@ -629,6 +620,7 @@ fun InventoryScreen(
             },
             confirmButton = {
                 Button(
+                    shape = RoundedCornerShape(BsRadius.control),
                     onClick = {
                         val qty = addQtyText.toDoubleOrNull() ?: 0.0
                         if (qty > 0) {
@@ -642,7 +634,7 @@ fun InventoryScreen(
                 }
             },
             dismissButton = {
-                OutlinedButton(onClick = { quickStockInItem = null }) {
+                OutlinedButton(shape = RoundedCornerShape(BsRadius.control), onClick = { quickStockInItem = null }) {
                     Text("বাতিল")
                 }
             }
@@ -668,6 +660,7 @@ fun InventoryScreen(
                     )
                     Spacer(modifier = Modifier.height(8.dp))
                     OutlinedTextField(
+                        colors = bsTextFieldColors(),
                         value = newQtyText,
                         onValueChange = { newQtyText = it },
                         label = { Text("সঠিক বর্তমান সংখ্যা") },
@@ -679,6 +672,7 @@ fun InventoryScreen(
             },
             confirmButton = {
                 Button(
+                    shape = RoundedCornerShape(BsRadius.control),
                     onClick = {
                         val qty = newQtyText.toDoubleOrNull() ?: 0.0
                         viewModel.adjustStock(item.productId, item.branchId, qty, "Manual Inventory Audit")
@@ -690,7 +684,7 @@ fun InventoryScreen(
                 }
             },
             dismissButton = {
-                OutlinedButton(onClick = { adjustStockItem = null }) {
+                OutlinedButton(shape = RoundedCornerShape(BsRadius.control), onClick = { adjustStockItem = null }) {
                     Text("বাতিল")
                 }
             }
@@ -704,7 +698,7 @@ fun InventoryScreen(
             title = {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(
-                        imageVector = Icons.Default.QrCodeScanner,
+                        imageVector = Icons.Outlined.QrCodeScanner,
                         contentDescription = null,
                         tint = BrandOrange,
                         modifier = Modifier.size(24.dp)
@@ -738,6 +732,7 @@ fun InventoryScreen(
             },
             confirmButton = {
                 Button(
+                    shape = RoundedCornerShape(BsRadius.control),
                     onClick = {
                         val code = barcodeVal
                         scannedNotFoundBarcode = null
@@ -749,7 +744,7 @@ fun InventoryScreen(
                 }
             },
             dismissButton = {
-                OutlinedButton(onClick = { scannedNotFoundBarcode = null }) {
+                OutlinedButton(shape = RoundedCornerShape(BsRadius.control), onClick = { scannedNotFoundBarcode = null }) {
                     Text("বাতিল")
                 }
             }
@@ -910,7 +905,7 @@ private fun InventoryListItemCard(
             Box {
                 IconButton(onClick = { showMenu = true }) {
                     Icon(
-                        imageVector = Icons.Default.MoreVert,
+                        imageVector = Icons.Outlined.MoreVert,
                         contentDescription = "আরও",
                         tint = BsColors.InkMuted
                     )
@@ -921,7 +916,7 @@ private fun InventoryListItemCard(
                 ) {
                     DropdownMenuItem(
                         text = { Text("স্টক যোগ করুন", style = MaterialTheme.typography.bodyMedium) },
-                        leadingIcon = { Icon(Icons.Default.Add, contentDescription = null) },
+                        leadingIcon = { Icon(Icons.Outlined.Add, contentDescription = null) },
                         onClick = {
                             showMenu = false
                             onQuickStockIn()
@@ -929,7 +924,7 @@ private fun InventoryListItemCard(
                     )
                     DropdownMenuItem(
                         text = { Text("স্টক সমন্বয় (অডিট)", style = MaterialTheme.typography.bodyMedium) },
-                        leadingIcon = { Icon(Icons.Default.Tune, contentDescription = null) },
+                        leadingIcon = { Icon(Icons.Outlined.Tune, contentDescription = null) },
                         onClick = {
                             showMenu = false
                             onAdjustStock()
@@ -996,7 +991,7 @@ private fun InventoryGridCard(
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
-                    imageVector = Icons.Default.Add,
+                    imageVector = Icons.Outlined.Add,
                     contentDescription = "স্টক যোগ করুন",
                     tint = BsColors.Ink,
                     modifier = Modifier.size(18.dp)

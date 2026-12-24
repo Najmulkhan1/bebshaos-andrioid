@@ -24,9 +24,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Business
-import androidx.compose.material.icons.filled.Storefront
-import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.outlined.Business
+import androidx.compose.material.icons.outlined.CheckCircle
+import androidx.compose.material.icons.outlined.Storefront
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.OutlinedTextField
@@ -112,7 +112,7 @@ fun OrganizationSelectScreen(
                         verticalArrangement = Arrangement.Center,
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
-                        BsIconBadge(icon = Icons.Default.Storefront, tone = BsTone.Brand, size = 56.dp)
+                        BsIconBadge(icon = Icons.Outlined.Storefront, tone = BsTone.Brand, size = 56.dp)
                         Spacer(modifier = Modifier.height(16.dp))
                         Text(
                             text = "আপনার দোকান তৈরি করুন",
@@ -199,7 +199,7 @@ private fun OrganizationCard(
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             BsIconBadge(
-                icon = Icons.Default.Business,
+                icon = Icons.Outlined.Business,
                 tone = if (isSelected) BsTone.Brand else BsTone.Neutral
             )
             Column(
@@ -223,7 +223,7 @@ private fun OrganizationCard(
             }
             if (isSelected) {
                 Icon(
-                    imageVector = Icons.Default.CheckCircle,
+                    imageVector = Icons.Outlined.CheckCircle,
                     contentDescription = "বাছাই করা",
                     tint = BsColors.Brand,
                     modifier = Modifier.size(22.dp)

@@ -1,5 +1,7 @@
 package com.bebshaos.app.ui.sales
 
+import androidx.compose.foundation.shape.RoundedCornerShape
+import com.bebshaos.app.ui.theme.BsRadius
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -98,16 +100,18 @@ fun SaleDetailScreen(
                     }
                 }
 
-                OutlinedButton(onClick = { onOpenReceipt(sale.id) }, modifier = Modifier.fillMaxWidth()) {
+                OutlinedButton(shape = RoundedCornerShape(BsRadius.control), onClick = { onOpenReceipt(sale.id) }, modifier = Modifier.fillMaxWidth()) {
                     Text("রসিদ দেখুন / প্রিন্ট")
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     Button(
+                        shape = RoundedCornerShape(BsRadius.control),
                         onClick = viewModel::showReturnDialog,
                         enabled = sale.isReturnable && !state.isWorking,
                         modifier = Modifier.weight(1f)
                     ) { Text("পণ্য ফেরত") }
                     Button(
+                        shape = RoundedCornerShape(BsRadius.control),
                         onClick = viewModel::showCancelDialog,
                         enabled = sale.isCancellable && !state.isWorking,
                         colors = ButtonDefaults.buttonColors(containerColor = ErrorRed),

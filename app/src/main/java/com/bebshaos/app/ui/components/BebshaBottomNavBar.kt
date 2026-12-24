@@ -61,7 +61,7 @@ fun BebshaBottomNavBar(
     onTabSelected: (AppNavTab) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val activeColor = BsColors.BrandStrong
+    val activeColor = BsColors.Ink
     val inactiveColor = BsColors.InkMuted
 
     Column(modifier = modifier.fillMaxWidth().background(BsColors.Surface)) {
@@ -153,15 +153,15 @@ private fun BottomNavItem(
         Box(
             modifier = Modifier
                 .clip(RoundedCornerShape(50))
-                .background(if (isSelected) BsColors.BrandSubtle else Color.Transparent)
-                .padding(horizontal = 18.dp, vertical = 4.dp),
+                .background(if (isSelected) BsColors.SurfaceSunken else Color.Transparent)
+                .padding(horizontal = 20.dp, vertical = 5.dp),
             contentAlignment = Alignment.Center
         ) {
             Icon(
                 imageVector = icon,
                 contentDescription = null,
-                tint = if (isSelected) activeColor else inactiveColor,
-                modifier = Modifier.size(22.dp)
+                tint = if (isSelected) BsColors.Brand else inactiveColor,
+                modifier = Modifier.size(24.dp)
             )
         }
         Text(

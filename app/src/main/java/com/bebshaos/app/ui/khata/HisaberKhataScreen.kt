@@ -1,5 +1,9 @@
 package com.bebshaos.app.ui.khata
 
+import com.bebshaos.app.ui.theme.BsRadius
+import com.bebshaos.app.ui.theme.bsTextFieldColors
+import com.bebshaos.app.ui.theme.BsChip
+import com.bebshaos.app.ui.theme.BsColors
 import com.bebshaos.app.data.remote.dto.decodeDataOrSelf
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -13,8 +17,16 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.*
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.AddShoppingCart
+import androidx.compose.material.icons.outlined.ArrowDropDown
+import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.PersonAdd
+import androidx.compose.material.icons.outlined.Refresh
+import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -42,13 +54,13 @@ import kotlinx.coroutines.launch
 import java.text.NumberFormat
 import java.util.Locale
 
-private val KhataCreamBg = Color(0xFFFAF6F0)
-private val KhataOrange = Color(0xFFD96B27)
-private val KhataTextDark = Color(0xFF1F2937)
-private val KhataTextMuted = Color(0xFF6B7280)
-private val KhataBorder = Color(0xFFE7DED3)
-private val KhataGreen = Color(0xFF16A34A)
-private val KhataRed = Color(0xFFDC2626)
+private val KhataCreamBg = BsColors.Canvas
+private val KhataOrange = BsColors.Brand
+private val KhataTextDark = BsColors.Ink
+private val KhataTextMuted = BsColors.InkMuted
+private val KhataBorder = BsColors.Border
+private val KhataGreen = BsColors.Success
+private val KhataRed = BsColors.Danger
 
 private data class KhataCartItem(
     val name: String,
@@ -141,9 +153,9 @@ fun HisaberKhataScreen(
             val desc = (e.description ?: "") + " " + (e.entryNumber ?: "")
             val matchesSearch = searchQuery.isBlank() || desc.contains(searchQuery, ignoreCase = true)
             val isCash = (e.description ?: "").contains("নগদ", ignoreCase = true) ||
-                e.lines.any { (it.accountName ?: "").contains("Cash", ignoreCase = true) && it.debit > 0 }
+                e.lines.any { (it.shownName ?: "").contains("Cash", ignoreCase = true) && it.debit > 0 }
             val isDue = (e.description ?: "").contains("বাকি", ignoreCase = true) ||
-                e.lines.any { (it.accountName ?: "").contains("Receivable", ignoreCase = true) && it.debit > 0 }
+                e.lines.any { (it.shownName ?: "").contains("Receivable", ignoreCase = true) && it.debit > 0 }
             val matchesFilter = when (entryFilter) {
                 "CASH" -> isCash
                 "DUE" -> isDue
@@ -177,19 +189,19 @@ fun HisaberKhataScreen(
                         )
                         Text(
                             text = "বাকি ও নগদ বিক্রি • কাস্টমার ও পণ্য",
-                            fontSize = 11.sp,
+                            fontSize = 11.5.sp,
                             color = KhataTextMuted
                         )
                     }
                 },
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = KhataTextDark)
+                        Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = "ফিরে যান", tint = KhataTextDark)
                     }
                 },
                 actions = {
                     IconButton(onClick = { loadAll() }) {
-                        Icon(Icons.Default.Refresh, contentDescription = "Refresh", tint = KhataTextDark)
+                        Icon(Icons.Outlined.Refresh, contentDescription = "আবার লোড করুন", tint = KhataTextDark)
                     }
                     Button(
                         onClick = { showNewEntryDialog = true },
@@ -198,12 +210,12 @@ fun HisaberKhataScreen(
                         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
                         modifier = Modifier.padding(end = 10.dp)
                     ) {
-                        Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Icon(Icons.Outlined.Add, contentDescription = null, modifier = Modifier.size(16.dp))
                         Spacer(Modifier.width(4.dp))
                         Text("নতুন এন্ট্রি", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.White)
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = BsColors.Canvas)
             )
         }
     ) { padding ->
@@ -216,7 +228,7 @@ fun HisaberKhataScreen(
         ) {
             errorMessage?.let { msg ->
                 Surface(
-                    color = Color(0xFFFEE2E2),
+                    color = BsColors.DangerSubtle,
                     shape = RoundedCornerShape(10.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
@@ -225,7 +237,7 @@ fun HisaberKhataScreen(
             }
             successMessage?.let { msg ->
                 Surface(
-                    color = Color(0xFFDCFCE7),
+                    color = BsColors.SuccessSubtle,
                     shape = RoundedCornerShape(10.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
@@ -235,7 +247,7 @@ fun HisaberKhataScreen(
                     ) {
                         Text(msg, color = KhataGreen, fontSize = 12.sp, modifier = Modifier.weight(1f))
                         IconButton(onClick = { successMessage = null }, modifier = Modifier.size(20.dp)) {
-                            Icon(Icons.Default.Close, contentDescription = null, tint = KhataGreen, modifier = Modifier.size(14.dp))
+                            Icon(Icons.Outlined.Close, contentDescription = null, tint = KhataGreen, modifier = Modifier.size(14.dp))
                         }
                     }
                 }
@@ -245,7 +257,7 @@ fun HisaberKhataScreen(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(Color(0xFFEFE9E2), RoundedCornerShape(12.dp))
+                    .background(BsColors.SurfaceSunken, RoundedCornerShape(12.dp))
                     .padding(4.dp),
                 horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
@@ -284,7 +296,7 @@ fun HisaberKhataScreen(
                         fontSize = 13.sp
                     )
                 },
-                leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, tint = KhataTextMuted) },
+                leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null, tint = KhataTextMuted) },
                 singleLine = true,
                 shape = RoundedCornerShape(12.dp),
                 colors = OutlinedTextFieldDefaults.colors(
@@ -300,15 +312,7 @@ fun HisaberKhataScreen(
                 // Filter chips for entries
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     listOf("ALL" to "সব", "DUE" to "বাকিতে বিক্রি", "CASH" to "নগদ বিক্রি").forEach { (key, label) ->
-                        FilterChip(
-                            selected = entryFilter == key,
-                            onClick = { entryFilter = key },
-                            label = { Text(label, fontSize = 12.sp) },
-                            colors = FilterChipDefaults.filterChipColors(
-                                selectedContainerColor = KhataOrange.copy(alpha = 0.15f),
-                                selectedLabelColor = KhataOrange
-                            )
-                        )
+                        BsChip(label, entryFilter == key, { entryFilter = key })
                     }
                 }
             } else {
@@ -318,7 +322,7 @@ fun HisaberKhataScreen(
                         shape = RoundedCornerShape(10.dp),
                         border = BorderStroke(1.dp, KhataOrange)
                     ) {
-                        Icon(Icons.Default.PersonAdd, contentDescription = null, tint = KhataOrange, modifier = Modifier.size(16.dp))
+                        Icon(Icons.Outlined.PersonAdd, contentDescription = null, tint = KhataOrange, modifier = Modifier.size(16.dp))
                         Spacer(Modifier.width(6.dp))
                         Text("নতুন কাস্টমার যোগ করুন", color = KhataOrange, fontSize = 12.sp)
                     }
@@ -341,9 +345,9 @@ fun HisaberKhataScreen(
                     ) {
                         items(filteredEntries, key = { it.id }) { entry ->
                             val isCash = (entry.description ?: "").contains("নগদ", ignoreCase = true) ||
-                                entry.lines.any { (it.accountName ?: "").contains("Cash", ignoreCase = true) && it.debit > 0 }
+                                entry.lines.any { (it.shownName ?: "").contains("Cash", ignoreCase = true) && it.debit > 0 }
                             val isDue = (entry.description ?: "").contains("বাকি", ignoreCase = true) ||
-                                entry.lines.any { (it.accountName ?: "").contains("Receivable", ignoreCase = true) && it.debit > 0 }
+                                entry.lines.any { (it.shownName ?: "").contains("Receivable", ignoreCase = true) && it.debit > 0 }
                             val badgeLabel = when {
                                 isCash -> "নগদ বিক্রি"
                                 isDue -> "বাকিতে বিক্রি"
@@ -356,12 +360,11 @@ fun HisaberKhataScreen(
                             }
 
                             Card(
-                                shape = RoundedCornerShape(12.dp),
+                                shape = RoundedCornerShape(20.dp),
                                 colors = CardDefaults.cardColors(containerColor = Color.White),
-                                border = BorderStroke(1.dp, KhataBorder),
                                 modifier = Modifier.fillMaxWidth()
                             ) {
-                                Column(modifier = Modifier.padding(12.dp)) {
+                                Column(modifier = Modifier.padding(16.dp)) {
                                     Row(
                                         modifier = Modifier.fillMaxWidth(),
                                         horizontalArrangement = Arrangement.SpaceBetween,
@@ -381,14 +384,14 @@ fun HisaberKhataScreen(
                                                 Text(
                                                     text = badgeLabel,
                                                     color = badgeColor,
-                                                    fontSize = 10.sp,
+                                                    fontSize = 11.5.sp,
                                                     fontWeight = FontWeight.SemiBold,
                                                     modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
                                                 )
                                             }
                                         }
                                         Text(
-                                            text = formatKhataCurrency(entry.lines.sumOf { it.debit }),
+                                            text = formatKhataCurrency(entry.amount),
                                             fontWeight = FontWeight.Bold,
                                             fontSize = 14.sp,
                                             color = KhataTextDark
@@ -404,8 +407,8 @@ fun HisaberKhataScreen(
                                     )
                                     Spacer(Modifier.height(4.dp))
                                     Text(
-                                        text = (entry.date ?: "").take(10),
-                                        fontSize = 11.sp,
+                                        text = (entry.shownDate ?: "").take(10),
+                                        fontSize = 11.5.sp,
                                         color = KhataTextMuted
                                     )
                                 }
@@ -425,9 +428,8 @@ fun HisaberKhataScreen(
                     ) {
                         items(filteredCustomers, key = { it.id }) { cust ->
                             Card(
-                                shape = RoundedCornerShape(12.dp),
+                                shape = RoundedCornerShape(20.dp),
                                 colors = CardDefaults.cardColors(containerColor = Color.White),
-                                border = BorderStroke(1.dp, KhataBorder),
                                 modifier = Modifier.fillMaxWidth()
                             ) {
                                 Row(
@@ -460,7 +462,7 @@ fun HisaberKhataScreen(
                                         if (!cust.address.isNullOrBlank()) {
                                             Text(
                                                 text = "ঠিকানা: ${cust.address}",
-                                                fontSize = 11.sp,
+                                                fontSize = 11.5.sp,
                                                 color = KhataTextMuted,
                                                 maxLines = 1,
                                                 overflow = TextOverflow.Ellipsis
@@ -469,7 +471,7 @@ fun HisaberKhataScreen(
                                     }
                                     IconButton(onClick = { editingCustomer = cust }) {
                                         Icon(
-                                            Icons.Default.Edit,
+                                            Icons.Outlined.Edit,
                                             contentDescription = "Edit customer",
                                             tint = KhataOrange,
                                             modifier = Modifier.size(20.dp)
@@ -703,7 +705,7 @@ private fun NewKhataEntryDialog(
                 ) {
                     Text("নতুন হিসাব এন্ট্রি", fontWeight = FontWeight.Bold, fontSize = 17.sp, color = KhataTextDark)
                     IconButton(onClick = onDismiss, modifier = Modifier.size(24.dp)) {
-                        Icon(Icons.Default.Close, contentDescription = "Close")
+                        Icon(Icons.Outlined.Close, contentDescription = "Close")
                     }
                 }
 
@@ -712,7 +714,7 @@ private fun NewKhataEntryDialog(
                     listOf("DUE" to "বাকিতে বিক্রি", "CASH" to "নগদ বিক্রি").forEach { (key, label) ->
                         val active = saleType == key
                         Surface(
-                            color = if (active) KhataOrange else Color(0xFFF3F4F6),
+                            color = if (active) KhataOrange else BsColors.SurfaceSunken,
                             shape = RoundedCornerShape(10.dp),
                             modifier = Modifier
                                 .weight(1f)
@@ -749,11 +751,12 @@ private fun NewKhataEntryDialog(
                         fontSize = 13.sp,
                         modifier = Modifier.weight(1f)
                     )
-                    Icon(Icons.Default.ArrowDropDown, contentDescription = null, tint = KhataTextMuted)
+                    Icon(Icons.Outlined.ArrowDropDown, contentDescription = null, tint = KhataTextMuted)
                 }
 
                 if (showCustomerPicker) {
                     OutlinedTextField(
+                        colors = bsTextFieldColors(),
                         value = customerSearch,
                         onValueChange = { customerSearch = it },
                         placeholder = { Text("নাম বা ফোন দিয়ে খুঁজুন...", fontSize = 12.sp) },
@@ -765,7 +768,7 @@ private fun NewKhataEntryDialog(
                             .fillMaxWidth()
                             .heightIn(max = 140.dp)
                             .verticalScroll(rememberScrollState())
-                            .background(Color(0xFFFAF6F0), RoundedCornerShape(8.dp))
+                            .background(BsColors.Canvas, RoundedCornerShape(8.dp))
                     ) {
                         if (saleType == "CASH") {
                             Text(
@@ -812,7 +815,7 @@ private fun NewKhataEntryDialog(
                     Text("পণ্য যোগ করুন (ঐচ্ছিক)", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = KhataTextDark)
                     Text(
                         text = if (showProductPicker) "তালিকা লুকান" else "পণ্য তালিকা থেকে বাছুন",
-                        fontSize = 11.sp,
+                        fontSize = 11.5.sp,
                         color = KhataOrange,
                         fontWeight = FontWeight.SemiBold,
                         modifier = Modifier.clickable { showProductPicker = !showProductPicker }
@@ -821,6 +824,7 @@ private fun NewKhataEntryDialog(
 
                 if (showProductPicker) {
                     OutlinedTextField(
+                        colors = bsTextFieldColors(),
                         value = productSearch,
                         onValueChange = { productSearch = it },
                         placeholder = { Text("পণ্যের নাম খুঁজুন...", fontSize = 12.sp) },
@@ -832,7 +836,7 @@ private fun NewKhataEntryDialog(
                             .fillMaxWidth()
                             .heightIn(max = 130.dp)
                             .verticalScroll(rememberScrollState())
-                            .background(Color(0xFFFAF6F0), RoundedCornerShape(8.dp))
+                            .background(BsColors.Canvas, RoundedCornerShape(8.dp))
                     ) {
                         products.filter {
                             productSearch.isBlank() || it.name.contains(productSearch, ignoreCase = true)
@@ -858,6 +862,7 @@ private fun NewKhataEntryDialog(
                 }
 
                 OutlinedTextField(
+                    colors = bsTextFieldColors(),
                     value = customItemName,
                     onValueChange = { customItemName = it },
                     label = { Text("পণ্যের নাম", fontSize = 12.sp) },
@@ -874,12 +879,12 @@ private fun NewKhataEntryDialog(
                         ) {
                             Text(
                                 text = if (showPurchaseCost) "ক্রয়মূল্য: ৳${prod.purchasePrice}" else "ক্রয়মূল্য: ••••",
-                                fontSize = 11.sp,
+                                fontSize = 11.5.sp,
                                 color = KhataTextMuted
                             )
                             Text(
                                 text = if (showPurchaseCost) "লুকান" else "দেখুন",
-                                fontSize = 11.sp,
+                                fontSize = 11.5.sp,
                                 color = KhataOrange,
                                 fontWeight = FontWeight.SemiBold,
                                 modifier = Modifier.clickable { showPurchaseCost = !showPurchaseCost }
@@ -890,17 +895,19 @@ private fun NewKhataEntryDialog(
 
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
                     OutlinedTextField(
+                        colors = bsTextFieldColors(),
                         value = itemQtyText,
                         onValueChange = { itemQtyText = it },
-                        label = { Text("পরিমাণ", fontSize = 11.sp) },
+                        label = { Text("পরিমাণ", fontSize = 11.5.sp) },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                         singleLine = true,
                         modifier = Modifier.weight(1f)
                     )
                     OutlinedTextField(
+                        colors = bsTextFieldColors(),
                         value = itemRateText,
                         onValueChange = { itemRateText = it },
-                        label = { Text("দর (৳)", fontSize = 11.sp) },
+                        label = { Text("দর (৳)", fontSize = 11.5.sp) },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                         singleLine = true,
                         modifier = Modifier.weight(1f)
@@ -910,11 +917,7 @@ private fun NewKhataEntryDialog(
                 // Unit chips
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     listOf("পিস", "কেজি", "গ্রাম", "লিটার", "মিলি").forEach { unit ->
-                        FilterChip(
-                            selected = itemUnit == unit,
-                            onClick = { itemUnit = unit },
-                            label = { Text(unit, fontSize = 11.sp) }
-                        )
+                        BsChip(unit, itemUnit == unit, { itemUnit = unit })
                     }
                 }
 
@@ -940,7 +943,7 @@ private fun NewKhataEntryDialog(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(10.dp)
                 ) {
-                    Icon(Icons.Default.AddShoppingCart, contentDescription = null, modifier = Modifier.size(16.dp))
+                    Icon(Icons.Outlined.AddShoppingCart, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(Modifier.width(6.dp))
                     Text("তালিকায় পণ্য যোগ করুন", fontSize = 12.sp)
                 }
@@ -949,7 +952,7 @@ private fun NewKhataEntryDialog(
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .background(Color(0xFFFAF6F0), RoundedCornerShape(10.dp))
+                            .background(BsColors.Canvas, RoundedCornerShape(10.dp))
                             .padding(8.dp),
                         verticalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
@@ -969,7 +972,7 @@ private fun NewKhataEntryDialog(
                                     onClick = { cartItems = cartItems.filterIndexed { i, _ -> i != idx } },
                                     modifier = Modifier.size(22.dp)
                                 ) {
-                                    Icon(Icons.Default.Delete, contentDescription = null, tint = KhataRed, modifier = Modifier.size(15.dp))
+                                    Icon(Icons.Outlined.Delete, contentDescription = null, tint = KhataRed, modifier = Modifier.size(15.dp))
                                 }
                             }
                         }
@@ -983,6 +986,7 @@ private fun NewKhataEntryDialog(
                 } else {
                     // Direct manual amount + quick calculator helper
                     OutlinedTextField(
+                        colors = bsTextFieldColors(),
                         value = manualAmountText,
                         onValueChange = { manualAmountText = it },
                         label = { Text("মোট টাকা (৳) *", fontSize = 12.sp) },
@@ -992,7 +996,7 @@ private fun NewKhataEntryDialog(
                     )
                     Text(
                         text = if (showQuickCalc) "ক্যালকুলেটর বন্ধ করুন" else "ক্যালকুলেটর / ওজন হিসাব ব্যবহার করুন",
-                        fontSize = 11.sp,
+                        fontSize = 11.5.sp,
                         color = KhataOrange,
                         fontWeight = FontWeight.SemiBold,
                         modifier = Modifier.clickable { showQuickCalc = !showQuickCalc }
@@ -1000,33 +1004,37 @@ private fun NewKhataEntryDialog(
                     if (showQuickCalc) {
                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                             OutlinedTextField(
+                                colors = bsTextFieldColors(),
                                 value = calcQtyText,
                                 onValueChange = { calcQtyText = it },
-                                label = { Text("পরিমাণ", fontSize = 11.sp) },
+                                label = { Text("পরিমাণ", fontSize = 11.5.sp) },
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                                 modifier = Modifier.weight(1f)
                             )
                             OutlinedTextField(
+                                colors = bsTextFieldColors(),
                                 value = calcRateText,
                                 onValueChange = { calcRateText = it },
-                                label = { Text("দর", fontSize = 11.sp) },
+                                label = { Text("দর", fontSize = 11.5.sp) },
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                                 modifier = Modifier.weight(1f)
                             )
                             Button(
+                                shape = RoundedCornerShape(BsRadius.control),
                                 onClick = {
                                     val res = (calcQtyText.toDoubleOrNull() ?: 0.0) * (calcRateText.toDoubleOrNull() ?: 0.0)
                                     if (res > 0) manualAmountText = String.format(Locale.US, "%.2f", res)
                                 },
                                 colors = ButtonDefaults.buttonColors(containerColor = KhataOrange)
                             ) {
-                                Text("বসান", fontSize = 11.sp)
+                                Text("বসান", fontSize = 11.5.sp)
                             }
                         }
                     }
                 }
 
                 OutlinedTextField(
+                    colors = bsTextFieldColors(),
                     value = noteText,
                     onValueChange = { noteText = it },
                     label = { Text("মন্তব্য / নোট (ঐচ্ছিক)", fontSize = 12.sp) },
@@ -1072,6 +1080,7 @@ private fun CustomerEditDialog(
             Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(title, fontWeight = FontWeight.Bold, fontSize = 16.sp, color = KhataTextDark)
                 OutlinedTextField(
+                    colors = bsTextFieldColors(),
                     value = name,
                     onValueChange = { name = it },
                     label = { Text("কাস্টমারের নাম *") },
@@ -1079,6 +1088,7 @@ private fun CustomerEditDialog(
                     modifier = Modifier.fillMaxWidth()
                 )
                 OutlinedTextField(
+                    colors = bsTextFieldColors(),
                     value = phone,
                     onValueChange = { phone = it },
                     label = { Text("ফোন নম্বর") },
@@ -1087,16 +1097,18 @@ private fun CustomerEditDialog(
                     modifier = Modifier.fillMaxWidth()
                 )
                 OutlinedTextField(
+                    colors = bsTextFieldColors(),
                     value = address,
                     onValueChange = { address = it },
                     label = { Text("ঠিকানা") },
                     modifier = Modifier.fillMaxWidth()
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                    OutlinedButton(onClick = onDismiss, modifier = Modifier.weight(1f)) {
+                    OutlinedButton(shape = RoundedCornerShape(BsRadius.control), onClick = onDismiss, modifier = Modifier.weight(1f)) {
                         Text("বাতিল")
                     }
                     Button(
+                        shape = RoundedCornerShape(BsRadius.control),
                         onClick = { if (name.isNotBlank()) onSave(name.trim(), phone.trim(), address.trim()) },
                         enabled = name.isNotBlank(),
                         colors = ButtonDefaults.buttonColors(containerColor = KhataOrange),
@@ -1110,8 +1122,4 @@ private fun CustomerEditDialog(
     }
 }
 
-private fun formatKhataCurrency(amount: Double): String {
-    val nf = NumberFormat.getNumberInstance(Locale("bn", "BD"))
-    nf.maximumFractionDigits = 2
-    return "৳ ${nf.format(amount)}"
-}
+private fun formatKhataCurrency(amount: Double): String = com.bebshaos.app.ui.components.formatTaka(java.math.BigDecimal.valueOf(amount))

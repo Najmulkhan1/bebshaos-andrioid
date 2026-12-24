@@ -1,5 +1,8 @@
 package com.bebshaos.app.ui.trialbalance
 
+import com.bebshaos.app.ui.theme.bsTextFieldColors
+import com.bebshaos.app.ui.theme.BsColors
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -13,10 +16,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.Error
-import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material.icons.outlined.CheckCircle
+import androidx.compose.material.icons.outlined.Error
+import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -61,10 +64,11 @@ fun TrialBalanceScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Trial Balance (রেওয়ামিল)") },
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = BsColors.Canvas, scrolledContainerColor = BsColors.Canvas),
+                title = { Text("রেওয়ামিল") },
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack) {
-                        Icon(imageVector = Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                        Icon(imageVector = Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = "ফিরে যান")
                     }
                 },
                 actions = {
@@ -76,7 +80,7 @@ fun TrialBalanceScreen(
                                 color = MaterialTheme.colorScheme.primary
                             )
                         } else {
-                            Icon(imageVector = Icons.Default.Refresh, contentDescription = "Refresh")
+                            Icon(imageVector = Icons.Outlined.Refresh, contentDescription = "আবার লোড করুন")
                         }
                     }
                 }
@@ -100,10 +104,11 @@ fun TrialBalanceScreen(
                 onExpandedChange = { branchExpanded = !branchExpanded }
             ) {
                 OutlinedTextField(
-                    value = state.branches.firstOrNull { it.id == state.selectedBranchId }?.name ?: "All Branches (সমস্ত শাখা)",
+                    colors = bsTextFieldColors(),
+                    value = state.branches.firstOrNull { it.id == state.selectedBranchId }?.name ?: "সব শাখা",
                     onValueChange = {},
                     readOnly = true,
-                    label = { Text("Branch") },
+                    label = { Text("শাখা") },
                     trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = branchExpanded) },
                     modifier = Modifier
                         .fillMaxWidth()
@@ -115,7 +120,7 @@ fun TrialBalanceScreen(
                     onDismissRequest = { branchExpanded = false }
                 ) {
                     DropdownMenuItem(
-                        text = { Text("All Branches (সমস্ত শাখা)") },
+                        text = { Text("সব শাখা") },
                         onClick = {
                             viewModel.onBranchSelected(null)
                             branchExpanded = false
@@ -152,13 +157,13 @@ fun TrialBalanceScreen(
                         ) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Icon(
-                                    imageVector = if (report.isBalanced) Icons.Default.CheckCircle else Icons.Default.Error,
+                                    imageVector = if (report.isBalanced) Icons.Outlined.CheckCircle else Icons.Outlined.Error,
                                     contentDescription = null,
                                     tint = if (report.isBalanced) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error
                                 )
                                 Spacer(modifier = Modifier.size(8.dp))
                                 Text(
-                                    text = if (report.isBalanced) "Ledger Balanced (রেওয়ামিল মিলেছে)" else "Out of Balance!",
+                                    text = if (report.isBalanced) "রেওয়ামিল মিলেছে" else "রেওয়ামিল মেলেনি",
                                     fontWeight = FontWeight.Bold,
                                     style = MaterialTheme.typography.titleMedium
                                 )
@@ -166,7 +171,7 @@ fun TrialBalanceScreen(
 
                             if (!report.isBalanced) {
                                 Text(
-                                    text = "Diff: ৳${String.format(Locale.US, "%,.2f", report.discrepancy)}",
+                                    text = "পার্থক্য: ৳${String.format(Locale.US, "%,.2f", report.discrepancy)}",
                                     color = MaterialTheme.colorScheme.error,
                                     fontWeight = FontWeight.Bold
                                 )
@@ -182,7 +187,7 @@ fun TrialBalanceScreen(
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
                             Column {
-                                Text("Total Debit Balance", style = MaterialTheme.typography.labelSmall)
+                                Text("মোট ডেবিট", style = MaterialTheme.typography.labelSmall)
                                 Text(
                                     "৳ ${String.format(Locale.US, "%,.2f", report.totalDebitBalance)}",
                                     fontWeight = FontWeight.Bold,
@@ -191,7 +196,7 @@ fun TrialBalanceScreen(
                             }
 
                             Column(horizontalAlignment = Alignment.End) {
-                                Text("Total Credit Balance", style = MaterialTheme.typography.labelSmall)
+                                Text("মোট ক্রেডিট", style = MaterialTheme.typography.labelSmall)
                                 Text(
                                     "৳ ${String.format(Locale.US, "%,.2f", report.totalCreditBalance)}",
                                     fontWeight = FontWeight.Bold,
@@ -203,7 +208,7 @@ fun TrialBalanceScreen(
                 }
 
                 if (report.rows.isEmpty() && !state.isLoading) {
-                    EmptyStateView(message = "No accounts with posted transactions in the ledger.")
+                    EmptyStateView(message = "এখনো কোনো হিসাবে লেনদেন নেই")
                 } else {
                     LazyColumn(
                         contentPadding = PaddingValues(bottom = 16.dp),
@@ -218,7 +223,7 @@ fun TrialBalanceScreen(
             } else if (state.isLoading) {
                 CircularProgressIndicator(modifier = Modifier.align(Alignment.CenterHorizontally))
             } else {
-                EmptyStateView(message = "No Trial Balance data available.")
+                EmptyStateView(message = "রেওয়ামিলের তথ্য পাওয়া যায়নি")
             }
         }
     }
@@ -244,9 +249,9 @@ fun TrialBalanceRowCard(row: TrialBalanceRow) {
                         fontWeight = FontWeight.SemiBold
                     )
                     Text(
-                        text = "Code: ${row.accountCode} • Type: ${row.accountType}",
+                        text = "কোড: ${row.accountCode} · ${row.accountType}",
                         style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.outline
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }
@@ -260,7 +265,7 @@ fun TrialBalanceRowCard(row: TrialBalanceRow) {
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Column {
-                    Text("Debit Balance (DR)", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
+                    Text("ডেবিট", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Text(
                         text = if (row.debitBalance > BigDecimal.ZERO) "৳ ${String.format(Locale.US, "%,.2f", row.debitBalance)}" else "-",
                         style = MaterialTheme.typography.bodyMedium,
@@ -270,7 +275,7 @@ fun TrialBalanceRowCard(row: TrialBalanceRow) {
                 }
 
                 Column(horizontalAlignment = Alignment.End) {
-                    Text("Credit Balance (CR)", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
+                    Text("ক্রেডিট", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Text(
                         text = if (row.creditBalance > BigDecimal.ZERO) "৳ ${String.format(Locale.US, "%,.2f", row.creditBalance)}" else "-",
                         style = MaterialTheme.typography.bodyMedium,

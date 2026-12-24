@@ -47,7 +47,7 @@ private fun LinesCard(title: String, lines: List<ReportLine>, secondaryLabel: St
                 Column(horizontalAlignment = androidx.compose.ui.Alignment.End) {
                     Text(formatTaka(line.amount), fontSize = 13.sp, fontWeight = FontWeight.Medium)
                     if (secondaryLabel != null && line.secondary != null && line.secondary.signum() != 0) {
-                        Text("$secondaryLabel ${formatTaka(line.secondary)}", fontSize = 11.sp, color = ErrorRed)
+                        Text("$secondaryLabel ${formatTaka(line.secondary)}", fontSize = 11.5.sp, color = ErrorRed)
                     }
                 }
             }
@@ -100,11 +100,11 @@ fun FinancialReportsScreen(viewModel: FinancialReportsViewModel, onNavigateBack:
                             Row {
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(p.productName, fontSize = 13.sp, fontWeight = FontWeight.Medium)
-                                    Text("${p.unitsSold} টি • বিক্রি ${formatTaka(p.netRevenue)}", fontSize = 11.sp)
+                                    Text("${p.unitsSold} টি • বিক্রি ${formatTaka(p.netRevenue)}", fontSize = 11.5.sp)
                                 }
                                 Column(horizontalAlignment = androidx.compose.ui.Alignment.End) {
                                     Text(formatTaka(p.grossProfit), color = profitColor(p.grossProfit), fontSize = 13.sp)
-                                    Text("${p.grossMarginPct.toPlainString()}%", fontSize = 11.sp)
+                                    Text("${p.grossMarginPct.toPlainString()}%", fontSize = 11.5.sp)
                                 }
                             }
                         }

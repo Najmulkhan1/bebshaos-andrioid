@@ -1,5 +1,7 @@
 package com.bebshaos.app.ui.organization
 
+import androidx.compose.foundation.shape.RoundedCornerShape
+import com.bebshaos.app.ui.theme.BsRadius
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -125,6 +127,7 @@ fun OrganizationSettingsScreen(
                     org.status?.let { StatusPill(it) }
                     FormField(state.nameInput, viewModel::onNameChange, "প্রতিষ্ঠানের নাম")
                     Button(
+                        shape = RoundedCornerShape(BsRadius.control),
                         onClick = viewModel::save,
                         enabled = state.hasChanges && !state.isSaving,
                         modifier = Modifier.fillMaxWidth()
@@ -132,7 +135,7 @@ fun OrganizationSettingsScreen(
                     Text("সার্ভার এখন শুধু প্রতিষ্ঠানের নাম বদলানো সমর্থন করে।", fontSize = 12.sp)
                 }
             }
-            OutlinedButton(onClick = onChangeOrganization, modifier = Modifier.fillMaxWidth()) { Text("অন্য প্রতিষ্ঠানে যান") }
+            OutlinedButton(shape = RoundedCornerShape(BsRadius.control), onClick = onChangeOrganization, modifier = Modifier.fillMaxWidth()) { Text("অন্য প্রতিষ্ঠানে যান") }
         }
     }
 }

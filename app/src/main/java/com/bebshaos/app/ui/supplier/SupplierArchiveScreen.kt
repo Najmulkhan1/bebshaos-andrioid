@@ -92,7 +92,7 @@ fun SupplierArchiveScreen(
                     SectionCard(modifier = Modifier.fillMaxWidth().clickable { onOpenSupplier(s.id) }) {
                         Text(s.name, fontWeight = FontWeight.SemiBold)
                         Text(s.phone ?: "ফোন নেই", fontSize = 12.sp)
-                        Text("খুলে \"আবার সক্রিয় করুন\" চাপুন", fontSize = 11.sp)
+                        Text("খুলে \"আবার সক্রিয় করুন\" চাপুন", fontSize = 11.5.sp)
                     }
                 }
             }

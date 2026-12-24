@@ -1,5 +1,7 @@
 package com.bebshaos.app.ui.subscription
 
+import androidx.compose.foundation.shape.RoundedCornerShape
+import com.bebshaos.app.ui.theme.BsRadius
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.net.Uri
@@ -12,7 +14,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
@@ -76,7 +78,7 @@ fun SubscriptionScreen(
         onNavigateBack = onNavigateBack,
         message = state.message,
         onMessageShown = viewModel::consumeMessage,
-        actions = { IconButton(onClick = viewModel::loadUsage) { Icon(Icons.Default.Refresh, contentDescription = "রিফ্রেশ") } }
+        actions = { IconButton(onClick = viewModel::loadUsage) { Icon(Icons.Outlined.Refresh, contentDescription = "রিফ্রেশ") } }
     ) { padding ->
         Column(
             modifier = modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(16.dp),
@@ -97,7 +99,7 @@ fun SubscriptionScreen(
                     if (sub.cancelAtPeriodEnd) Text("মেয়াদ শেষে বন্ধ হবে", color = ErrorRed, fontSize = 13.sp)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         if (state.canReactivate) {
-                            OutlinedButton(onClick = viewModel::reactivate, enabled = !state.isWorking) { Text("আবার চালু করুন") }
+                            OutlinedButton(shape = RoundedCornerShape(BsRadius.control), onClick = viewModel::reactivate, enabled = !state.isWorking) { Text("আবার চালু করুন") }
                         }
                         if (state.canCancel) {
                             TextButton(onClick = viewModel::showCancelDialog, enabled = !state.isWorking) {
@@ -126,13 +128,13 @@ fun SubscriptionScreen(
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(inv.invoiceNumber, fontWeight = FontWeight.SemiBold)
                                     Text("${inv.planName.orEmpty()} • ${formatTaka(inv.amount)}", fontSize = 12.sp)
-                                    inv.transactionId?.let { Text("জমা দেওয়া TxnID: $it (যাচাই চলছে)", fontSize = 11.sp) }
+                                    inv.transactionId?.let { Text("জমা দেওয়া TxnID: $it (যাচাই চলছে)", fontSize = 11.5.sp) }
                                 }
                                 StatusPill(inv.status)
                             }
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                Button(onClick = { viewModel.payInvoiceWithPerPay(inv) }, enabled = !state.isWorking) { Text("PerPay দিয়ে দিন") }
-                                OutlinedButton(onClick = { viewModel.startManualInvoicePayment(inv) }, enabled = !state.isWorking) {
+                                Button(shape = RoundedCornerShape(BsRadius.control), onClick = { viewModel.payInvoiceWithPerPay(inv) }, enabled = !state.isWorking) { Text("PerPay দিয়ে দিন") }
+                                OutlinedButton(shape = RoundedCornerShape(BsRadius.control), onClick = { viewModel.startManualInvoicePayment(inv) }, enabled = !state.isWorking) {
                                     Text("TxnID দিন")
                                 }
                             }
@@ -163,8 +165,8 @@ fun SubscriptionScreen(
                             Text("✓ আপনার বর্তমান প্ল্যান", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                         } else if (!plan.isFree) {
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                Button(onClick = { viewModel.payPlanWithPerPay(plan) }, enabled = !state.isWorking) { Text("PerPay দিয়ে কিনুন") }
-                                OutlinedButton(onClick = { viewModel.startManualPlanPayment(plan) }, enabled = !state.isWorking) {
+                                Button(shape = RoundedCornerShape(BsRadius.control), onClick = { viewModel.payPlanWithPerPay(plan) }, enabled = !state.isWorking) { Text("PerPay দিয়ে কিনুন") }
+                                OutlinedButton(shape = RoundedCornerShape(BsRadius.control), onClick = { viewModel.startManualPlanPayment(plan) }, enabled = !state.isWorking) {
                                     Text("ম্যানুয়াল")
                                 }
                             }
@@ -183,7 +185,7 @@ fun SubscriptionScreen(
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(inv.invoiceNumber, fontSize = 13.sp, fontWeight = FontWeight.Medium)
-                                Text("${formatIsoDate(inv.paidAt ?: inv.createdAt)} • ${cycleLabel(inv.billingCycle)}", fontSize = 11.sp)
+                                Text("${formatIsoDate(inv.paidAt ?: inv.createdAt)} • ${cycleLabel(inv.billingCycle)}", fontSize = 11.5.sp)
                             }
                             Text(formatTaka(inv.amount), fontSize = 13.sp)
                             StatusPill(inv.status, modifier = Modifier.padding(start = 6.dp))

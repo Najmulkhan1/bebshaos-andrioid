@@ -28,7 +28,16 @@ import com.bebshaos.app.domain.model.SupplierKhata
 import com.bebshaos.app.domain.model.SupplierProfile
 
 /** Date range filter shared by the reports (ISO yyyy-MM-dd strings, both optional). */
-data class ReportRange(val startDate: String? = null, val endDate: String? = null, val branchId: String? = null)
+data class ReportRange(val startDate: String? = null, val endDate: String? = null, val branchId: String? = null) {
+    /**
+     * The same limits as exact moments. The server reads a bare "2026-12-24" as midnight UTC,
+     * which as an end date would drop everything sold that day after 6 in the morning here.
+     */
+    val startInstant: String? get() = startDate?.let { if (it.length > 10) it else dayStart(java.time.LocalDate.parse(it)).toString() }
+    val endInstant: String? get() = endDate?.let { if (it.length > 10) it else dayStart(java.time.LocalDate.parse(it).plusDays(1)).minusMillis(1).toString() }
+
+    private fun dayStart(day: java.time.LocalDate) = day.atStartOfDay(java.time.ZoneId.systemDefault()).toInstant()
+}
 
 /**
  * Website features the app did not have before: cancellations, returns, archive/restore,

@@ -4,7 +4,6 @@ import com.bebshaos.app.ui.theme.BsColors
 import com.bebshaos.app.ui.theme.BsRadius
 import com.bebshaos.app.ui.theme.BsSize
 import com.bebshaos.app.ui.theme.BsSegmented
-import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -42,12 +41,12 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowForward
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.Email
-import androidx.compose.material.icons.filled.Storefront
-import androidx.compose.material.icons.filled.Visibility
-import androidx.compose.material.icons.filled.VisibilityOff
+import androidx.compose.material.icons.outlined.CheckCircle
+import androidx.compose.material.icons.outlined.Email
+import androidx.compose.material.icons.outlined.Lock
+import androidx.compose.material.icons.outlined.Storefront
+import androidx.compose.material.icons.outlined.Visibility
+import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -470,7 +469,7 @@ private fun RegisterForm(
                 ) {
                     BebshaStyledInput(
                         label = "দোকানের নাম *",
-                        leadingIcon = Icons.Default.Storefront,
+                        leadingIcon = Icons.Outlined.Storefront,
                         value = uiState.storeName,
                         onValueChange = { viewModel.onStoreNameChanged(it) },
                         placeholder = "যেমন: খান ব্রাদার্স",
@@ -497,7 +496,7 @@ private fun RegisterForm(
                 Column(modifier = Modifier.fillMaxWidth()) {
                     BebshaStyledInput(
                         label = "দোকানের নাম *",
-                        leadingIcon = Icons.Default.Storefront,
+                        leadingIcon = Icons.Outlined.Storefront,
                         value = uiState.storeName,
                         onValueChange = { viewModel.onStoreNameChanged(it) },
                         placeholder = "যেমন: খান ব্রাদার্স",
@@ -532,7 +531,7 @@ private fun RegisterForm(
         // Row 2: Email Address
         BebshaStyledInput(
             label = "ইমেইল অ্যাড্রেস *",
-            leadingIcon = Icons.Default.Email,
+            leadingIcon = Icons.Outlined.Email,
             value = uiState.registerEmail,
             onValueChange = { viewModel.onRegisterEmailChanged(it) },
             placeholder = "owner@example.com",
@@ -1275,7 +1274,7 @@ private fun BebshaStyledInput(
                             modifier = Modifier.size(24.dp)
                         ) {
                             Icon(
-                                imageVector = if (isPasswordVisible) Icons.Default.Visibility else Icons.Default.VisibilityOff,
+                                imageVector = if (isPasswordVisible) Icons.Outlined.Visibility else Icons.Outlined.VisibilityOff,
                                 contentDescription = if (isPasswordVisible) "পাসওয়ার্ড লুকান" else "পাসওয়ার্ড দেখুন",
                                 tint = TextMuted.copy(alpha = 0.75f),
                                 modifier = Modifier.size(18.dp)
@@ -1292,7 +1291,7 @@ private fun BebshaStyledInput(
                 text = errorText,
                 color = AlertErrorText,
                 style = MaterialTheme.typography.labelSmall,
-                fontSize = 11.sp,
+                fontSize = 11.5.sp,
                 fontWeight = FontWeight.Medium,
                 modifier = Modifier.padding(start = 4.dp)
             )
@@ -1462,7 +1461,7 @@ private fun AlertBanner(
         ) {
             if (!isError) {
                 Icon(
-                    imageVector = Icons.Default.CheckCircle,
+                    imageVector = Icons.Outlined.CheckCircle,
                     contentDescription = null,
                     tint = textCol,
                     modifier = Modifier.size(16.dp)

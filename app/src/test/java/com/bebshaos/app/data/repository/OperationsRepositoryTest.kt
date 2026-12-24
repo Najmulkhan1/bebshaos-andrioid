@@ -240,7 +240,9 @@ class OperationsRepositoryTest {
 
     @Test
     fun `profit loss falls back to nested revenue and expense sections`() = runTest {
-        coEvery { api.getProfitLoss("org-1", "2026-11-01", "2026-11-28", null) } returns ok(
+        // The server must get the end of the 28th, or it leaves out that day's sales
+        val range = ReportRange("2026-11-01", "2026-11-28")
+        coEvery { api.getProfitLoss("org-1", range.startInstant, range.endInstant, null) } returns ok(
             ProfitLossDto(
                 revenue = ProfitLossSectionDto(1000.0, listOf(ProfitLossLineDto(name = "Sales", amount = 1000.0))),
                 expense = ProfitLossSectionDto(400.0, emptyList()),
@@ -248,7 +250,7 @@ class OperationsRepositoryTest {
             )
         )
 
-        val report = repository.getProfitLoss("org-1", ReportRange("2026-11-01", "2026-11-28")).getOrThrow()
+        val report = repository.getProfitLoss("org-1", range).getOrThrow()
 
         assertEquals(BigDecimal("1000.00"), report.totalRevenue)
         assertEquals(BigDecimal("400.00"), report.totalExpense)

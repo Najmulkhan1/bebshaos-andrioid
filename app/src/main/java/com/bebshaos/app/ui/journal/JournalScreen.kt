@@ -1,5 +1,7 @@
 package com.bebshaos.app.ui.journal
 
+import com.bebshaos.app.ui.theme.BsColors
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -12,8 +14,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -66,15 +68,16 @@ fun JournalScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Journal Entries (জার্নাল এন্ট্রি)") },
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = BsColors.Canvas, scrolledContainerColor = BsColors.Canvas),
+                title = { Text("লেনদেন") },
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                        Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = "ফিরে যান")
                     }
                 },
                 actions = {
                     IconButton(onClick = { viewModel.loadEntries() }) {
-                        Icon(Icons.Default.Refresh, contentDescription = "Refresh")
+                        Icon(Icons.Outlined.Refresh, contentDescription = "আবার লোড করুন")
                     }
                 }
             )
@@ -96,7 +99,7 @@ fun JournalScreen(
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        text = "Error: ${uiState.errorMessage}",
+                        text = uiState.errorMessage.orEmpty(),
                         color = MaterialTheme.colorScheme.error
                     )
                 }
@@ -105,7 +108,7 @@ fun JournalScreen(
                     modifier = Modifier.fillMaxSize(),
                     contentAlignment = Alignment.Center
                 ) {
-                    Text("No journal entries found.")
+                    Text("এখনো কোনো লেনদেন নেই")
                 }
             } else {
                 LazyColumn(
@@ -133,7 +136,7 @@ private fun JournalEntryCard(
 ) {
     Card(
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(
@@ -152,7 +155,7 @@ private fun JournalEntryCard(
                     color = MaterialTheme.colorScheme.primary
                 )
                 Text(
-                    text = entry.status,
+                    text = com.bebshaos.app.ui.components.statusLabel(entry.status),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.secondary
                 )
@@ -178,13 +181,13 @@ private fun JournalEntryCard(
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Text(
-                        text = line.accountName ?: line.accountCode ?: "Account",
+                        text = line.accountName ?: line.accountCode ?: "হিসাব",
                         style = MaterialTheme.typography.bodyMedium,
                         modifier = Modifier.weight(1f)
                     )
                     if (line.debit.signum() > 0) {
                         Text(
-                            text = "Dr: ৳ ${line.debit.toPlainString()}",
+                            text = "ডেবিট ৳ ${line.debit.toPlainString()}",
                             style = MaterialTheme.typography.bodyMedium,
                             fontWeight = FontWeight.SemiBold,
                             color = MaterialTheme.colorScheme.primary
@@ -192,7 +195,7 @@ private fun JournalEntryCard(
                     }
                     if (line.credit.signum() > 0) {
                         Text(
-                            text = "Cr: ৳ ${line.credit.toPlainString()}",
+                            text = "ক্রেডিট ৳ ${line.credit.toPlainString()}",
                             style = MaterialTheme.typography.bodyMedium,
                             fontWeight = FontWeight.SemiBold,
                             color = MaterialTheme.colorScheme.secondary

@@ -1,5 +1,7 @@
 package com.bebshaos.app.ui.notification
 
+import com.bebshaos.app.ui.theme.BsChip
+import com.bebshaos.app.ui.theme.BsColors
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -24,17 +26,16 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.AccountBalanceWallet
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.DoneAll
-import androidx.compose.material.icons.filled.ErrorOutline
-import androidx.compose.material.icons.filled.Inventory2
-import androidx.compose.material.icons.filled.Notifications
-import androidx.compose.material.icons.filled.NotificationsNone
-import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.ShoppingCart
-import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material.icons.outlined.AccountBalanceWallet
+import androidx.compose.material.icons.outlined.Check
+import androidx.compose.material.icons.outlined.DoneAll
+import androidx.compose.material.icons.outlined.ErrorOutline
+import androidx.compose.material.icons.outlined.Notifications
+import androidx.compose.material.icons.outlined.NotificationsNone
+import androidx.compose.material.icons.outlined.Refresh
+import androidx.compose.material.icons.outlined.ShoppingCart
+import androidx.compose.material.icons.outlined.Warning
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -59,11 +60,11 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.bebshaos.app.domain.model.NotificationItem
 import com.bebshaos.app.domain.model.NotificationType
 
-private val BrandTerracotta = Color(0xFFEA580C)
-private val BrandCanvas = Color(0xFFF9F7F4)
-private val CardBorderColor = Color(0xFFECE7E0)
-private val DarkTextColor = Color(0xFF2C1810)
-private val MutedTextColor = Color(0xFF6B5E55)
+private val BrandTerracotta = BsColors.Brand
+private val BrandCanvas = BsColors.Canvas
+private val CardBorderColor = BsColors.Border
+private val DarkTextColor = BsColors.Ink
+private val MutedTextColor = BsColors.InkMuted
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -100,7 +101,7 @@ fun NotificationScreen(
                                 Text(
                                     text = "${state.unreadCount} টি নতুন",
                                     color = Color.White,
-                                    fontSize = 11.sp,
+                                    fontSize = 11.5.sp,
                                     fontWeight = FontWeight.Bold,
                                     maxLines = 1
                                 )
@@ -111,8 +112,8 @@ fun NotificationScreen(
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack) {
                         Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Back",
+                            imageVector = Icons.AutoMirrored.Outlined.ArrowBack,
+                            contentDescription = "ফিরে যান",
                             tint = DarkTextColor
                         )
                     }
@@ -122,8 +123,8 @@ fun NotificationScreen(
                         Box(
                             modifier = Modifier
                                 .clip(RoundedCornerShape(8.dp))
-                                .background(Color(0xFFFFF7ED))
-                                .border(1.dp, Color(0xFFFFEDD5), RoundedCornerShape(8.dp))
+                                .background(BsColors.BrandSubtle)
+                                .border(1.dp, BsColors.BrandBorder, RoundedCornerShape(8.dp))
                                 .clickable { viewModel.markAllAsRead() }
                                 .padding(horizontal = 8.dp, vertical = 6.dp)
                         ) {
@@ -132,14 +133,14 @@ fun NotificationScreen(
                                 horizontalArrangement = Arrangement.spacedBy(4.dp)
                             ) {
                                 Icon(
-                                    imageVector = Icons.Default.DoneAll,
+                                    imageVector = Icons.Outlined.DoneAll,
                                     contentDescription = "Mark all read",
                                     tint = BrandTerracotta,
                                     modifier = Modifier.size(15.dp)
                                 )
                                 Text(
                                     text = "সব পড়া হয়েছে",
-                                    fontSize = 11.sp,
+                                    fontSize = 11.5.sp,
                                     fontWeight = FontWeight.Medium,
                                     color = BrandTerracotta,
                                     maxLines = 1
@@ -160,15 +161,15 @@ fun NotificationScreen(
                             )
                         } else {
                             Icon(
-                                imageVector = Icons.Default.Refresh,
-                                contentDescription = "Refresh",
+                                imageVector = Icons.Outlined.Refresh,
+                                contentDescription = "আবার লোড করুন",
                                 tint = DarkTextColor
                             )
                         }
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = Color.White
+                    containerColor = BsColors.Canvas
                 )
             )
         }
@@ -183,17 +184,15 @@ fun NotificationScreen(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(Color.White)
-                    .border(width = 1.dp, color = CardBorderColor)
-                    .padding(horizontal = 16.dp, vertical = 10.dp),
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                NotificationFilterChip(
+                BsChip(
                     label = "সব নোটিফিকেশন",
                     selected = state.filter == NotificationFilter.ALL,
                     onClick = { viewModel.setFilter(NotificationFilter.ALL) }
                 )
-                NotificationFilterChip(
+                BsChip(
                     label = "না পড়া (${state.unreadCount})",
                     selected = state.filter == NotificationFilter.UNREAD,
                     onClick = { viewModel.setFilter(NotificationFilter.UNREAD) }
@@ -232,11 +231,11 @@ fun NotificationScreen(
                             modifier = Modifier
                                 .size(72.dp)
                                 .clip(CircleShape)
-                                .background(Color(0xFFFFF7ED)),
+                                .background(BsColors.BrandSubtle),
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(
-                                imageVector = Icons.Default.NotificationsNone,
+                                imageVector = Icons.Outlined.NotificationsNone,
                                 contentDescription = null,
                                 tint = BrandTerracotta,
                                 modifier = Modifier.size(36.dp)
@@ -282,35 +281,13 @@ fun NotificationScreen(
 }
 
 @Composable
-private fun NotificationFilterChip(
-    label: String,
-    selected: Boolean,
-    onClick: () -> Unit
-) {
-    Box(
-        modifier = Modifier
-            .clip(RoundedCornerShape(20.dp))
-            .background(if (selected) BrandTerracotta else Color(0xFFF3EFEA))
-            .clickable(onClick = onClick)
-            .padding(horizontal = 14.dp, vertical = 7.dp)
-    ) {
-        Text(
-            text = label,
-            fontSize = 13.sp,
-            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-            color = if (selected) Color.White else DarkTextColor
-        )
-    }
-}
-
-@Composable
 private fun NotificationCard(
     item: NotificationItem,
     onItemClick: () -> Unit
 ) {
     val visualProps = getNotificationVisual(item.type)
-    val cardBg = if (item.isRead) Color.White else Color(0xFFFFFDFB)
-    val borderColor = if (item.isRead) CardBorderColor else Color(0xFFFED7AA)
+    val cardBg = if (item.isRead) Color.White else BsColors.BrandSubtle
+    val borderColor = if (item.isRead) Color.Transparent else BsColors.BrandBorder
 
     Surface(
         modifier = Modifier
@@ -380,7 +357,7 @@ private fun NotificationCard(
                 Text(
                     text = item.message,
                     fontSize = 13.sp,
-                    color = if (item.isRead) MutedTextColor else Color(0xFF443D39),
+                    color = if (item.isRead) MutedTextColor else BsColors.Ink,
                     lineHeight = 18.sp
                 )
 
@@ -393,31 +370,31 @@ private fun NotificationCard(
                 ) {
                     Text(
                         text = item.timeAgo,
-                        fontSize = 11.sp,
-                        color = Color(0xFF8C7E74),
+                        fontSize = 11.5.sp,
+                        color = BsColors.InkMuted,
                         fontWeight = FontWeight.Medium
                     )
 
                     if (!item.isRead) {
                         Text(
                             text = "ট্যাপ করে পড়ুন",
-                            fontSize = 11.sp,
+                            fontSize = 11.5.sp,
                             color = BrandTerracotta,
                             fontWeight = FontWeight.SemiBold
                         )
                     } else {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Icon(
-                                imageVector = Icons.Default.Check,
+                                imageVector = Icons.Outlined.Check,
                                 contentDescription = null,
-                                tint = Color(0xFF10B981),
+                                tint = BsColors.Success,
                                 modifier = Modifier.size(13.dp)
                             )
                             Spacer(modifier = Modifier.width(3.dp))
                             Text(
                                 text = "পড়া হয়েছে",
-                                fontSize = 11.sp,
-                                color = Color(0xFF10B981),
+                                fontSize = 11.5.sp,
+                                color = BsColors.Success,
                                 fontWeight = FontWeight.Medium
                             )
                         }
@@ -437,34 +414,34 @@ private data class NotificationVisual(
 private fun getNotificationVisual(type: NotificationType): NotificationVisual {
     return when (type) {
         NotificationType.LOW_STOCK -> NotificationVisual(
-            icon = Icons.Default.Warning,
-            iconColor = Color(0xFFEA580C),
-            bgColor = Color(0xFFFFF7ED)
+            icon = Icons.Outlined.Warning,
+            iconColor = BsColors.Brand,
+            bgColor = BsColors.BrandSubtle
         )
         NotificationType.OUT_OF_STOCK -> NotificationVisual(
-            icon = Icons.Default.ErrorOutline,
-            iconColor = Color(0xFFDC2626),
-            bgColor = Color(0xFFFEF2F2)
+            icon = Icons.Outlined.ErrorOutline,
+            iconColor = BsColors.Danger,
+            bgColor = BsColors.DangerSubtle
         )
         NotificationType.CUSTOMER_DUE -> NotificationVisual(
-            icon = Icons.Default.AccountBalanceWallet,
-            iconColor = Color(0xFF2563EB),
-            bgColor = Color(0xFFEFF6FF)
+            icon = Icons.Outlined.AccountBalanceWallet,
+            iconColor = BsColors.Info,
+            bgColor = BsColors.InfoSubtle
         )
         NotificationType.PAYMENT_RECEIVED -> NotificationVisual(
-            icon = Icons.Default.Check,
-            iconColor = Color(0xFF059669),
-            bgColor = Color(0xFFECFDF5)
+            icon = Icons.Outlined.Check,
+            iconColor = BsColors.Success,
+            bgColor = BsColors.SuccessSubtle
         )
         NotificationType.NEW_ORDER -> NotificationVisual(
-            icon = Icons.Default.ShoppingCart,
-            iconColor = Color(0xFF7C3AED),
-            bgColor = Color(0xFFFAF5FF)
+            icon = Icons.Outlined.ShoppingCart,
+            iconColor = BsColors.Info,
+            bgColor = BsColors.InfoSubtle
         )
         NotificationType.SYSTEM -> NotificationVisual(
-            icon = Icons.Default.Notifications,
-            iconColor = Color(0xFF4B5563),
-            bgColor = Color(0xFFF3F4F6)
+            icon = Icons.Outlined.Notifications,
+            iconColor = BsColors.InkSecondary,
+            bgColor = BsColors.SurfaceSunken
         )
     }
 }

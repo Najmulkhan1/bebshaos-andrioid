@@ -1,5 +1,6 @@
 package com.bebshaos.app.ui.pos
 
+import com.bebshaos.app.ui.theme.bsTextFieldColors
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -20,8 +21,6 @@ import androidx.compose.animation.*
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
-import androidx.compose.material.icons.filled.PushPin
-import androidx.compose.material.icons.outlined.PushPin
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
@@ -30,9 +29,26 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.runtime.saveable.rememberSaveable
 import android.content.Context
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.ArrowForward
-import androidx.compose.material.icons.filled.*
+import androidx.compose.material.icons.automirrored.outlined.FormatListBulleted
+import androidx.compose.material.icons.automirrored.outlined.Sort
+import androidx.compose.material.icons.filled.PushPin
+import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.ChevronRight
+import androidx.compose.material.icons.outlined.DeleteOutline
+import androidx.compose.material.icons.outlined.Error
+import androidx.compose.material.icons.outlined.GridView
+import androidx.compose.material.icons.outlined.KeyboardArrowDown
+import androidx.compose.material.icons.outlined.Notifications
+import androidx.compose.material.icons.outlined.Person
+import androidx.compose.material.icons.outlined.PersonAdd
+import androidx.compose.material.icons.outlined.PushPin
+import androidx.compose.material.icons.outlined.QrCodeScanner
+import androidx.compose.material.icons.outlined.Remove
+import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.outlined.ShoppingCart
+import androidx.compose.material.icons.outlined.Visibility
+import androidx.compose.material.icons.outlined.VisibilityOff
+import androidx.compose.material.icons.outlined.Warning
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -77,11 +93,6 @@ import com.bebshaos.app.ui.theme.BsTextField
 import com.bebshaos.app.ui.theme.BsTone
 import com.bebshaos.app.ui.theme.BsTopBar
 import com.bebshaos.app.ui.theme.BsType
-import androidx.compose.material.icons.outlined.Notifications
-import androidx.compose.material.icons.automirrored.filled.Sort
-import androidx.compose.material.icons.automirrored.filled.FormatListBulleted
-import androidx.compose.material.icons.filled.Visibility
-import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.heightIn
 import java.math.BigDecimal
@@ -457,10 +468,10 @@ private fun CatalogView(
                             value = searchQuery,
                             onValueChange = onSearchQueryChange,
                             placeholder = "নাম, SKU বা বারকোড",
-                            leadingIcon = Icons.Default.Search,
+                            leadingIcon = Icons.Outlined.Search,
                             trailing = {
                                 IconButton(onClick = scanBarcode) {
-                                    Icon(Icons.Default.QrCodeScanner, contentDescription = "বারকোড স্ক্যান", tint = BrandTerracotta, modifier = Modifier.size(22.dp))
+                                    Icon(Icons.Outlined.QrCodeScanner, contentDescription = "বারকোড স্ক্যান", tint = BrandTerracotta, modifier = Modifier.size(22.dp))
                                 }
                             },
                             modifier = Modifier.padding(horizontal = 16.dp)
@@ -512,7 +523,7 @@ private fun CatalogView(
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Icon(Icons.Default.ShoppingCart, contentDescription = null, tint = Color.White, modifier = Modifier.size(20.dp))
+                                    Icon(Icons.Outlined.ShoppingCart, contentDescription = null, tint = Color.White, modifier = Modifier.size(20.dp))
                                     Spacer(modifier = Modifier.width(8.dp))
                                     Text(
                                         text = "কার্ট দেখুন · $totalItemsCount টি",
@@ -567,7 +578,7 @@ private fun CatalogView(
                 BsChip(
                     label = if (sortByAsc) "নাম: ক-ঝ" else "নাম: ঝ-ক",
                     selected = false,
-                    leadingIcon = Icons.AutoMirrored.Filled.Sort,
+                    leadingIcon = Icons.AutoMirrored.Outlined.Sort,
                     onClick = { sortByAsc = !sortByAsc }
                 )
                 Spacer(modifier = Modifier.width(8.dp))
@@ -578,7 +589,7 @@ private fun CatalogView(
                         .padding(3.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    listOf(true to Icons.AutoMirrored.Filled.FormatListBulleted, false to Icons.Default.GridView).forEach { (list, icon) ->
+                    listOf(true to Icons.AutoMirrored.Outlined.FormatListBulleted, false to Icons.Outlined.GridView).forEach { (list, icon) ->
                         val on = isListView == list
                         Box(
                             modifier = Modifier
@@ -688,7 +699,7 @@ private fun AddToCartButton(onClick: () -> Unit, enabled: Boolean = true) {
         contentAlignment = Alignment.Center
     ) {
         Icon(
-            imageVector = Icons.Default.Add,
+            imageVector = Icons.Outlined.Add,
             contentDescription = "কার্টে যোগ করুন",
             tint = if (enabled) Color.White else BsColors.InkDisabled,
             modifier = Modifier.size(22.dp)
@@ -934,11 +945,11 @@ private fun CartReviewView(
                     }
 
                     if (uiState.submissionError != null) {
-                        BsNotice(text = uiState.submissionError!!, icon = Icons.Default.Error, tone = BsTone.Danger)
+                        BsNotice(text = uiState.submissionError!!, icon = Icons.Outlined.Error, tone = BsTone.Danger)
                     } else if (isCustomerRequiredAndMissing) {
                         BsNotice(
                             text = "বাকিতে বিক্রির জন্য গ্রাহক নির্বাচন করুন",
-                            icon = Icons.Default.Warning,
+                            icon = Icons.Outlined.Warning,
                             tone = BsTone.Warning,
                             modifier = Modifier.clickable { customerDropdownExpanded = true }
                         )
@@ -990,7 +1001,7 @@ private fun CartReviewView(
                             .padding(horizontal = 14.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Icon(Icons.Default.Person, contentDescription = null, tint = TextMuted, modifier = Modifier.size(20.dp))
+                        Icon(Icons.Outlined.Person, contentDescription = null, tint = TextMuted, modifier = Modifier.size(20.dp))
                         Spacer(modifier = Modifier.width(10.dp))
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
@@ -1008,7 +1019,7 @@ private fun CartReviewView(
                                 Text(currentCust.phone, style = MaterialTheme.typography.bodySmall, color = TextMuted)
                             }
                         }
-                        Icon(Icons.Default.KeyboardArrowDown, contentDescription = null, tint = TextMuted)
+                        Icon(Icons.Outlined.KeyboardArrowDown, contentDescription = null, tint = TextMuted)
                     }
 
                     DropdownMenu(
@@ -1050,7 +1061,7 @@ private fun CartReviewView(
                             .padding(vertical = 36.dp),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
-                        Icon(Icons.Default.ShoppingCart, contentDescription = null, tint = BsColors.InkDisabled, modifier = Modifier.size(32.dp))
+                        Icon(Icons.Outlined.ShoppingCart, contentDescription = null, tint = BsColors.InkDisabled, modifier = Modifier.size(32.dp))
                         Spacer(modifier = Modifier.height(8.dp))
                         Text("কার্ট খালি", style = MaterialTheme.typography.bodyMedium, color = TextMuted)
                         BsTextButton(text = "পণ্য যোগ করুন", onClick = onBackClick)
@@ -1253,7 +1264,7 @@ private fun CartItemWebRow(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Icon(
-                    imageVector = if (isCostRevealed) Icons.Default.VisibilityOff else Icons.Default.Visibility,
+                    imageVector = if (isCostRevealed) Icons.Outlined.VisibilityOff else Icons.Outlined.Visibility,
                     contentDescription = null,
                     tint = TextMuted,
                     modifier = Modifier.size(14.dp)
@@ -1296,7 +1307,7 @@ private fun CartItemWebRow(
                     .border(1.dp, BsColors.BorderStrong, RoundedCornerShape(BsRadius.control)),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                StepperButton(icon = Icons.Default.Remove, description = "কমান", onClick = onDecrement)
+                StepperButton(icon = Icons.Outlined.Remove, description = "কমান", onClick = onDecrement)
                 Text(
                     text = "${item.quantity}",
                     style = BsType.Amount.copy(fontSize = 15.sp),
@@ -1304,13 +1315,13 @@ private fun CartItemWebRow(
                     textAlign = TextAlign.Center,
                     modifier = Modifier.width(40.dp)
                 )
-                StepperButton(icon = Icons.Default.Add, description = "বাড়ান", onClick = onIncrement)
+                StepperButton(icon = Icons.Outlined.Add, description = "বাড়ান", onClick = onIncrement)
             }
 
             Spacer(modifier = Modifier.width(4.dp))
             IconButton(onClick = onDelete) {
                 Icon(
-                    Icons.Default.DeleteOutline,
+                    Icons.Outlined.DeleteOutline,
                     contentDescription = "কার্ট থেকে সরান",
                     tint = TextMuted,
                     modifier = Modifier.size(20.dp)
@@ -1427,6 +1438,7 @@ private fun CustomerPickerModal(
         text = {
             Column(modifier = Modifier.fillMaxWidth()) {
                 OutlinedTextField(
+                    colors = bsTextFieldColors(),
                     value = search,
                     onValueChange = { search = it },
                     placeholder = { Text("গ্রাহকের নাম বা ফোন নম্বর...", fontSize = 12.5.sp) },
@@ -1467,9 +1479,9 @@ private fun CustomerPickerModal(
                             ) {
                                 Column {
                                     Text(cust.name, fontWeight = FontWeight.Bold, fontSize = 13.sp, color = TextDark)
-                                    Text(cust.phone ?: "নম্বর নেই", fontSize = 11.sp, color = TextMuted)
+                                    Text(cust.phone ?: "নম্বর নেই", fontSize = 11.5.sp, color = TextMuted)
                                 }
-                                Icon(Icons.Default.ChevronRight, contentDescription = null, tint = TextMuted)
+                                Icon(Icons.Outlined.ChevronRight, contentDescription = null, tint = TextMuted)
                             }
                         }
                     }
@@ -1478,7 +1490,7 @@ private fun CustomerPickerModal(
         },
         confirmButton = {},
         dismissButton = {
-            OutlinedButton(onClick = onDismiss) {
+            OutlinedButton(shape = RoundedCornerShape(BsRadius.control), onClick = onDismiss) {
                 Text("বাতিল")
             }
         }
@@ -1500,7 +1512,7 @@ private fun AddCustomerQuickModal(
         onDismissRequest = onDismiss,
         title = {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Default.PersonAdd, contentDescription = null, tint = BrandTerracotta)
+                Icon(Icons.Outlined.PersonAdd, contentDescription = null, tint = BrandTerracotta)
                 Spacer(modifier = Modifier.width(8.dp))
                 Text("নতুন গ্রাহক যোগ করুন", fontWeight = FontWeight.Bold, fontSize = 16.sp)
             }
@@ -1508,6 +1520,7 @@ private fun AddCustomerQuickModal(
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 OutlinedTextField(
+                    colors = bsTextFieldColors(),
                     value = name,
                     onValueChange = { name = it },
                     label = { Text("গ্রাহকের নাম *") },
@@ -1516,6 +1529,7 @@ private fun AddCustomerQuickModal(
                 )
 
                 OutlinedTextField(
+                    colors = bsTextFieldColors(),
                     value = phone,
                     onValueChange = { phone = it },
                     label = { Text("মোবাইল নম্বর") },
@@ -1527,6 +1541,7 @@ private fun AddCustomerQuickModal(
         },
         confirmButton = {
             Button(
+                shape = RoundedCornerShape(BsRadius.control),
                 colors = ButtonDefaults.buttonColors(containerColor = BrandTerracotta),
                 onClick = {
                     if (name.isNotBlank()) {
@@ -1538,7 +1553,7 @@ private fun AddCustomerQuickModal(
             }
         },
         dismissButton = {
-            OutlinedButton(onClick = onDismiss) {
+            OutlinedButton(shape = RoundedCornerShape(BsRadius.control), onClick = onDismiss) {
                 Text("বাতিল")
             }
         }

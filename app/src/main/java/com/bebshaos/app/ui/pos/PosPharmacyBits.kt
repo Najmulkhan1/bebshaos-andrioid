@@ -45,13 +45,13 @@ fun PharmacyInfoLines(product: Product, modifier: Modifier = Modifier) {
     if (medicine.isEmpty() && metal.isEmpty() && !product.requiresPrescription && shelf.isEmpty()) return
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(2.dp)) {
         if (metal.isNotEmpty()) {
-            Text(metal, fontSize = 11.sp, color = Teal, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(metal, fontSize = 11.5.sp, color = Teal, maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
         if (medicine.isNotEmpty() || product.requiresPrescription) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 if (product.requiresPrescription) RxBadge()
                 if (medicine.isNotEmpty()) {
-                    Text(medicine, fontSize = 11.sp, color = Teal, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(medicine, fontSize = 11.5.sp, color = Teal, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
         }
@@ -71,7 +71,7 @@ fun RxBadge() {
             .background(BsColors.DangerSubtle, RoundedCornerShape(4.dp))
             .padding(horizontal = 4.dp, vertical = 1.dp)
     ) {
-        Text("Rx", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = BsColors.Danger)
+        Text("Rx", fontSize = 11.5.sp, fontWeight = FontWeight.Bold, color = BsColors.Danger)
     }
 }
 
@@ -102,7 +102,7 @@ fun OtherBrandsLink(product: Product, onSearch: (String) -> Unit) {
     val generic = product.genericName?.takeIf { it.isNotBlank() } ?: return
     Text(
         "একই জেনেরিকের অন্য ব্র্যান্ড দেখুন",
-        fontSize = 11.sp,
+        fontSize = 11.5.sp,
         fontWeight = FontWeight.SemiBold,
         color = BsColors.Brand,
         modifier = Modifier.clickable { onSearch(generic) }.padding(vertical = 4.dp)

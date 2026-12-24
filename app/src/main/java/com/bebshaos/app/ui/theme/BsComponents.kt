@@ -24,10 +24,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
+import androidx.compose.material.icons.outlined.Check
+import androidx.compose.material.icons.outlined.KeyboardArrowDown
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -61,9 +61,9 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 /*
- * BebshaOS component kit. Small, flat, bordered: no gradients, no glows, no
- * coloured shadows. Hierarchy comes from type weight, the one brand colour and
- * spacing — not from decoration.
+ * BebshaOS component kit. Flat white cards on a warm canvas, no outlines around
+ * containers, no gradients, glows or shadows. Hierarchy comes from type size and
+ * space; one dark hero card per screen carries the figure that matters most.
  */
 
 /** Semantic tone shared by badges, icon badges and stat deltas. */
@@ -114,7 +114,7 @@ fun BsPrimaryButton(
             disabledContentColor = BsColors.InkDisabled
         ),
         elevation = null,
-        contentPadding = PaddingValues(horizontal = BsSpacing.lg, vertical = BsSpacing.md)
+        contentPadding = PaddingValues(horizontal = BsSpacing.lg, vertical = BsSpacing.xs)
     ) {
         ButtonContent(text, leadingIcon, loading, Color.White)
     }
@@ -142,7 +142,7 @@ fun BsSecondaryButton(
             contentColor = fg,
             disabledContentColor = BsColors.InkDisabled
         ),
-        contentPadding = PaddingValues(horizontal = BsSpacing.lg, vertical = BsSpacing.md)
+        contentPadding = PaddingValues(horizontal = BsSpacing.lg, vertical = BsSpacing.xs)
     ) {
         ButtonContent(text, leadingIcon, loading, fg)
     }
@@ -296,7 +296,7 @@ fun <T> BsDropdownField(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .heightIn(min = 52.dp)
+                    .heightIn(min = 56.dp)
                     .clip(RoundedCornerShape(BsRadius.control))
                     .background(if (enabled) BsColors.Surface else BsColors.SurfaceSunken)
                     .border(1.dp, if (open) BsColors.Brand else BsColors.BorderStrong, RoundedCornerShape(BsRadius.control))
@@ -312,7 +312,7 @@ fun <T> BsDropdownField(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
-                Icon(Icons.Default.KeyboardArrowDown, contentDescription = null, tint = BsColors.InkMuted)
+                Icon(Icons.Outlined.KeyboardArrowDown, contentDescription = null, tint = BsColors.InkMuted)
             }
             DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
                 options.forEach { option ->
@@ -326,7 +326,7 @@ fun <T> BsDropdownField(
                             )
                         },
                         trailingIcon = if (isSel) {
-                            { Icon(Icons.Default.Check, contentDescription = null, tint = BsColors.Brand, modifier = Modifier.size(18.dp)) }
+                            { Icon(Icons.Outlined.Check, contentDescription = null, tint = BsColors.Brand, modifier = Modifier.size(18.dp)) }
                         } else null,
                         onClick = { open = false; onSelect(option) }
                     )
@@ -341,14 +341,14 @@ fun <T> BsDropdownField(
 
 // ─── Containers ─────────────────────────────────────────────────────────────
 
-/** White, 1dp border, 12dp radius, no shadow. */
+/** White, rounded, no outline. Pass [borderColor] only to mark a state (selected, urgent). */
 @Composable
 fun BsCard(
     modifier: Modifier = Modifier,
     onClick: (() -> Unit)? = null,
     contentPadding: PaddingValues = PaddingValues(BsSpacing.lg),
     color: Color = BsColors.Surface,
-    borderColor: Color = BsColors.Border,
+    borderColor: Color = Color.Transparent,
     content: @Composable ColumnScope.() -> Unit
 ) {
     val shape = RoundedCornerShape(BsRadius.card)
@@ -356,11 +356,34 @@ fun BsCard(
         modifier = modifier
             .clip(shape)
             .background(color)
-            .border(1.dp, borderColor, shape)
+            .then(if (borderColor != Color.Transparent) Modifier.border(1.dp, borderColor, shape) else Modifier)
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
             .padding(contentPadding),
         content = content
     )
+}
+
+/** The dark card that carries a screen's most important figure. One per screen. */
+@Composable
+fun BsHeroCard(
+    modifier: Modifier = Modifier,
+    onClick: (() -> Unit)? = null,
+    contentPadding: PaddingValues = PaddingValues(20.dp),
+    content: @Composable ColumnScope.() -> Unit
+) = BsCard(modifier.fillMaxWidth(), onClick, contentPadding, color = BsColors.InkSurface, content = content)
+
+/** Small label over a figure, for the row of side figures inside a [BsHeroCard]. */
+@Composable
+fun BsHeroFigure(label: String, value: String, modifier: Modifier = Modifier, valueColor: Color = BsColors.OnInk, onClick: (() -> Unit)? = null) {
+    Column(
+        modifier
+            .clip(RoundedCornerShape(BsRadius.sm))
+            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
+            .padding(vertical = BsSpacing.sm)
+    ) {
+        Text(label, style = MaterialTheme.typography.bodySmall, color = BsColors.OnInkMuted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(value, style = BsType.Amount, color = valueColor, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
 }
 
 /** Section title with an optional text action on the right ("সব দেখুন"). */
@@ -406,7 +429,7 @@ fun BsIconBadge(
             .background(tone.bg()),
         contentAlignment = Alignment.Center
     ) {
-        Icon(icon, contentDescription = null, tint = if (tone == BsTone.Neutral) BsColors.Ink else tone.fg(), modifier = Modifier.size(size * 0.55f))
+        Icon(icon, contentDescription = null, tint = if (tone == BsTone.Neutral) BsColors.Ink else tone.fg(), modifier = Modifier.size(size * 0.5f))
     }
 }
 
@@ -433,8 +456,8 @@ fun BsListRow(
         modifier = modifier
             .fillMaxWidth()
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
-            .heightIn(min = 56.dp)
-            .padding(horizontal = BsSpacing.lg, vertical = 10.dp),
+            .heightIn(min = 64.dp)
+            .padding(horizontal = BsSpacing.lg, vertical = BsSpacing.md),
         verticalAlignment = Alignment.CenterVertically
     ) {
         when {
@@ -460,7 +483,7 @@ fun BsListRow(
         }
         if (showChevron) {
             Spacer(Modifier.width(BsSpacing.xs))
-            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = BsColors.InkDisabled, modifier = Modifier.size(BsSize.icon))
+            Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, contentDescription = null, tint = BsColors.InkDisabled, modifier = Modifier.size(BsSize.icon))
         }
     }
 }
@@ -472,7 +495,7 @@ fun BsDivider(modifier: Modifier = Modifier, inset: Dp = 0.dp) {
 
 // ─── Chips, badges, segmented ───────────────────────────────────────────────
 
-/** Filter chip: neutral outline when off, brand tint when on. */
+/** Filter chip: white when off, solid ink when on. */
 @Composable
 fun BsChip(
     label: String,
@@ -486,20 +509,20 @@ fun BsChip(
         modifier = modifier
             .heightIn(min = BsSize.controlHeightSmall)
             .clip(shape)
-            .background(if (selected) BsColors.BrandSubtle else BsColors.Surface)
-            .border(1.dp, if (selected) BsColors.Brand else BsColors.Border, shape)
+            .background(if (selected) BsColors.InkSurface else BsColors.Surface)
+            .border(1.dp, if (selected) BsColors.InkSurface else BsColors.Border, shape)
             .clickable(onClick = onClick)
-            .padding(horizontal = 14.dp, vertical = BsSpacing.sm),
+            .padding(horizontal = BsSpacing.lg, vertical = BsSpacing.sm),
         verticalAlignment = Alignment.CenterVertically
     ) {
         if (leadingIcon != null) {
-            Icon(leadingIcon, contentDescription = null, tint = if (selected) BsColors.Brand else BsColors.InkSecondary, modifier = Modifier.size(BsSize.iconSmall))
+            Icon(leadingIcon, contentDescription = null, tint = if (selected) BsColors.OnInk else BsColors.InkSecondary, modifier = Modifier.size(BsSize.iconSmall))
             Spacer(Modifier.width(6.dp))
         }
         Text(
             label,
             style = MaterialTheme.typography.labelMedium,
-            color = if (selected) BsColors.BrandStrong else BsColors.InkSecondary,
+            color = if (selected) BsColors.OnInk else BsColors.InkSecondary,
             maxLines = 1
         )
     }
@@ -516,7 +539,7 @@ fun BsBadge(text: String, modifier: Modifier = Modifier, tone: BsTone = BsTone.N
         modifier = modifier
             .clip(RoundedCornerShape(BsRadius.xs))
             .background(tone.bg())
-            .padding(horizontal = 6.dp, vertical = 2.dp)
+            .padding(horizontal = BsSpacing.sm, vertical = 3.dp)
     )
 }
 
@@ -532,8 +555,8 @@ fun BsSegmented(
         modifier = modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(BsRadius.control))
-            .background(BsColors.SurfaceSunken)
-            .padding(3.dp)
+            .background(BsColors.Border)
+            .padding(BsSpacing.xs)
     ) {
         options.forEachIndexed { i, label ->
             val sel = i == selectedIndex
@@ -542,9 +565,8 @@ fun BsSegmented(
                     .weight(1f)
                     .clip(RoundedCornerShape(BsRadius.sm))
                     .background(if (sel) BsColors.Surface else Color.Transparent)
-                    .then(if (sel) Modifier.border(1.dp, BsColors.Border, RoundedCornerShape(BsRadius.sm)) else Modifier)
                     .clickable { onSelect(i) }
-                    .padding(vertical = BsSpacing.sm),
+                    .padding(vertical = 10.dp),
                 contentAlignment = Alignment.Center
             ) {
                 Text(
@@ -574,19 +596,19 @@ fun BsTopBar(
     onBack: (() -> Unit)? = null,
     actions: @Composable RowScope.() -> Unit = {}
 ) {
-    Surface(color = BsColors.Surface, modifier = modifier.fillMaxWidth()) {
+    Surface(color = BsColors.Canvas, modifier = modifier.fillMaxWidth()) {
         Column {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .statusBarsPadding()
-                    .heightIn(min = 56.dp)
+                    .heightIn(min = 64.dp)
                     .padding(start = if (onBack != null) BsSpacing.xs else BsSpacing.lg, end = BsSpacing.xs),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 if (onBack != null) {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "ফিরে যান", tint = BsColors.Ink)
+                        Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = "ফিরে যান", tint = BsColors.Ink)
                     }
                 }
                 Column(Modifier.weight(1f)) {
@@ -597,7 +619,6 @@ fun BsTopBar(
                 }
                 Row(verticalAlignment = Alignment.CenterVertically, content = actions)
             }
-            HorizontalDivider(thickness = 1.dp, color = BsColors.Border)
         }
     }
 }
@@ -615,7 +636,7 @@ fun BsStatTile(
     valueColor: Color = BsColors.Ink,
     onClick: (() -> Unit)? = null
 ) {
-    BsCard(modifier = modifier, onClick = onClick, contentPadding = PaddingValues(14.dp)) {
+    BsCard(modifier = modifier, onClick = onClick, contentPadding = PaddingValues(BsSpacing.lg)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             if (icon != null) {
                 Icon(icon, contentDescription = null, tint = BsColors.InkMuted, modifier = Modifier.size(BsSize.iconSmall))
@@ -645,7 +666,6 @@ fun BsAvatar(initial: String, modifier: Modifier = Modifier, size: Dp = 36.dp, o
             .size(size)
             .clip(CircleShape)
             .background(BsColors.BrandSubtle)
-            .border(1.dp, BsColors.BrandBorder, CircleShape)
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier),
         contentAlignment = Alignment.Center
     ) {

@@ -14,9 +14,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.ArrowDropDown
-import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.ArrowDropDown
+import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenu
@@ -128,7 +128,7 @@ fun PharmacyProductSection(
                         f.copy(packs = f.packs + preset)
                     }
                 }) {
-                    Icon(Icons.Default.Add, contentDescription = null, tint = Accent, modifier = Modifier.size(18.dp))
+                    Icon(Icons.Outlined.Add, contentDescription = null, tint = Accent, modifier = Modifier.size(18.dp))
                     Text(" প্যাক যোগ করুন", style = MaterialTheme.typography.labelLarge, color = Accent)
                 }
             }
@@ -154,7 +154,7 @@ private fun PackRowEditor(
                 keyboardType = KeyboardType.Number
             ) { v -> onRowChange(row.copy(factor = v.filter { it.isDigit() }.take(6))) }
             IconButton(onClick = onRemove) {
-                Icon(Icons.Default.Close, contentDescription = "প্যাক মুছুন", tint = TextMuted)
+                Icon(Icons.Outlined.Close, contentDescription = "প্যাক মুছুন", tint = TextMuted)
             }
         }
         SmallField(row.barcode, "প্যাকের বারকোড (ঐচ্ছিক)", Modifier.fillMaxWidth()) { onRowChange(row.copy(barcode = it.take(100))) }
@@ -178,7 +178,7 @@ private fun DosageFormPicker(value: String, modifier: Modifier = Modifier, onSel
                 onValueChange = {},
                 readOnly = true,
                 placeholder = { Text("বাছুন", fontSize = 13.sp) },
-                trailingIcon = { Icon(Icons.Default.ArrowDropDown, contentDescription = null) },
+                trailingIcon = { Icon(Icons.Outlined.ArrowDropDown, contentDescription = null) },
                 singleLine = true,
                 shape = RoundedCornerShape(BsRadius.control),
                 colors = bsTextFieldColors(),

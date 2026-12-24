@@ -1,5 +1,9 @@
 package com.bebshaos.app.ui.ledger
 
+import androidx.compose.foundation.shape.RoundedCornerShape
+import com.bebshaos.app.ui.theme.BsRadius
+import androidx.compose.ui.graphics.Color
+import com.bebshaos.app.ui.theme.BsColors
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -12,7 +16,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
@@ -72,7 +76,7 @@ fun LedgerStatementScreen(viewModel: LedgerStatementViewModel, onNavigateBack: (
                             FormField(state.dateFrom, viewModel::onDateFromChange, "শুরু (yyyy-mm-dd)", modifier = Modifier.weight(1f))
                             FormField(state.dateTo, viewModel::onDateToChange, "শেষ (yyyy-mm-dd)", modifier = Modifier.weight(1f))
                         }
-                        OutlinedButton(onClick = viewModel::applyDateFilter, modifier = Modifier.fillMaxWidth()) { Text("ফিল্টার করুন") }
+                        OutlinedButton(shape = RoundedCornerShape(BsRadius.control), onClick = viewModel::applyDateFilter, modifier = Modifier.fillMaxWidth()) { Text("ফিল্টার করুন") }
                     }
                 }
                 state.balance?.let { b ->
@@ -94,12 +98,12 @@ fun LedgerStatementScreen(viewModel: LedgerStatementViewModel, onNavigateBack: (
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(line.description ?: line.entryNumber.orEmpty(), fontWeight = FontWeight.Medium, fontSize = 14.sp)
-                                Text("${formatIsoDate(line.date)} • ${line.entryNumber.orEmpty()}", fontSize = 11.sp)
+                                Text("${formatIsoDate(line.date)} • ${line.entryNumber.orEmpty()}", fontSize = 11.5.sp)
                             }
                             Column(horizontalAlignment = Alignment.End) {
                                 if (line.debit.signum() > 0) Text("ডে ${formatTaka(line.debit)}", color = EmeraldPrimary, fontSize = 13.sp)
                                 if (line.credit.signum() > 0) Text("ক্রে ${formatTaka(line.credit)}", color = ErrorRed, fontSize = 13.sp)
-                                Text(formatTaka(line.runningBalance), fontSize = 11.sp)
+                                Text(formatTaka(line.runningBalance), fontSize = 11.5.sp)
                             }
                         }
                         line.status?.takeIf { it.equals("REVERSED", true) }?.let { StatusPill(it) }
@@ -107,7 +111,7 @@ fun LedgerStatementScreen(viewModel: LedgerStatementViewModel, onNavigateBack: (
                 }
                 if (state.hasMore) {
                     item {
-                        OutlinedButton(onClick = viewModel::loadMore, enabled = !state.isLoadingStatement, modifier = Modifier.fillMaxWidth()) {
+                        OutlinedButton(shape = RoundedCornerShape(BsRadius.control), onClick = viewModel::loadMore, enabled = !state.isLoadingStatement, modifier = Modifier.fillMaxWidth()) {
                             Text(if (state.isLoadingStatement) "লোড হচ্ছে..." else "আরও দেখুন")
                         }
                     }
@@ -127,7 +131,7 @@ fun ChartOfAccountsScreen(viewModel: ChartOfAccountsViewModel, onNavigateBack: (
         message = state.message,
         onMessageShown = viewModel::consumeMessage,
         floatingActionButton = {
-            FloatingActionButton(onClick = viewModel::showCreateForm) { Icon(Icons.Default.Add, contentDescription = "নতুন হিসাব") }
+            FloatingActionButton(containerColor = BsColors.Brand, contentColor = Color.White, onClick = viewModel::showCreateForm) { Icon(Icons.Outlined.Add, contentDescription = "নতুন হিসাব") }
         }
     ) { padding ->
         Column(modifier = Modifier.padding(padding)) {

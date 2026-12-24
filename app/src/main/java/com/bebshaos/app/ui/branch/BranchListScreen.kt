@@ -34,13 +34,11 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.Storefront
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.Refresh
+import androidx.compose.material.icons.outlined.Storefront
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -114,14 +112,14 @@ fun BranchListScreen(
                 actions = {
                     IconButton(onClick = { viewModel.loadBranches() }) {
                         Icon(
-                            imageVector = Icons.Default.Refresh,
+                            imageVector = Icons.Outlined.Refresh,
                             contentDescription = "রিফ্রেশ",
                             tint = BsColors.InkSecondary
                         )
                     }
                     BsPrimaryButton(
                         text = "নতুন শাখা",
-                        leadingIcon = Icons.Default.Add,
+                        leadingIcon = Icons.Outlined.Add,
                         onClick = { viewModel.showAddBranchDialog() },
                         modifier = Modifier.padding(end = 8.dp).height(40.dp)
                     )
@@ -223,7 +221,7 @@ private fun BranchItemCard(
 ) {
     BsCard(contentPadding = PaddingValues(start = 16.dp, top = 12.dp, bottom = 12.dp, end = 4.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            BsIconBadge(icon = Icons.Default.Storefront, tone = BsTone.Neutral)
+            BsIconBadge(icon = Icons.Outlined.Storefront, tone = BsTone.Neutral)
             Spacer(modifier = Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Row(
@@ -249,11 +247,11 @@ private fun BranchItemCard(
             }
             if (canManage) {
                 androidx.compose.material3.IconButton(onClick = onEdit) {
-                    Icon(imageVector = Icons.Default.Edit, contentDescription = "এডিট", tint = BsColors.InkMuted)
+                    Icon(imageVector = Icons.Outlined.Edit, contentDescription = "এডিট", tint = BsColors.InkMuted)
                 }
                 if (!branch.isDefault) {
                     androidx.compose.material3.IconButton(onClick = onArchive) {
-                        Icon(imageVector = Icons.Default.Delete, contentDescription = "বন্ধ করুন", tint = BsColors.Danger)
+                        Icon(imageVector = Icons.Outlined.Delete, contentDescription = "বন্ধ করুন", tint = BsColors.Danger)
                     }
                 }
             }
