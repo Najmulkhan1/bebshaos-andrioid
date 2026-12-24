@@ -40,7 +40,9 @@ interface MasterDataRepository {
         /** Pharmacy fields; null keeps what the product already has (on update) or none (on create). */
         pharmacy: ProductPharmacyFields? = null,
         /** Gold/silver details; null keeps what the product already has. */
-        metalChange: ProductMetalChange? = null
+        metalChange: ProductMetalChange? = null,
+        /** Whether stock is counted; null keeps what the product already has. */
+        trackStock: Boolean? = null
     ): Result<Product>
 
     suspend fun updateProduct(
@@ -60,7 +62,9 @@ interface MasterDataRepository {
         /** Pharmacy fields; null keeps what the product already has (on update) or none (on create). */
         pharmacy: ProductPharmacyFields? = null,
         /** Gold/silver details; null keeps what the product already has. */
-        metalChange: ProductMetalChange? = null
+        metalChange: ProductMetalChange? = null,
+        /** Whether stock is counted; null keeps what the product already has. */
+        trackStock: Boolean? = null
     ): Result<Product>
 
     suspend fun createCategory(

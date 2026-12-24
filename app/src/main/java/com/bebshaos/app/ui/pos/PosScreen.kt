@@ -614,7 +614,7 @@ private fun CatalogView(
                     modifier = Modifier.fillMaxSize()
                 ) {
                     items(sortedProducts, key = { it.id }) { product ->
-                        val stockQty = uiState.stockMap[product.id] ?: 0.0
+                        val stockQty = if (product.trackStock) uiState.stockMap[product.id] ?: 0.0 else Double.POSITIVE_INFINITY
                         PosProductListItem(
                             product = product,
                             stockQuantity = stockQty,
@@ -634,7 +634,7 @@ private fun CatalogView(
                     modifier = Modifier.fillMaxSize()
                 ) {
                     items(sortedProducts, key = { it.id }) { product ->
-                        val stockQty = uiState.stockMap[product.id] ?: 0.0
+                        val stockQty = if (product.trackStock) uiState.stockMap[product.id] ?: 0.0 else Double.POSITIVE_INFINITY
                         PosProductGridCard(
                             product = product,
                             stockQuantity = stockQty,
@@ -652,6 +652,7 @@ private fun CatalogView(
 private fun stockBadge(stockQuantity: Double, minStock: Double, unit: String): Pair<String, BsTone> {
     val qty = if (stockQuantity % 1.0 == 0.0) "${stockQuantity.toInt()}" else "$stockQuantity"
     return when {
+        stockQuantity == Double.POSITIVE_INFINITY -> "স্টক লাগে না" to BsTone.Neutral
         stockQuantity <= 0 -> "স্টক শেষ" to BsTone.Danger
         stockQuantity <= minStock -> "কম: $qty $unit" to BsTone.Warning
         else -> "$qty $unit" to BsTone.Success
@@ -753,7 +754,7 @@ private fun PosProductListItem(
                     )
                     BsBadge(stockLabel, tone = stockTone)
                 }
-                if (product.units.isNotEmpty() && stockQuantity > 0) {
+                if (product.units.isNotEmpty() && product.trackStock && stockQuantity > 0) {
                     Text(
                         text = "স্টক: " + com.bebshaos.app.util.PharmacyText.formatPackQuantity(stockQuantity, product.units, product.unit),
                         style = MaterialTheme.typography.bodySmall,

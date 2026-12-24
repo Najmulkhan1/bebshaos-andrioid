@@ -153,8 +153,8 @@ fun ProductListScreen(
 
     val filteredProducts = remember(products, selectedStockTab, uiState.stockByProductId) {
         when (selectedStockTab) {
-            "স্টকে আছে" -> products.filter { stockOf(it.id) > 0 }
-            "স্টক শেষ" -> products.filter { stockOf(it.id) <= 0 }
+            "স্টকে আছে" -> products.filter { !it.trackStock || stockOf(it.id) > 0 }
+            "স্টক শেষ" -> products.filter { it.trackStock && stockOf(it.id) <= 0 }
             else -> products
         }
     }
@@ -175,6 +175,7 @@ fun ProductListScreen(
             onCategorySelected = { viewModel.onProductFieldChanged(categoryId = it) },
             onPharmacyChange = viewModel::onPharmacyFormChanged,
             onJewelleryChange = viewModel::onJewelleryFormChanged,
+            onCountStockChange = viewModel::onCountStockChanged,
             onSave = viewModel::saveProduct,
             onDismiss = viewModel::dismissAddProductDialog
         )
@@ -222,7 +223,7 @@ fun ProductListScreen(
                 .padding(horizontal = 16.dp)
         ) {
             val totalCount = products.size
-            val inStock = products.count { stockOf(it.id) > 0 }
+            val inStock = products.count { !it.trackStock || stockOf(it.id) > 0 }
             val outStock = totalCount - inStock
 
             val pScanContext = androidx.compose.ui.platform.LocalContext.current
@@ -316,6 +317,7 @@ private fun ProductItemCardView(
     val stockText = if (stockQuantity % 1.0 == 0.0) stockQuantity.toLong().toString() else stockQuantity.toString()
     val priceFormatted = NumberFormat.getNumberInstance(Locale.US).format(product.currentPrice)
     val (stockLabel, stockTone) = when {
+        !product.trackStock -> "স্টক লাগে না" to BsTone.Neutral
         stockQuantity <= 0 -> "স্টক শেষ" to BsTone.Danger
         stockQuantity <= product.minStock -> "কম: $stockText ${product.unit}" to BsTone.Warning
         else -> "$stockText ${product.unit}" to BsTone.Success
@@ -445,6 +447,7 @@ private fun AddProductPage(
     onCategorySelected: (String) -> Unit,
     onPharmacyChange: ((PharmacyForm) -> PharmacyForm) -> Unit = {},
     onJewelleryChange: ((JewelleryForm) -> JewelleryForm) -> Unit = {},
+    onCountStockChange: (Boolean) -> Unit = {},
     onSave: () -> Unit,
     onDismiss: () -> Unit
 ) {
@@ -684,6 +687,17 @@ private fun AddProductPage(
                     helper = "স্টক এই সংখ্যার নিচে নামলে \"স্টক কম\" দেখাবে",
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
                 )
+            }
+
+            if (uiState.showStockChoice) {
+                BsCard(modifier = Modifier.fillMaxWidth()) {
+                    SwitchRow(
+                        title = "স্টক গুনে রাখুন",
+                        subtitle = "রান্না করা খাবারে বন্ধ রাখুন। পানি, কোমল পানীয় বা প্যাকেট খাবারে চালু করুন।",
+                        checked = uiState.countStock,
+                        onCheckedChange = onCountStockChange
+                    )
+                }
             }
 
             if (uiState.showPharmacySection) {

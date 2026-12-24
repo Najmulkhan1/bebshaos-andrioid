@@ -54,6 +54,8 @@ sealed class Screen(val route: String) {
     data object StockOperations : Screen("stock_operations")
     data object Expiry : Screen("inventory_expiry")
     data object MetalRates : Screen("metal_rates")
+    data object Restaurant : Screen("restaurant")
+    data object Kitchen : Screen("kitchen")
     data object ExpenseCategories : Screen("expense_categories")
     data object LedgerStatement : Screen("ledger_statement")
     data object ChartOfAccounts : Screen("chart_of_accounts")

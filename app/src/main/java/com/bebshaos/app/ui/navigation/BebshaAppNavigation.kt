@@ -762,6 +762,30 @@ fun BebshaAppNavigation(
             com.bebshaos.app.ui.metalrate.MetalRateScreen(viewModel = vm, onNavigateBack = { navController.popBackStack() })
         }
 
+        composable(Screen.Restaurant.route) {
+            val vm: com.bebshaos.app.ui.restaurant.RestaurantViewModel = viewModel(
+                factory = com.bebshaos.app.ui.restaurant.RestaurantViewModel.Factory(
+                    appContainer.restaurantRepository, appContainer.masterDataRepository, appContainer.salesRepository, appContainer.secureStorage
+                )
+            )
+            com.bebshaos.app.ui.restaurant.RestaurantScreen(
+                viewModel = vm,
+                onNavigateBack = { navController.popBackStack() },
+                onOpenKitchen = { navController.navigate(Screen.Kitchen.route) },
+                onOpenProducts = { navController.navigate(Screen.Products.createRoute()) },
+                onOpenReceipt = { saleId -> navController.navigate(Screen.Receipt.createRoute(saleId)) }
+            )
+        }
+
+        composable(Screen.Kitchen.route) {
+            val vm: com.bebshaos.app.ui.restaurant.KitchenViewModel = viewModel(
+                factory = com.bebshaos.app.ui.restaurant.KitchenViewModel.Factory(
+                    appContainer.restaurantRepository, appContainer.salesRepository, appContainer.secureStorage
+                )
+            )
+            com.bebshaos.app.ui.restaurant.KitchenScreen(viewModel = vm, onNavigateBack = { navController.popBackStack() })
+        }
+
         composable(Screen.StockOperations.route) {
             val vm: com.bebshaos.app.ui.inventory.StockOperationsViewModel = viewModel(
                 factory = com.bebshaos.app.ui.inventory.StockOperationsViewModel.Factory(

@@ -74,7 +74,8 @@ fun ProductDto.toEntity(
         weightGrams = weightGrams,
         makingChargeType = makingChargeType,
         makingCharge = makingCharge,
-        stonePrice = stonePrice
+        stonePrice = stonePrice,
+        trackStock = trackStock
     )
 
 fun ProductEntity.toDomain(): Product =
@@ -101,7 +102,8 @@ fun ProductEntity.toDomain(): Product =
         rack = rack,
         shelfRow = shelfRow,
         units = unitsJson.toPacks(),
-        metal = toMetal()
+        metal = toMetal(),
+        trackStock = trackStock
     )
 
 /** Null unless the item has a metal, a purity and a weight. */

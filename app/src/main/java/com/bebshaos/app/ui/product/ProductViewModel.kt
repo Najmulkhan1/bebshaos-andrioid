@@ -90,7 +90,10 @@ data class ProductUiState(
     /** Active organization is a jewellery shop, or the product being edited is gold/silver. */
     val showJewellerySection: Boolean = false,
     val jewelleryForm: JewelleryForm = JewelleryForm(),
-    val metalRates: List<MetalRate> = emptyList()
+    val metalRates: List<MetalRate> = emptyList(),
+    /** Active organization is a restaurant, or the product being edited sells without stock. */
+    val showStockChoice: Boolean = false,
+    val countStock: Boolean = true
 ) {
     /** The price comes from weight and rate, so the selling price field is not used. */
     val isPricedByWeight: Boolean get() = showJewellerySection && jewelleryForm.metal.isNotBlank()
@@ -197,7 +200,9 @@ class ProductViewModel(
                 pharmacyForm = PharmacyForm(trackBatch = secureStorage.isActiveOrganizationPharmacy()),
                 editingHasPharmacyData = false,
                 showJewellerySection = secureStorage.isActiveOrganizationJewellery(),
-                jewelleryForm = JewelleryForm(metal = if (secureStorage.isActiveOrganizationJewellery()) "GOLD" else "")
+                jewelleryForm = JewelleryForm(metal = if (secureStorage.isActiveOrganizationJewellery()) "GOLD" else ""),
+                showStockChoice = secureStorage.isActiveOrganizationRestaurant(),
+                countStock = !secureStorage.isActiveOrganizationRestaurant()
             )
         }
     }
@@ -240,7 +245,9 @@ class ProductViewModel(
                 jewelleryForm = product.metal?.let { m ->
                     fun amount(v: Double) = if (v == 0.0) "" else formatNumber(v)
                     JewelleryForm(m.type, m.purity, formatNumber(m.weightGrams), m.makingChargeType ?: "PER_GRAM", amount(m.makingCharge), amount(m.stonePrice))
-                } ?: JewelleryForm()
+                } ?: JewelleryForm(),
+                showStockChoice = secureStorage.isActiveOrganizationRestaurant() || !product.trackStock,
+                countStock = product.trackStock
             )
         }
     }
@@ -248,6 +255,8 @@ class ProductViewModel(
     fun onPharmacyFormChanged(transform: (PharmacyForm) -> PharmacyForm) {
         _uiState.update { it.copy(pharmacyForm = transform(it.pharmacyForm)) }
     }
+
+    fun onCountStockChanged(countStock: Boolean) = _uiState.update { it.copy(countStock = countStock) }
 
     fun onJewelleryFormChanged(transform: (JewelleryForm) -> JewelleryForm) {
         _uiState.update { it.copy(jewelleryForm = transform(it.jewelleryForm)) }
@@ -397,7 +406,8 @@ class ProductViewModel(
                     minStock = minStock,
                     status = state.newProductStatus,
                     pharmacy = pharmacy,
-                    metalChange = metalChange
+                    metalChange = metalChange,
+                    trackStock = state.countStock.takeIf { state.showStockChoice }
                 )
             } else {
                 masterDataRepository.createProduct(
@@ -414,7 +424,8 @@ class ProductViewModel(
                     minStock = minStock,
                     status = state.newProductStatus,
                     pharmacy = pharmacy,
-                    metalChange = metalChange
+                    metalChange = metalChange,
+                    trackStock = state.countStock.takeIf { state.showStockChoice }
                 )
             }
 

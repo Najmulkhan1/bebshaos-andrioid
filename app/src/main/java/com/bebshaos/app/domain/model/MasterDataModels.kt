@@ -38,7 +38,9 @@ data class Product(
     /** Set for gold and silver items, which are priced by weight from the shop's rate. */
     val metal: ProductMetal? = null,
     /** Today's price of a gold/silver item; null for other products or when no rate is set. */
-    val metalPricing: MetalPricing? = null
+    val metalPricing: MetalPricing? = null,
+    /** False for cooked food and services, which sell without counting stock. */
+    val trackStock: Boolean = true
 ) {
     /** What the item sells for now. Use this, not [sellingPrice], wherever a price is shown or charged. */
     val currentPrice: Double get() = metalPricing?.total?.toDouble() ?: sellingPrice
