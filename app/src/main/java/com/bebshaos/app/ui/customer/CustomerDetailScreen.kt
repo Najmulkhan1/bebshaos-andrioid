@@ -1,5 +1,7 @@
 package com.bebshaos.app.ui.customer
 
+import androidx.compose.foundation.shape.RoundedCornerShape
+import com.bebshaos.app.ui.theme.BsRadius
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -55,7 +57,7 @@ fun CustomerDetailScreen(
                 LabelValueRow("বিক্রির সংখ্যা", state.sales.size.toString())
                 if (state.isArchived) Text("এই গ্রাহক আর্কাইভ করা হয়েছে", color = ErrorRed, fontSize = 13.sp)
             }
-            OutlinedButton(onClick = onOpenKhata, modifier = Modifier.fillMaxWidth()) { Text("খাতা ও টাকা আদায়") }
+            OutlinedButton(shape = RoundedCornerShape(BsRadius.control), onClick = onOpenKhata, modifier = Modifier.fillMaxWidth()) { Text("খাতা ও টাকা আদায়") }
 
             SectionCard(title = "বিক্রির ইতিহাস") {
                 when {
@@ -81,6 +83,7 @@ fun CustomerDetailScreen(
             }
 
             Button(
+                shape = RoundedCornerShape(BsRadius.control),
                 onClick = viewModel::showArchiveDialog,
                 enabled = !state.isArchived && !state.isWorking,
                 colors = ButtonDefaults.buttonColors(containerColor = ErrorRed),

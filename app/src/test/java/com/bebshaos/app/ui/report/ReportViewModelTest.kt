@@ -4,6 +4,8 @@ import com.bebshaos.app.data.local.SecureStorage
 import com.bebshaos.app.data.remote.api.FinanceApiService
 import com.bebshaos.app.data.remote.dto.ReportSalesDataDto
 import com.bebshaos.app.data.remote.dto.ReportSalesDayDto
+import com.bebshaos.app.data.remote.dto.ReportSalesDetailItemDto
+import com.bebshaos.app.data.remote.dto.ReportSalesSummaryInnerDto
 import com.bebshaos.app.data.remote.dto.SalesSummaryEnvelopeDto
 import com.bebshaos.app.domain.model.ProfitLossReport
 import com.bebshaos.app.domain.repository.OperationsRepository
@@ -65,6 +67,16 @@ class ReportViewModelTest {
         assertEquals(listOf(0.0, 0.0, 0.0, 0.0, 700.0, 0.0, 300.0), state.days.map { it.amount })
         assertNull(state.expenses)
         assertEquals("অনুমতি নেই", state.errorMessage)
+    }
+
+    @Test fun `a sale before dawn counts for its own day here`() = runTest {
+        val dawn = today.atTime(3, 45).atZone(ZoneId.systemDefault()).toInstant().toString()
+        coEvery { api.getSalesSummaryReport(any(), any(), any(), any()) } returns Response.success(
+            SalesSummaryEnvelopeDto(data = ReportSalesDataDto(ReportSalesSummaryInnerDto(count = 1), listOf(ReportSalesDayDto("2026-12-23", 500.0, 1)), listOf(ReportSalesDetailItemDto(date = dawn, totalAmount = 500.0))))
+        )
+        val vm = ReportViewModel(operations, sales, api, storage) { today }
+        advanceUntilIdle()
+        assertEquals(DaySales(today, 500.0), vm.uiState.value.days.last())
     }
 
     @Test fun `this month starts on the first`() = runTest {

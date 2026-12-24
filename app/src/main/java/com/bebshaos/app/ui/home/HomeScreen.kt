@@ -1,9 +1,11 @@
 package com.bebshaos.app.ui.home
 
+import com.bebshaos.app.ui.theme.bsTextFieldColors
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.Image
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -163,6 +165,9 @@ fun HomeScreen(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     var showAccountMenu by remember { mutableStateOf(false) }
     var showDeleteAccountDialog by remember { mutableStateOf(false) }
+
+    // From the menu, back goes home first instead of closing the app
+    BackHandler(enabled = uiState.currentTab != HomeTab.HOME) { viewModel.selectTab(HomeTab.HOME) }
 
     LaunchedEffect(uiState.isLoggedOut) {
         if (uiState.isLoggedOut) {
@@ -542,8 +547,8 @@ private fun HomeScreenContent(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
-                Text(
-                    text = if (uiState.salesTrend.isEmpty()) " " else "${uiState.salesTrend} ${comparisonLabel(period)}",
+                if (uiState.salesTrend.isNotEmpty()) Text(
+                    text = "${uiState.salesTrend} ${comparisonLabel(period)}",
                     style = MaterialTheme.typography.bodySmall,
                     color = if (trendTone(uiState.salesTrend) == BsTone.Danger) BsColors.OnInkDanger else BsColors.OnInkSuccess
                 )
@@ -845,6 +850,7 @@ private fun DeleteAccountDialog(
                     style = MaterialTheme.typography.bodyMedium
                 )
                 OutlinedTextField(
+                    colors = bsTextFieldColors(),
                     value = password,
                     onValueChange = { password = it },
                     label = { Text("পাসওয়ার্ড") },
@@ -855,6 +861,7 @@ private fun DeleteAccountDialog(
                     modifier = Modifier.fillMaxWidth()
                 )
                 OutlinedTextField(
+                    colors = bsTextFieldColors(),
                     value = confirmText,
                     onValueChange = { confirmText = it },
                     label = { Text("নিশ্চিত করতে DELETE লিখুন") },

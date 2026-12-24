@@ -1,5 +1,7 @@
 package com.bebshaos.app.ui.ledger
 
+import androidx.compose.foundation.shape.RoundedCornerShape
+import com.bebshaos.app.ui.theme.BsRadius
 import androidx.compose.ui.graphics.Color
 import com.bebshaos.app.ui.theme.BsColors
 import androidx.compose.foundation.layout.Arrangement
@@ -74,7 +76,7 @@ fun LedgerStatementScreen(viewModel: LedgerStatementViewModel, onNavigateBack: (
                             FormField(state.dateFrom, viewModel::onDateFromChange, "শুরু (yyyy-mm-dd)", modifier = Modifier.weight(1f))
                             FormField(state.dateTo, viewModel::onDateToChange, "শেষ (yyyy-mm-dd)", modifier = Modifier.weight(1f))
                         }
-                        OutlinedButton(onClick = viewModel::applyDateFilter, modifier = Modifier.fillMaxWidth()) { Text("ফিল্টার করুন") }
+                        OutlinedButton(shape = RoundedCornerShape(BsRadius.control), onClick = viewModel::applyDateFilter, modifier = Modifier.fillMaxWidth()) { Text("ফিল্টার করুন") }
                     }
                 }
                 state.balance?.let { b ->
@@ -109,7 +111,7 @@ fun LedgerStatementScreen(viewModel: LedgerStatementViewModel, onNavigateBack: (
                 }
                 if (state.hasMore) {
                     item {
-                        OutlinedButton(onClick = viewModel::loadMore, enabled = !state.isLoadingStatement, modifier = Modifier.fillMaxWidth()) {
+                        OutlinedButton(shape = RoundedCornerShape(BsRadius.control), onClick = viewModel::loadMore, enabled = !state.isLoadingStatement, modifier = Modifier.fillMaxWidth()) {
                             Text(if (state.isLoadingStatement) "লোড হচ্ছে..." else "আরও দেখুন")
                         }
                     }

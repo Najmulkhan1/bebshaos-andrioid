@@ -1,5 +1,7 @@
 package com.bebshaos.app.ui.purchase
 
+import androidx.compose.foundation.shape.RoundedCornerShape
+import com.bebshaos.app.ui.theme.BsRadius
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -83,6 +85,7 @@ fun PurchaseDetailScreen(viewModel: PurchaseDetailViewModel, onNavigateBack: () 
                     LabelValueRow("পরিশোধ", formatTaka(purchase.paidAmount))
                 }
                 Button(
+                    shape = RoundedCornerShape(BsRadius.control),
                     onClick = viewModel::showCancelDialog,
                     enabled = purchase.isCancellable && !state.isWorking,
                     colors = ButtonDefaults.buttonColors(containerColor = ErrorRed),

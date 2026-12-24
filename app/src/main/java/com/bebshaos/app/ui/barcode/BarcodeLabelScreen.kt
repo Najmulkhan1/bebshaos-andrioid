@@ -1,5 +1,7 @@
 package com.bebshaos.app.ui.barcode
 
+import androidx.compose.foundation.shape.RoundedCornerShape
+import com.bebshaos.app.ui.theme.BsRadius
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Canvas
@@ -114,10 +116,10 @@ fun BarcodeLabelScreen(viewModel: BarcodeLabelViewModel, onNavigateBack: () -> U
             SectionCard(title = "প্রিন্টার") {
                 if (state.missingPermissions.isNotEmpty()) {
                     Text("প্রিন্ট করতে ব্লুটুথ অনুমতি লাগবে", fontSize = 13.sp)
-                    OutlinedButton(onClick = { permissionLauncher.launch(state.missingPermissions.toTypedArray()) }) { Text("অনুমতি দিন") }
+                    OutlinedButton(shape = RoundedCornerShape(BsRadius.control), onClick = { permissionLauncher.launch(state.missingPermissions.toTypedArray()) }) { Text("অনুমতি দিন") }
                 } else if (state.pairedDevices.isEmpty()) {
                     Text("কোনো পেয়ার করা প্রিন্টার নেই। ফোনের ব্লুটুথ সেটিংস থেকে প্রিন্টার পেয়ার করুন।", fontSize = 13.sp)
-                    OutlinedButton(onClick = { viewModel.loadPairedPrinters(context) }) { Text("আবার খুঁজুন") }
+                    OutlinedButton(shape = RoundedCornerShape(BsRadius.control), onClick = { viewModel.loadPairedPrinters(context) }) { Text("আবার খুঁজুন") }
                 } else {
                     ChoiceChips(state.pairedDevices, state.selectedDevice, { it.name }, viewModel::selectDevice)
                 }
@@ -126,6 +128,7 @@ fun BarcodeLabelScreen(viewModel: BarcodeLabelViewModel, onNavigateBack: () -> U
 
             state.errorMessage?.let { Text(it, color = ErrorRed, fontSize = 13.sp) }
             Button(
+                shape = RoundedCornerShape(BsRadius.control),
                 onClick = { viewModel.print(context) },
                 enabled = !state.isPrinting && state.selectedProduct != null && state.isBarcodeValid,
                 modifier = Modifier.fillMaxWidth()

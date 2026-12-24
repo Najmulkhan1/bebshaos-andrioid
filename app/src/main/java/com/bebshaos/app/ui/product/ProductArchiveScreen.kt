@@ -1,5 +1,7 @@
 package com.bebshaos.app.ui.product
 
+import androidx.compose.foundation.shape.RoundedCornerShape
+import com.bebshaos.app.ui.theme.BsRadius
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -72,6 +74,7 @@ fun ProductArchiveScreen(viewModel: ProductArchiveViewModel, onNavigateBack: () 
                                     )
                                 }
                                 OutlinedButton(
+                                    shape = RoundedCornerShape(BsRadius.control),
                                     onClick = { viewModel.requestToggle(p) },
                                     enabled = state.workingProductId == null
                                 ) { Text(if (archiving) "আর্কাইভ" else "রিস্টোর") }

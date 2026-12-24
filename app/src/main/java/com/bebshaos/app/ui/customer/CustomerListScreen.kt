@@ -1,5 +1,8 @@
 package com.bebshaos.app.ui.customer
 
+import androidx.compose.foundation.shape.RoundedCornerShape
+import com.bebshaos.app.ui.theme.BsRadius
+import com.bebshaos.app.ui.theme.bsTextFieldColors
 import androidx.compose.ui.graphics.Color
 import com.bebshaos.app.ui.theme.BsColors
 import androidx.compose.material3.TopAppBarDefaults
@@ -117,6 +120,7 @@ fun CustomerListScreen(
         ) {
             // Search Bar
             OutlinedTextField(
+                colors = bsTextFieldColors(),
                 value = uiState.searchQuery,
                 onValueChange = viewModel::onSearchQueryChanged,
                 modifier = Modifier
@@ -202,6 +206,7 @@ private fun AddCustomerDialog(
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 OutlinedTextField(
+                    colors = bsTextFieldColors(),
                     value = uiState.newCustomerName,
                     onValueChange = onNameChange,
                     label = { Text("গ্রাহকের নাম *") },
@@ -210,6 +215,7 @@ private fun AddCustomerDialog(
                 )
 
                 OutlinedTextField(
+                    colors = bsTextFieldColors(),
                     value = uiState.newCustomerPhone,
                     onValueChange = onPhoneChange,
                     label = { Text("মোবাইল নম্বর") },
@@ -219,6 +225,7 @@ private fun AddCustomerDialog(
                 )
 
                 OutlinedTextField(
+                    colors = bsTextFieldColors(),
                     value = uiState.newCustomerEmail,
                     onValueChange = onEmailChange,
                     label = { Text("ইমেইল (ঐচ্ছিক)") },
@@ -232,6 +239,7 @@ private fun AddCustomerDialog(
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     OutlinedTextField(
+                        colors = bsTextFieldColors(),
                         value = uiState.newCustomerCreditLimit,
                         onValueChange = onCreditLimitChange,
                         label = { Text("বাকির সীমা (৳)") },
@@ -241,6 +249,7 @@ private fun AddCustomerDialog(
                     )
 
                     OutlinedTextField(
+                        colors = bsTextFieldColors(),
                         value = uiState.newCustomerOpeningBalance,
                         onValueChange = onOpeningBalanceChange,
                         label = { Text("আগের বাকি (৳)") },
@@ -251,6 +260,7 @@ private fun AddCustomerDialog(
                 }
 
                 OutlinedTextField(
+                    colors = bsTextFieldColors(),
                     value = uiState.newCustomerNotes,
                     onValueChange = onNotesChange,
                     label = { Text("ঠিকানা বা মন্তব্য") },
@@ -261,6 +271,7 @@ private fun AddCustomerDialog(
         },
         confirmButton = {
             Button(
+                shape = RoundedCornerShape(BsRadius.control),
                 onClick = onSave,
                 enabled = !uiState.isSavingCustomer && uiState.newCustomerName.isNotBlank()
             ) {

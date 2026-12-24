@@ -1,5 +1,7 @@
 package com.bebshaos.app.ui.loans
 
+import com.bebshaos.app.ui.theme.BsRadius
+import com.bebshaos.app.ui.theme.bsTextFieldColors
 import com.bebshaos.app.ui.theme.BsChip
 import com.bebshaos.app.ui.theme.BsColors
 import androidx.compose.material3.TopAppBarDefaults
@@ -347,6 +349,7 @@ fun LoansScreen(
                                 ) {
                                     if (loan.status == "ACTIVE") {
                                         Button(
+                                            shape = RoundedCornerShape(BsRadius.control),
                                             onClick = { payingLoan = loan },
                                             colors = ButtonDefaults.buttonColors(containerColor = BsColors.Success),
                                             contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
@@ -359,6 +362,7 @@ fun LoansScreen(
                                     }
 
                                     OutlinedButton(
+                                        shape = RoundedCornerShape(BsRadius.control),
                                         onClick = { expandedLoanId = if (isExpanded) null else loan.id },
                                         contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
                                         modifier = Modifier.height(34.dp)
@@ -449,6 +453,7 @@ fun LoansScreen(
                         BsChip("ব্যক্তি", lenderType == "PERSON", { lenderType = "PERSON" })
                     }
                     OutlinedTextField(
+                        colors = bsTextFieldColors(),
                         value = lenderName,
                         onValueChange = { lenderName = it },
                         label = { Text(if (lenderType == "BANK") "ব্যাংকের নাম *" else "ব্যক্তির নাম *") },
@@ -456,6 +461,7 @@ fun LoansScreen(
                         modifier = Modifier.fillMaxWidth()
                     )
                     OutlinedTextField(
+                        colors = bsTextFieldColors(),
                         value = lenderPhone,
                         onValueChange = { lenderPhone = it },
                         label = { Text("মোবাইল / অ্যাকাউন্ট (ঐচ্ছিক)") },
@@ -464,6 +470,7 @@ fun LoansScreen(
                     )
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         OutlinedTextField(
+                            colors = bsTextFieldColors(),
                             value = principalStr,
                             onValueChange = {
                                 principalStr = it
@@ -475,6 +482,7 @@ fun LoansScreen(
                             modifier = Modifier.weight(1f)
                         )
                         OutlinedTextField(
+                            colors = bsTextFieldColors(),
                             value = interestStr,
                             onValueChange = {
                                 interestStr = it
@@ -487,6 +495,7 @@ fun LoansScreen(
                         )
                     }
                     OutlinedTextField(
+                        colors = bsTextFieldColors(),
                         value = totalPayableStr,
                         onValueChange = { totalPayableStr = it },
                         label = { Text("মোট পরিশোধযোগ্য (৳) *") },
@@ -496,6 +505,7 @@ fun LoansScreen(
                     )
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         OutlinedTextField(
+                            colors = bsTextFieldColors(),
                             value = monthsStr,
                             onValueChange = {
                                 monthsStr = it
@@ -507,6 +517,7 @@ fun LoansScreen(
                             modifier = Modifier.weight(1f)
                         )
                         OutlinedTextField(
+                            colors = bsTextFieldColors(),
                             value = emiStr,
                             onValueChange = { emiStr = it },
                             label = { Text("মাসিক কিস্তি (৳) *") },
@@ -516,6 +527,7 @@ fun LoansScreen(
                         )
                     }
                     OutlinedTextField(
+                        colors = bsTextFieldColors(),
                         value = firstDueDate,
                         onValueChange = { firstDueDate = it },
                         label = { Text("প্রথম কিস্তির তারিখ (YYYY-MM-DD)") },
@@ -523,6 +535,7 @@ fun LoansScreen(
                         modifier = Modifier.fillMaxWidth()
                     )
                     OutlinedTextField(
+                        colors = bsTextFieldColors(),
                         value = note,
                         onValueChange = { note = it },
                         label = { Text("নোট (ঐচ্ছিক)") },
@@ -533,6 +546,7 @@ fun LoansScreen(
             },
             confirmButton = {
                 Button(
+                    shape = RoundedCornerShape(BsRadius.control),
                     enabled = !isSaving && lenderName.isNotBlank() && (principalStr.toDoubleOrNull() ?: 0.0) > 0,
                     onClick = {
                         val principal = principalStr.toDoubleOrNull() ?: return@Button
@@ -598,6 +612,7 @@ fun LoansScreen(
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("অবশিষ্ট বাকি: ৳${fmt.format(targetLoan.remainingAmount)}", fontSize = 13.sp, color = BsColors.Danger, fontWeight = FontWeight.SemiBold)
                     OutlinedTextField(
+                        colors = bsTextFieldColors(),
                         value = amountStr,
                         onValueChange = { amountStr = it },
                         label = { Text("টাকার পরিমাণ (৳) *") },
@@ -611,6 +626,7 @@ fun LoansScreen(
                         }
                     }
                     OutlinedTextField(
+                        colors = bsTextFieldColors(),
                         value = note,
                         onValueChange = { note = it },
                         label = { Text("নোট (ঐচ্ছিক)") },
@@ -621,6 +637,7 @@ fun LoansScreen(
             },
             confirmButton = {
                 Button(
+                    shape = RoundedCornerShape(BsRadius.control),
                     enabled = !isPaying && (amountStr.toDoubleOrNull() ?: 0.0) > 0,
                     onClick = {
                         val amt = amountStr.toDoubleOrNull() ?: return@Button

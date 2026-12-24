@@ -1,5 +1,6 @@
 package com.bebshaos.app.ui.components
 
+import com.bebshaos.app.ui.theme.bsTextFieldColors
 import androidx.compose.ui.text.style.TextOverflow
 import com.bebshaos.app.ui.theme.BsType
 import com.bebshaos.app.ui.theme.BsTone
@@ -202,6 +203,7 @@ fun FormField(
     singleLine: Boolean = true
 ) {
     OutlinedTextField(
+        colors = bsTextFieldColors(),
         value = value,
         onValueChange = onValueChange,
         label = { Text(label) },

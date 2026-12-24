@@ -1,5 +1,8 @@
 package com.bebshaos.app.ui.supplier
 
+import androidx.compose.foundation.shape.RoundedCornerShape
+import com.bebshaos.app.ui.theme.BsRadius
+import com.bebshaos.app.ui.theme.bsTextFieldColors
 import androidx.compose.ui.graphics.Color
 import com.bebshaos.app.ui.theme.BsColors
 import androidx.compose.material3.TopAppBarDefaults
@@ -103,6 +106,7 @@ fun SupplierListScreen(
         ) {
             // Search Input
             OutlinedTextField(
+                colors = bsTextFieldColors(),
                 value = state.searchQuery,
                 onValueChange = viewModel::onSearchQueryChanged,
                 placeholder = { Text("নাম বা ফোন দিয়ে খুঁজুন") },
@@ -242,6 +246,7 @@ fun AddSupplierDialog(
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(
+                    colors = bsTextFieldColors(),
                     value = state.newSupplierName,
                     onValueChange = onNameChange,
                     label = { Text("প্রতিষ্ঠান বা সরবরাহকারীর নাম *") },
@@ -249,6 +254,7 @@ fun AddSupplierDialog(
                     modifier = Modifier.fillMaxWidth()
                 )
                 OutlinedTextField(
+                    colors = bsTextFieldColors(),
                     value = state.newSupplierPhone,
                     onValueChange = onPhoneChange,
                     label = { Text("ফোন") },
@@ -256,6 +262,7 @@ fun AddSupplierDialog(
                     modifier = Modifier.fillMaxWidth()
                 )
                 OutlinedTextField(
+                    colors = bsTextFieldColors(),
                     value = state.newSupplierContactPerson,
                     onValueChange = onContactPersonChange,
                     label = { Text("যোগাযোগের ব্যক্তি") },
@@ -263,6 +270,7 @@ fun AddSupplierDialog(
                     modifier = Modifier.fillMaxWidth()
                 )
                 OutlinedTextField(
+                    colors = bsTextFieldColors(),
                     value = state.newSupplierEmail,
                     onValueChange = onEmailChange,
                     label = { Text("ইমেইল") },
@@ -270,6 +278,7 @@ fun AddSupplierDialog(
                     modifier = Modifier.fillMaxWidth()
                 )
                 OutlinedTextField(
+                    colors = bsTextFieldColors(),
                     value = state.newSupplierOpeningBalance,
                     onValueChange = onOpeningBalanceChange,
                     label = { Text("আগের পাওনা (৳)") },
@@ -280,6 +289,7 @@ fun AddSupplierDialog(
         },
         confirmButton = {
             Button(
+                shape = RoundedCornerShape(BsRadius.control),
                 onClick = onSave,
                 enabled = !state.isSavingSupplier && state.newSupplierName.isNotBlank()
             ) {

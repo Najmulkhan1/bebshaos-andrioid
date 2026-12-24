@@ -657,15 +657,15 @@ class FinanceRepositoryImpl(
                         id = dto.id,
                         organizationId = dto.organizationId,
                         entryNumber = dto.entryNumber,
-                        date = dto.date,
+                        date = dto.shownDate,
                         description = dto.description,
                         status = dto.status,
                         lines = dto.lines.map { l ->
                             com.bebshaos.app.domain.model.JournalEntryLine(
                                 id = l.id,
                                 accountId = l.accountId,
-                                accountName = l.accountName,
-                                accountCode = l.accountCode,
+                                accountName = l.shownName,
+                                accountCode = l.shownCode,
                                 debit = BigDecimal.valueOf(l.debit).setScale(2, RoundingMode.HALF_UP),
                                 credit = BigDecimal.valueOf(l.credit).setScale(2, RoundingMode.HALF_UP),
                                 description = l.description

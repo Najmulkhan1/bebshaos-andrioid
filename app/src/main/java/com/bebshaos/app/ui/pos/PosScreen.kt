@@ -1,5 +1,6 @@
 package com.bebshaos.app.ui.pos
 
+import com.bebshaos.app.ui.theme.bsTextFieldColors
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -1437,6 +1438,7 @@ private fun CustomerPickerModal(
         text = {
             Column(modifier = Modifier.fillMaxWidth()) {
                 OutlinedTextField(
+                    colors = bsTextFieldColors(),
                     value = search,
                     onValueChange = { search = it },
                     placeholder = { Text("গ্রাহকের নাম বা ফোন নম্বর...", fontSize = 12.5.sp) },
@@ -1488,7 +1490,7 @@ private fun CustomerPickerModal(
         },
         confirmButton = {},
         dismissButton = {
-            OutlinedButton(onClick = onDismiss) {
+            OutlinedButton(shape = RoundedCornerShape(BsRadius.control), onClick = onDismiss) {
                 Text("বাতিল")
             }
         }
@@ -1518,6 +1520,7 @@ private fun AddCustomerQuickModal(
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 OutlinedTextField(
+                    colors = bsTextFieldColors(),
                     value = name,
                     onValueChange = { name = it },
                     label = { Text("গ্রাহকের নাম *") },
@@ -1526,6 +1529,7 @@ private fun AddCustomerQuickModal(
                 )
 
                 OutlinedTextField(
+                    colors = bsTextFieldColors(),
                     value = phone,
                     onValueChange = { phone = it },
                     label = { Text("মোবাইল নম্বর") },
@@ -1537,6 +1541,7 @@ private fun AddCustomerQuickModal(
         },
         confirmButton = {
             Button(
+                shape = RoundedCornerShape(BsRadius.control),
                 colors = ButtonDefaults.buttonColors(containerColor = BrandTerracotta),
                 onClick = {
                     if (name.isNotBlank()) {
@@ -1548,7 +1553,7 @@ private fun AddCustomerQuickModal(
             }
         },
         dismissButton = {
-            OutlinedButton(onClick = onDismiss) {
+            OutlinedButton(shape = RoundedCornerShape(BsRadius.control), onClick = onDismiss) {
                 Text("বাতিল")
             }
         }

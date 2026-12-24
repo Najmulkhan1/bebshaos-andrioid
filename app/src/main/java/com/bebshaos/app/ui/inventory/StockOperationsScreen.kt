@@ -1,5 +1,7 @@
 package com.bebshaos.app.ui.inventory
 
+import androidx.compose.foundation.shape.RoundedCornerShape
+import com.bebshaos.app.ui.theme.BsRadius
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -73,7 +75,7 @@ fun StockOperationsScreen(viewModel: StockOperationsViewModel, onNavigateBack: (
                 }
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     FormField(state.quantityText, viewModel::onQuantityChange, "পরিমাণ", numeric = true, modifier = Modifier.width(140.dp))
-                    OutlinedButton(onClick = viewModel::addLine) { Text("যোগ করুন") }
+                    OutlinedButton(shape = RoundedCornerShape(BsRadius.control), onClick = viewModel::addLine) { Text("যোগ করুন") }
                 }
             }
 
@@ -92,7 +94,7 @@ fun StockOperationsScreen(viewModel: StockOperationsViewModel, onNavigateBack: (
 
             FormField(state.note, viewModel::onNoteChange, if (isTransfer) "নোট (ঐচ্ছিক)" else "কারণ / নোট", singleLine = false)
             state.errorMessage?.let { Text(it, color = ErrorRed, fontSize = 13.sp) }
-            Button(onClick = viewModel::submit, enabled = !state.isSubmitting, modifier = Modifier.fillMaxWidth()) {
+            Button(shape = RoundedCornerShape(BsRadius.control), onClick = viewModel::submit, enabled = !state.isSubmitting, modifier = Modifier.fillMaxWidth()) {
                 Text(if (state.isSubmitting) "অপেক্ষা করুন..." else if (isTransfer) "ট্রান্সফার করুন" else "স্টক আউট করুন")
             }
             Text("এই কাজ সার্ভারে সাথে সাথে স্টক বদলায়, তাই ইন্টারনেট লাগবে।", fontSize = 12.sp)

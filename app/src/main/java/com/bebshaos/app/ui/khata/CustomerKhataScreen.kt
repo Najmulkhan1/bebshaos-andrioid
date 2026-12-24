@@ -1,5 +1,7 @@
 package com.bebshaos.app.ui.khata
 
+import com.bebshaos.app.ui.theme.BsRadius
+import com.bebshaos.app.ui.theme.bsTextFieldColors
 import com.bebshaos.app.ui.theme.BsColors
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.foundation.background
@@ -420,6 +422,7 @@ fun PaymentCollectionDialog(
                     onExpandedChange = { branchExpanded = !branchExpanded }
                 ) {
                     OutlinedTextField(
+                        colors = bsTextFieldColors(),
                         value = state.branches.firstOrNull { it.id == state.selectedBranchId }?.name ?: "শাখা নির্বাচন করুন",
                         onValueChange = {},
                         readOnly = true,
@@ -447,6 +450,7 @@ fun PaymentCollectionDialog(
 
                 // Amount
                 OutlinedTextField(
+                    colors = bsTextFieldColors(),
                     value = state.paymentAmount,
                     onValueChange = onAmountChange,
                     label = { Text("টাকা (৳)") },
@@ -474,6 +478,7 @@ fun PaymentCollectionDialog(
                     onExpandedChange = { methodExpanded = !methodExpanded }
                 ) {
                     OutlinedTextField(
+                        colors = bsTextFieldColors(),
                         value = state.selectedMethod.displayName,
                         onValueChange = {},
                         readOnly = true,
@@ -501,6 +506,7 @@ fun PaymentCollectionDialog(
 
                 // Reference
                 OutlinedTextField(
+                    colors = bsTextFieldColors(),
                     value = state.paymentReference,
                     onValueChange = onReferenceChange,
                     label = { Text("রেফারেন্স বা TrxID (ঐচ্ছিক)") },
@@ -510,6 +516,7 @@ fun PaymentCollectionDialog(
 
                 // Note
                 OutlinedTextField(
+                    colors = bsTextFieldColors(),
                     value = state.paymentNote,
                     onValueChange = onNoteChange,
                     label = { Text("নোট (ঐচ্ছিক)") },
@@ -520,6 +527,7 @@ fun PaymentCollectionDialog(
         },
         confirmButton = {
             Button(
+                shape = RoundedCornerShape(BsRadius.control),
                 onClick = onConfirm,
                 enabled = !state.isSubmittingPayment && isAmountValid
             ) {

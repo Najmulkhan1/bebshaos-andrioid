@@ -1,5 +1,6 @@
 package com.bebshaos.app.ui.home
 
+import com.bebshaos.app.ui.components.formatTaka
 import com.bebshaos.app.domain.repository.OperationsRepository
 import com.bebshaos.app.domain.repository.ReportRange
 import java.math.BigDecimal
@@ -180,10 +181,7 @@ class HomeViewModel(
         return if (percent.signum() > 0) "+$percent%" else "$percent%"
     }
 
-    private fun taka(amount: BigDecimal): String {
-        val digits = NumberFormat.getNumberInstance(Locale.US).format(amount.abs())
-        return if (amount.signum() < 0) "−৳ $digits" else "৳ $digits"
-    }
+    private fun taka(amount: BigDecimal): String = (if (amount.signum() < 0) "−" else "") + formatTaka(amount.abs())
 
     private fun formatTime(isoString: String?): String {
         if (isoString.isNullOrBlank()) return "সম্প্রতি"
@@ -209,7 +207,6 @@ class HomeViewModel(
         dashboardJob = viewModelScope.launch {
             try {
                 val (period, previous) = periodsFor(_uiState.value.selectedDateFilter)
-                val formatter = NumberFormat.getNumberInstance(Locale.US)
 
                 val reportCall = async { financeRepository?.getDashboardReport(orgId, period.startDate, period.endDate)?.getOrNull() }
                 val previousCall = async { financeRepository?.getDashboardReport(orgId, previous.startDate, previous.endDate)?.getOrNull() }
@@ -235,7 +232,7 @@ class HomeViewModel(
                 val mappedRecentSales = salesList.take(5).map { sale ->
                     val itemsCount = sale.items.size
                     val customerName = sale.customerName?.ifBlank { null } ?: "Walk-in Customer"
-                    val amount = "৳ ${formatter.format(sale.totalAmount)}"
+                    val amount = taka(sale.totalAmount)
                     val time = formatTime(sale.completedAt)
                     RecentSaleItem(
                         title = customerName,
@@ -251,7 +248,7 @@ class HomeViewModel(
                     ActivityItem(
                         title = "নতুন বিক্রি",
                         subtitle = sale.customerName?.ifBlank { null } ?: "Walk-in Customer",
-                        amountText = "৳ ${formatter.format(sale.totalAmount)}",
+                        amountText = taka(sale.totalAmount),
                         timeText = formatTime(sale.completedAt),
                         type = ActivityType.SALE
                     )
@@ -261,7 +258,7 @@ class HomeViewModel(
                     ActivityItem(
                         title = "খরচ যোগ",
                         subtitle = expense.categoryName.ifBlank { "সাধারণ খরচ" },
-                        amountText = "৳ ${formatter.format(expense.amount)}",
+                        amountText = taka(expense.amount),
                         timeText = formatTime(expense.expenseDate),
                         type = ActivityType.EXPENSE
                     )

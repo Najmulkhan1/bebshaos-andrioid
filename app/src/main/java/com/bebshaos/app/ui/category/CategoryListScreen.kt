@@ -1,5 +1,8 @@
 package com.bebshaos.app.ui.category
 
+import androidx.compose.foundation.shape.RoundedCornerShape
+import com.bebshaos.app.ui.theme.BsRadius
+import com.bebshaos.app.ui.theme.bsTextFieldColors
 import androidx.compose.ui.graphics.Color
 import com.bebshaos.app.ui.theme.BsColors
 import androidx.compose.material3.TopAppBarDefaults
@@ -111,6 +114,7 @@ fun CategoryListScreen(
         ) {
             // Search Bar
             OutlinedTextField(
+                colors = bsTextFieldColors(),
                 value = uiState.searchQuery,
                 onValueChange = viewModel::onSearchQueryChanged,
                 modifier = Modifier
@@ -180,6 +184,7 @@ private fun AddCategoryDialog(
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(
+                    colors = bsTextFieldColors(),
                     value = uiState.newCategoryName,
                     onValueChange = onNameChange,
                     label = { Text("ক্যাটাগরির নাম *") },
@@ -188,6 +193,7 @@ private fun AddCategoryDialog(
                 )
 
                 OutlinedTextField(
+                    colors = bsTextFieldColors(),
                     value = uiState.newCategoryDescription,
                     onValueChange = onDescriptionChange,
                     label = { Text("বিবরণ (ঐচ্ছিক)") },
@@ -198,6 +204,7 @@ private fun AddCategoryDialog(
         },
         confirmButton = {
             Button(
+                shape = RoundedCornerShape(BsRadius.control),
                 onClick = onSave,
                 enabled = !uiState.isSavingCategory && uiState.newCategoryName.isNotBlank()
             ) {
@@ -261,12 +268,6 @@ private fun CategoryItemCard(
                         color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
                     )
                 }
-                Spacer(modifier = Modifier.height(2.dp))
-                Text(
-                    text = "Slug: ${category.slug}",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
             }
         }
     }

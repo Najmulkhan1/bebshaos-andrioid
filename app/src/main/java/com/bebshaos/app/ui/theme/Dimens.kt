@@ -35,7 +35,7 @@ object BsSize {
 }
 
 val BsShapes = Shapes(
-    extraSmall = RoundedCornerShape(BsRadius.xs),
+    extraSmall = RoundedCornerShape(BsRadius.control),
     small = RoundedCornerShape(BsRadius.sm),
     medium = RoundedCornerShape(BsRadius.card),
     large = RoundedCornerShape(BsRadius.card),

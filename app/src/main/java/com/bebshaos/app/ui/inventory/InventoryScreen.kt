@@ -1,5 +1,6 @@
 package com.bebshaos.app.ui.inventory
 
+import com.bebshaos.app.ui.theme.bsTextFieldColors
 import com.bebshaos.app.ui.theme.BsBadge
 import com.bebshaos.app.ui.theme.BsCard
 import com.bebshaos.app.ui.theme.BsChip
@@ -607,6 +608,7 @@ fun InventoryScreen(
                     )
                     Spacer(modifier = Modifier.height(10.dp))
                     OutlinedTextField(
+                        colors = bsTextFieldColors(),
                         value = addQtyText,
                         onValueChange = { addQtyText = it },
                         label = { Text("নতুন যোগ করার পরিমাণ") },
@@ -618,6 +620,7 @@ fun InventoryScreen(
             },
             confirmButton = {
                 Button(
+                    shape = RoundedCornerShape(BsRadius.control),
                     onClick = {
                         val qty = addQtyText.toDoubleOrNull() ?: 0.0
                         if (qty > 0) {
@@ -631,7 +634,7 @@ fun InventoryScreen(
                 }
             },
             dismissButton = {
-                OutlinedButton(onClick = { quickStockInItem = null }) {
+                OutlinedButton(shape = RoundedCornerShape(BsRadius.control), onClick = { quickStockInItem = null }) {
                     Text("বাতিল")
                 }
             }
@@ -657,6 +660,7 @@ fun InventoryScreen(
                     )
                     Spacer(modifier = Modifier.height(8.dp))
                     OutlinedTextField(
+                        colors = bsTextFieldColors(),
                         value = newQtyText,
                         onValueChange = { newQtyText = it },
                         label = { Text("সঠিক বর্তমান সংখ্যা") },
@@ -668,6 +672,7 @@ fun InventoryScreen(
             },
             confirmButton = {
                 Button(
+                    shape = RoundedCornerShape(BsRadius.control),
                     onClick = {
                         val qty = newQtyText.toDoubleOrNull() ?: 0.0
                         viewModel.adjustStock(item.productId, item.branchId, qty, "Manual Inventory Audit")
@@ -679,7 +684,7 @@ fun InventoryScreen(
                 }
             },
             dismissButton = {
-                OutlinedButton(onClick = { adjustStockItem = null }) {
+                OutlinedButton(shape = RoundedCornerShape(BsRadius.control), onClick = { adjustStockItem = null }) {
                     Text("বাতিল")
                 }
             }
@@ -727,6 +732,7 @@ fun InventoryScreen(
             },
             confirmButton = {
                 Button(
+                    shape = RoundedCornerShape(BsRadius.control),
                     onClick = {
                         val code = barcodeVal
                         scannedNotFoundBarcode = null
@@ -738,7 +744,7 @@ fun InventoryScreen(
                 }
             },
             dismissButton = {
-                OutlinedButton(onClick = { scannedNotFoundBarcode = null }) {
+                OutlinedButton(shape = RoundedCornerShape(BsRadius.control), onClick = { scannedNotFoundBarcode = null }) {
                     Text("বাতিল")
                 }
             }

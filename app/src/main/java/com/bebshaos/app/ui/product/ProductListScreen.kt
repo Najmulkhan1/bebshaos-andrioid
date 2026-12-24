@@ -263,11 +263,10 @@ fun ProductListScreen(
             } else {
                 LazyColumn(
                     modifier = Modifier
-                        .fillMaxSize()
-                        .clip(RoundedCornerShape(topStart = BsRadius.card, topEnd = BsRadius.card))
+                        .fillMaxWidth()
+                        .padding(bottom = 16.dp)
+                        .clip(RoundedCornerShape(BsRadius.card))
                         .background(BsColors.Surface)
-                        .border(1.dp, BorderColor, RoundedCornerShape(topStart = BsRadius.card, topEnd = BsRadius.card)),
-                    contentPadding = PaddingValues(bottom = 16.dp)
                 ) {
                     itemsIndexed(filteredProducts, key = { _, p -> p.id }) { index, product ->
                         if (index > 0) BsDivider(inset = 72.dp)

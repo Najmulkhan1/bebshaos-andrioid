@@ -14,7 +14,9 @@ import com.bebshaos.app.domain.model.ProfitLossReport
 import com.bebshaos.app.domain.repository.OperationsRepository
 import com.bebshaos.app.domain.repository.ReportRange
 import com.bebshaos.app.domain.repository.SalesRepository
+import java.time.Instant
 import java.time.LocalDate
+import java.time.ZoneId
 import java.time.temporal.ChronoUnit
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
@@ -133,12 +135,21 @@ class ReportViewModel(
 
     /** The server lists only days with sales; the chart needs the empty ones too. */
     private fun everyDay(start: LocalDate, end: LocalDate, data: ReportSalesDataDto): List<DaySales> {
-        val byDay = data.trend.groupBy { it.date.take(10) }.mapValues { (_, rows) -> rows.sumOf { it.amount } }
+        // The server's own trend splits days at midnight UTC, so a sale at 4 in the morning lands on the
+        // day before. Use the sales themselves unless the server cut the list short.
+        val byDay = if (data.entries.isNotEmpty() && data.entries.size >= data.summary.count) {
+            data.entries.groupBy { localDay(it.date) }.mapValues { (_, rows) -> rows.sumOf { it.totalAmount } }
+        } else {
+            data.trend.groupBy { it.date.take(10) }.mapValues { (_, rows) -> rows.sumOf { it.amount } }
+        }
         return (0..ChronoUnit.DAYS.between(start, end)).map { offset ->
             val day = start.plusDays(offset)
             DaySales(day, byDay[day.toString()] ?: 0.0)
         }
     }
+
+    private fun localDay(iso: String): String =
+        runCatching { Instant.parse(iso).atZone(ZoneId.systemDefault()).toLocalDate().toString() }.getOrDefault(iso.take(10))
 
     class Factory(
         private val operationsRepository: OperationsRepository,

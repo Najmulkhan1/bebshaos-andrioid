@@ -1,5 +1,7 @@
 package com.bebshaos.app.ui.subscription
 
+import androidx.compose.foundation.shape.RoundedCornerShape
+import com.bebshaos.app.ui.theme.BsRadius
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.net.Uri
@@ -97,7 +99,7 @@ fun SubscriptionScreen(
                     if (sub.cancelAtPeriodEnd) Text("মেয়াদ শেষে বন্ধ হবে", color = ErrorRed, fontSize = 13.sp)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         if (state.canReactivate) {
-                            OutlinedButton(onClick = viewModel::reactivate, enabled = !state.isWorking) { Text("আবার চালু করুন") }
+                            OutlinedButton(shape = RoundedCornerShape(BsRadius.control), onClick = viewModel::reactivate, enabled = !state.isWorking) { Text("আবার চালু করুন") }
                         }
                         if (state.canCancel) {
                             TextButton(onClick = viewModel::showCancelDialog, enabled = !state.isWorking) {
@@ -131,8 +133,8 @@ fun SubscriptionScreen(
                                 StatusPill(inv.status)
                             }
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                Button(onClick = { viewModel.payInvoiceWithPerPay(inv) }, enabled = !state.isWorking) { Text("PerPay দিয়ে দিন") }
-                                OutlinedButton(onClick = { viewModel.startManualInvoicePayment(inv) }, enabled = !state.isWorking) {
+                                Button(shape = RoundedCornerShape(BsRadius.control), onClick = { viewModel.payInvoiceWithPerPay(inv) }, enabled = !state.isWorking) { Text("PerPay দিয়ে দিন") }
+                                OutlinedButton(shape = RoundedCornerShape(BsRadius.control), onClick = { viewModel.startManualInvoicePayment(inv) }, enabled = !state.isWorking) {
                                     Text("TxnID দিন")
                                 }
                             }
@@ -163,8 +165,8 @@ fun SubscriptionScreen(
                             Text("✓ আপনার বর্তমান প্ল্যান", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                         } else if (!plan.isFree) {
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                Button(onClick = { viewModel.payPlanWithPerPay(plan) }, enabled = !state.isWorking) { Text("PerPay দিয়ে কিনুন") }
-                                OutlinedButton(onClick = { viewModel.startManualPlanPayment(plan) }, enabled = !state.isWorking) {
+                                Button(shape = RoundedCornerShape(BsRadius.control), onClick = { viewModel.payPlanWithPerPay(plan) }, enabled = !state.isWorking) { Text("PerPay দিয়ে কিনুন") }
+                                OutlinedButton(shape = RoundedCornerShape(BsRadius.control), onClick = { viewModel.startManualPlanPayment(plan) }, enabled = !state.isWorking) {
                                     Text("ম্যানুয়াল")
                                 }
                             }

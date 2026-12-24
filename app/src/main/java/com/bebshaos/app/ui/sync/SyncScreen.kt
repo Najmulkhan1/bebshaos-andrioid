@@ -1,5 +1,7 @@
 package com.bebshaos.app.ui.sync
 
+import androidx.compose.foundation.shape.RoundedCornerShape
+import com.bebshaos.app.ui.theme.BsRadius
 import com.bebshaos.app.ui.theme.BsColors
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.foundation.layout.Arrangement
@@ -143,6 +145,7 @@ fun SyncScreen(
                         }
 
                         Button(
+                            shape = RoundedCornerShape(BsRadius.control),
                             onClick = { viewModel.triggerSyncNow() },
                             enabled = !uiState.isSyncing
                         ) {
@@ -324,6 +327,7 @@ private fun QueueItemRow(
                     horizontalArrangement = Arrangement.End
                 ) {
                     OutlinedButton(
+                        shape = RoundedCornerShape(BsRadius.control),
                         onClick = onRetry,
                         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp)
                     ) {

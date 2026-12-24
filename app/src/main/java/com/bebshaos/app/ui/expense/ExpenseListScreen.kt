@@ -1,5 +1,8 @@
 package com.bebshaos.app.ui.expense
 
+import androidx.compose.foundation.shape.RoundedCornerShape
+import com.bebshaos.app.ui.theme.BsRadius
+import com.bebshaos.app.ui.theme.bsTextFieldColors
 import androidx.compose.ui.graphics.Color
 import com.bebshaos.app.ui.theme.BsColors
 import androidx.compose.material3.TopAppBarDefaults
@@ -281,6 +284,7 @@ fun CreateExpenseDialog(
                     onExpandedChange = { branchExpanded = !branchExpanded }
                 ) {
                     OutlinedTextField(
+                        colors = bsTextFieldColors(),
                         value = state.branches.firstOrNull { it.id == state.selectedBranchId }?.name ?: "শাখা নির্বাচন করুন",
                         onValueChange = {},
                         readOnly = true,
@@ -312,6 +316,7 @@ fun CreateExpenseDialog(
                     onExpandedChange = { categoryExpanded = !categoryExpanded }
                 ) {
                     OutlinedTextField(
+                        colors = bsTextFieldColors(),
                         value = state.categories.firstOrNull { it.id == state.selectedCategoryId }?.name ?: "খাত নির্বাচন করুন",
                         onValueChange = {},
                         readOnly = true,
@@ -343,6 +348,7 @@ fun CreateExpenseDialog(
                     onExpandedChange = { accountExpanded = !accountExpanded }
                 ) {
                     OutlinedTextField(
+                        colors = bsTextFieldColors(),
                         value = state.paymentAccounts.firstOrNull { it.id == state.selectedPaymentAccountId }?.let { "${it.code} - ${it.name}" } ?: "হিসাব নির্বাচন করুন",
                         onValueChange = {},
                         readOnly = true,
@@ -370,6 +376,7 @@ fun CreateExpenseDialog(
 
                 // Amount
                 OutlinedTextField(
+                    colors = bsTextFieldColors(),
                     value = state.expenseAmount,
                     onValueChange = onAmountChanged,
                     label = { Text("টাকা (৳) *") },
@@ -383,6 +390,7 @@ fun CreateExpenseDialog(
                     onExpandedChange = { methodExpanded = !methodExpanded }
                 ) {
                     OutlinedTextField(
+                        colors = bsTextFieldColors(),
                         value = state.selectedPaymentMethod.displayName,
                         onValueChange = {},
                         readOnly = true,
@@ -410,6 +418,7 @@ fun CreateExpenseDialog(
 
                 // Reference
                 OutlinedTextField(
+                    colors = bsTextFieldColors(),
                     value = state.expenseReference,
                     onValueChange = onReferenceChanged,
                     label = { Text("ভাউচার নম্বর (ঐচ্ছিক)") },
@@ -419,6 +428,7 @@ fun CreateExpenseDialog(
 
                 // Note
                 OutlinedTextField(
+                    colors = bsTextFieldColors(),
                     value = state.expenseNote,
                     onValueChange = onNoteChanged,
                     label = { Text("নোট (ঐচ্ছিক)") },
@@ -429,6 +439,7 @@ fun CreateExpenseDialog(
         },
         confirmButton = {
             Button(
+                shape = RoundedCornerShape(BsRadius.control),
                 onClick = onConfirm,
                 enabled = !state.isSubmittingExpense && state.expenseAmount.isNotBlank() && state.selectedCategoryId != null
             ) {

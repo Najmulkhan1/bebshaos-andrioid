@@ -1,5 +1,7 @@
 package com.bebshaos.app.ui.receipt
 
+import androidx.compose.foundation.shape.RoundedCornerShape
+import com.bebshaos.app.ui.theme.BsRadius
 import com.bebshaos.app.ui.theme.BsChip
 import com.bebshaos.app.ui.theme.BsColors
 import androidx.compose.material3.TopAppBarDefaults
@@ -116,8 +118,7 @@ fun ReceiptScreen(
             ) {
                 // Thermal Receipt Preview Container
                 Card(
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
-                    elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(
@@ -320,6 +321,7 @@ fun ReceiptScreen(
                 }
 
                 Button(
+                    shape = RoundedCornerShape(BsRadius.control),
                     onClick = { viewModel.printReceipt(context) },
                     enabled = !uiState.isPrinting && uiState.selectedDevice != null,
                     modifier = Modifier.fillMaxWidth()
@@ -339,6 +341,7 @@ fun ReceiptScreen(
                 }
 
                 OutlinedButton(
+                    shape = RoundedCornerShape(BsRadius.control),
                     onClick = onNewSale,
                     modifier = Modifier.fillMaxWidth()
                 ) {

@@ -1,5 +1,6 @@
 package com.bebshaos.app.ui.components
 
+import com.bebshaos.app.ui.theme.bsTextFieldColors
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -30,6 +31,7 @@ fun BusinessTypePicker(
     val label = BusinessTypes.options.firstOrNull { it.first == value }?.second ?: BusinessTypes.options.first().second
     Box(modifier = modifier.fillMaxWidth()) {
         OutlinedTextField(
+            colors = bsTextFieldColors(),
             value = label,
             onValueChange = {},
             readOnly = true,

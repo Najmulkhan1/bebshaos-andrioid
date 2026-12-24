@@ -1,5 +1,6 @@
 package com.bebshaos.app.ui.trialbalance
 
+import com.bebshaos.app.ui.theme.bsTextFieldColors
 import com.bebshaos.app.ui.theme.BsColors
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.foundation.layout.Arrangement
@@ -103,6 +104,7 @@ fun TrialBalanceScreen(
                 onExpandedChange = { branchExpanded = !branchExpanded }
             ) {
                 OutlinedTextField(
+                    colors = bsTextFieldColors(),
                     value = state.branches.firstOrNull { it.id == state.selectedBranchId }?.name ?: "সব শাখা",
                     onValueChange = {},
                     readOnly = true,

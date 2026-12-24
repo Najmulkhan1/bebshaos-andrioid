@@ -1,5 +1,7 @@
 package com.bebshaos.app.ui.supplier
 
+import androidx.compose.foundation.shape.RoundedCornerShape
+import com.bebshaos.app.ui.theme.BsRadius
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -124,6 +126,7 @@ fun SupplierDetailScreen(
                 }
 
                 Button(
+                    shape = RoundedCornerShape(BsRadius.control),
                     onClick = viewModel::showArchiveDialog,
                     enabled = !state.isWorking,
                     colors = ButtonDefaults.buttonColors(containerColor = if (supplier.isArchived) EmeraldPrimary else ErrorRed),

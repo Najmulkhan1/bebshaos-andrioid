@@ -481,15 +481,23 @@ data class DashboardReportEnvelope(
 )
 
 @Serializable
+data class JournalAccountRefDto(val code: String? = null, val name: String? = null)
+
+@Serializable
 data class JournalEntryLineDto(
     val id: String? = null,
     val accountId: String,
     val accountName: String? = null,
     val accountCode: String? = null,
+    /** The server nests the account's name and code in here. */
+    val account: JournalAccountRefDto? = null,
     val debit: Double = 0.0,
     val credit: Double = 0.0,
     val description: String? = null
-)
+) {
+    val shownName: String? get() = accountName ?: account?.name
+    val shownCode: String? get() = accountCode ?: account?.code
+}
 
 @Serializable
 data class JournalEntryDto(
@@ -498,10 +506,23 @@ data class JournalEntryDto(
     val branchId: String? = null,
     val entryNumber: String,
     val date: String? = null,
+    val entryDate: String? = null,
+    val createdAt: String? = null,
     val description: String? = null,
     val status: String = "POSTED",
     val lines: List<JournalEntryLineDto> = emptyList()
-)
+) {
+    val shownDate: String? get() = date ?: entryDate ?: createdAt
+
+    /**
+     * The money of the entry: what each account gained. A part-paid sale moves its cash through the
+     * customer's account, so accounts are netted first; the cost of the goods (5xxx) is not its price.
+     */
+    val amount: Double
+        get() = lines.filterNot { it.shownCode?.startsWith("5") == true }
+            .groupBy { it.accountId }.values.sumOf { rows -> rows.sumOf { it.debit - it.credit }.coerceAtLeast(0.0) }
+            .takeIf { it > 0 } ?: lines.sumOf { it.debit }
+}
 
 @Serializable
 data class JournalEntriesPageDto(

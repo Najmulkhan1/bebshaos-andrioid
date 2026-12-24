@@ -1,5 +1,7 @@
 package com.bebshaos.app.ui.capital
 
+import androidx.compose.foundation.shape.RoundedCornerShape
+import com.bebshaos.app.ui.theme.BsRadius
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -65,7 +67,7 @@ fun CapitalScreen(viewModel: CapitalViewModel, onNavigateBack: () -> Unit) {
                     bold = true
                 )
             }
-            Button(onClick = viewModel::showFundDialog, modifier = Modifier.fillMaxWidth()) { Text("মূলধন / তহবিল জমা করুন") }
+            Button(shape = RoundedCornerShape(BsRadius.control), onClick = viewModel::showFundDialog, modifier = Modifier.fillMaxWidth()) { Text("মূলধন / তহবিল জমা করুন") }
 
             SectionCard(title = "তহবিল জমার ইতিহাস") {
                 if (state.capitalEntries.isEmpty()) Text("এখনো কোনো তহবিল জমা নেই", fontSize = 13.sp)

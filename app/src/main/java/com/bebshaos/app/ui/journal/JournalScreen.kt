@@ -136,7 +136,7 @@ private fun JournalEntryCard(
 ) {
     Card(
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(
@@ -155,7 +155,7 @@ private fun JournalEntryCard(
                     color = MaterialTheme.colorScheme.primary
                 )
                 Text(
-                    text = entry.status,
+                    text = com.bebshaos.app.ui.components.statusLabel(entry.status),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.secondary
                 )
@@ -181,7 +181,7 @@ private fun JournalEntryCard(
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Text(
-                        text = line.accountName ?: line.accountCode ?: "Account",
+                        text = line.accountName ?: line.accountCode ?: "হিসাব",
                         style = MaterialTheme.typography.bodyMedium,
                         modifier = Modifier.weight(1f)
                     )
