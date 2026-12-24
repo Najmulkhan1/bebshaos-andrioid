@@ -209,6 +209,21 @@ fun ReceiptScreen(
                         Spacer(modifier = Modifier.height(8.dp))
 
                         // Totals Summary
+                        if (sale.discountAmount.signum() > 0 || sale.taxAmount.signum() > 0) {
+                            listOfNotNull(
+                                "Subtotal:" to "৳ ${sale.subtotal.toPlainString()}",
+                                ("Discount:" to "− ৳ ${sale.discountAmount.toPlainString()}").takeIf { sale.discountAmount.signum() > 0 },
+                                ("VAT:" to "৳ ${sale.taxAmount.toPlainString()}").takeIf { sale.taxAmount.signum() > 0 }
+                            ).forEach { (label, amount) ->
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween
+                                ) {
+                                    Text(text = label)
+                                    Text(text = amount)
+                                }
+                            }
+                        }
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween

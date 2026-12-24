@@ -1058,7 +1058,7 @@ private fun CartReviewView(
                 } else {
                     uiState.cart.items.forEachIndexed { index, item ->
                         if (index > 0) BsDivider()
-                        val maxStock = (uiState.stockMap[item.product.id]?.toInt()) ?: 10
+                        val maxStock = if (item.product.trackStock) uiState.stockMap[item.product.id]?.toInt() else null
                         CartItemWebRow(
                             item = item,
                             maxStock = maxStock,
@@ -1186,7 +1186,7 @@ private fun TotalLine(label: String, value: String, valueColor: Color = TextMute
 @Composable
 private fun CartItemWebRow(
     item: CartItem,
-    maxStock: Int,
+    maxStock: Int?,
     onUpdatePrice: (BigDecimal) -> Unit,
     onIncrement: () -> Unit,
     onDecrement: () -> Unit,
@@ -1220,7 +1220,7 @@ private fun CartItemWebRow(
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
-                    text = listOfNotNull(item.product.sku?.takeIf { it.isNotBlank() }, "স্টক $maxStock").joinToString(" · "),
+                    text = listOfNotNull(item.product.sku?.takeIf { it.isNotBlank() }, maxStock?.let { "স্টক $it" }).joinToString(" · "),
                     style = MaterialTheme.typography.bodySmall,
                     color = TextMuted
                 )

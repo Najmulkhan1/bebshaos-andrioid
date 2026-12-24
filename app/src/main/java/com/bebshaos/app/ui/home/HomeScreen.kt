@@ -263,7 +263,8 @@ fun HomeScreen(
                         onNavigateToExpenses = onNavigateToExpenses,
                         onNavigateToReports = onNavigateToReports,
                         onNavigateToSales = onNavigateToSales,
-                        onOpenMenuTab = { viewModel.selectTab(HomeTab.MORE) }
+                        onOpenMenuTab = { viewModel.selectTab(HomeTab.MORE) },
+                        onNavigateToRoute = onNavigateToRoute
                     )
                 }
                 HomeTab.MORE -> {
@@ -488,7 +489,8 @@ private fun HomeScreenContent(
     onNavigateToExpenses: () -> Unit,
     onNavigateToReports: () -> Unit,
     onNavigateToSales: () -> Unit,
-    onOpenMenuTab: () -> Unit
+    onOpenMenuTab: () -> Unit,
+    onNavigateToRoute: (String) -> Unit
 ) {
     Column(
         modifier = Modifier
@@ -587,11 +589,15 @@ private fun HomeScreenContent(
 
             BsSectionHeader(title = "দ্রুত কাজ", actionLabel = "সব দেখুন", onAction = onOpenMenuTab)
             BsCard(contentPadding = PaddingValues(vertical = BsSpacing.sm, horizontal = BsSpacing.xs)) {
-                val actions = listOf(
+                // A restaurant opens its tables and kitchen all day, so they take two of the eight tiles.
+                val isRestaurant = uiState.activeOrganization?.isRestaurant == true
+                val actions = listOfNotNull(
+                    if (isRestaurant) Triple("টেবিল", Icons.Default.TableRestaurant) { onNavigateToRoute(com.bebshaos.app.ui.navigation.Screen.Restaurant.route) } else null,
+                    if (isRestaurant) Triple("রান্নাঘর", Icons.Default.SoupKitchen) { onNavigateToRoute(com.bebshaos.app.ui.navigation.Screen.Kitchen.route) } else null,
                     Triple("পণ্য", Icons.Default.Inventory2, onNavigateToProducts),
                     Triple("গ্রাহক", Icons.Default.Group, onNavigateToCustomers),
-                    Triple("সরবরাহকারী", Icons.Default.LocalShipping, onNavigateToSuppliers),
-                    Triple("খাতা", Icons.AutoMirrored.Filled.MenuBook, onNavigateToCustomers),
+                    if (isRestaurant) null else Triple("সরবরাহকারী", Icons.Default.LocalShipping, onNavigateToSuppliers),
+                    if (isRestaurant) null else Triple("খাতা", Icons.AutoMirrored.Filled.MenuBook, onNavigateToCustomers),
                     Triple("খরচ", Icons.Default.AccountBalanceWallet, onNavigateToExpenses),
                     Triple("বিক্রির তালিকা", Icons.AutoMirrored.Filled.ReceiptLong, onNavigateToSales),
                     Triple("রিপোর্ট", Icons.Default.BarChart, onNavigateToReports),
