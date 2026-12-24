@@ -1,5 +1,8 @@
 package com.bebshaos.app.ui.customer
 
+import androidx.compose.ui.graphics.Color
+import com.bebshaos.app.ui.theme.BsColors
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -16,12 +19,12 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Clear
-import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.Clear
+import androidx.compose.material.icons.outlined.Person
+import androidx.compose.material.icons.outlined.Refresh
+import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -76,10 +79,11 @@ fun CustomerListScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Customers (গ্রাহকবৃন্দ)") },
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = BsColors.Canvas, scrolledContainerColor = BsColors.Canvas),
+                title = { Text("গ্রাহক") },
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack) {
-                        Icon(imageVector = Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                        Icon(imageVector = Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = "ফিরে যান")
                     }
                 },
                 actions = {
@@ -91,15 +95,15 @@ fun CustomerListScreen(
                                 color = MaterialTheme.colorScheme.primary
                             )
                         } else {
-                            Icon(imageVector = Icons.Default.Refresh, contentDescription = "Refresh")
+                            Icon(imageVector = Icons.Outlined.Refresh, contentDescription = "আবার লোড করুন")
                         }
                     }
                 }
             )
         },
         floatingActionButton = {
-            FloatingActionButton(onClick = { viewModel.showAddCustomerDialog() }) {
-                Icon(imageVector = Icons.Default.Add, contentDescription = "Add Customer")
+            FloatingActionButton(containerColor = BsColors.Brand, contentColor = Color.White, onClick = { viewModel.showAddCustomerDialog() }) {
+                Icon(imageVector = Icons.Outlined.Add, contentDescription = "Add Customer")
             }
         },
         snackbarHost = { SnackbarHost(snackbarHostState) },
@@ -118,14 +122,14 @@ fun CustomerListScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(vertical = 8.dp),
-                placeholder = { Text("Search customers, phone, code...") },
+                placeholder = { Text("নাম, ফোন বা কোড দিয়ে খুঁজুন") },
                 leadingIcon = {
-                    Icon(imageVector = Icons.Default.Search, contentDescription = null)
+                    Icon(imageVector = Icons.Outlined.Search, contentDescription = null)
                 },
                 trailingIcon = {
                     if (uiState.searchQuery.isNotEmpty()) {
                         IconButton(onClick = { viewModel.onSearchQueryChanged("") }) {
-                            Icon(imageVector = Icons.Default.Clear, contentDescription = "Clear")
+                            Icon(imageVector = Icons.Outlined.Clear, contentDescription = "মুছুন")
                         }
                     }
                 },
@@ -141,7 +145,7 @@ fun CustomerListScreen(
 
             if (customers.isEmpty() && !uiState.isRefreshing) {
                 EmptyStateView(
-                    message = if (uiState.searchQuery.isNotBlank()) "No customers matching \"${uiState.searchQuery}\"" else "No customers found. Tap + to register customer."
+                    message = if (uiState.searchQuery.isNotBlank()) "\"${uiState.searchQuery}\" নামে কোনো গ্রাহক নেই" else "এখনো কোনো গ্রাহক নেই। + চেপে যোগ করুন।"
                 )
             } else {
                 LazyColumn(
@@ -189,7 +193,7 @@ private fun AddCustomerDialog(
 ) {
     AlertDialog(
         onDismissRequest = { if (!uiState.isSavingCustomer) onDismiss() },
-        title = { Text("Add Customer (নতুন গ্রাহক)") },
+        title = { Text("নতুন গ্রাহক") },
         text = {
             Column(
                 modifier = Modifier
@@ -200,7 +204,7 @@ private fun AddCustomerDialog(
                 OutlinedTextField(
                     value = uiState.newCustomerName,
                     onValueChange = onNameChange,
-                    label = { Text("Customer Name (গ্রাহকের নাম) *") },
+                    label = { Text("গ্রাহকের নাম *") },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -208,7 +212,7 @@ private fun AddCustomerDialog(
                 OutlinedTextField(
                     value = uiState.newCustomerPhone,
                     onValueChange = onPhoneChange,
-                    label = { Text("Phone Number (মোবাইল নম্বর)") },
+                    label = { Text("মোবাইল নম্বর") },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
@@ -217,7 +221,7 @@ private fun AddCustomerDialog(
                 OutlinedTextField(
                     value = uiState.newCustomerEmail,
                     onValueChange = onEmailChange,
-                    label = { Text("Email (ইমেইল - ঐচ্ছিক)") },
+                    label = { Text("ইমেইল (ঐচ্ছিক)") },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
@@ -230,7 +234,7 @@ private fun AddCustomerDialog(
                     OutlinedTextField(
                         value = uiState.newCustomerCreditLimit,
                         onValueChange = onCreditLimitChange,
-                        label = { Text("Credit Limit (বাকির সীমা ৳)") },
+                        label = { Text("বাকির সীমা (৳)") },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                         singleLine = true,
                         modifier = Modifier.weight(1f)
@@ -239,7 +243,7 @@ private fun AddCustomerDialog(
                     OutlinedTextField(
                         value = uiState.newCustomerOpeningBalance,
                         onValueChange = onOpeningBalanceChange,
-                        label = { Text("Opening Due (পূর্বের বাকি ৳)") },
+                        label = { Text("আগের বাকি (৳)") },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                         singleLine = true,
                         modifier = Modifier.weight(1f)
@@ -249,7 +253,7 @@ private fun AddCustomerDialog(
                 OutlinedTextField(
                     value = uiState.newCustomerNotes,
                     onValueChange = onNotesChange,
-                    label = { Text("Notes / Address (ঠিকানা বা মন্তব্য)") },
+                    label = { Text("ঠিকানা বা মন্তব্য") },
                     maxLines = 3,
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -267,7 +271,7 @@ private fun AddCustomerDialog(
                         color = MaterialTheme.colorScheme.onPrimary
                     )
                 } else {
-                    Text("Save Customer")
+                    Text("সংরক্ষণ করুন")
                 }
             }
         },
@@ -276,7 +280,7 @@ private fun AddCustomerDialog(
                 onClick = onDismiss,
                 enabled = !uiState.isSavingCustomer
             ) {
-                Text("Cancel")
+                Text("বাতিল")
             }
         }
     )
@@ -303,7 +307,7 @@ private fun CustomerItemCard(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Icon(
-                imageVector = Icons.Default.Person,
+                imageVector = Icons.Outlined.Person,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.padding(end = 16.dp)
@@ -317,7 +321,7 @@ private fun CustomerItemCard(
 
                 if (!customer.phone.isNullOrBlank()) {
                     Text(
-                        text = "Phone: ${customer.phone}",
+                        text = customer.phone.orEmpty(),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f)
                     )
@@ -331,14 +335,14 @@ private fun CustomerItemCard(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "Code: ${customer.customerCode}",
+                        text = "কোড: ${customer.customerCode}",
                         style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.outline
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
 
                     if (customer.creditLimit > 0) {
                         Text(
-                            text = String.format(Locale.US, "Credit: ৳%.2f", customer.creditLimit),
+                            text = String.format(Locale.US, "বাকির সীমা ৳%,.0f", customer.creditLimit),
                             style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.secondary
                         )

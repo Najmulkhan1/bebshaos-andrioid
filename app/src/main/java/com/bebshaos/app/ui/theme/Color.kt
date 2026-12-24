@@ -22,19 +22,19 @@ object BsColors {
     val BrandBorder = Color(0xFFF0D5C6)
 
     // Neutrals (warm stone)
-    val Canvas = Color(0xFFF7F5F2)
+    val Canvas = Color(0xFFF5F3F0)
     val Surface = Color(0xFFFFFFFF)
-    val SurfaceSunken = Color(0xFFF2EFEB)
-    val Border = Color(0xFFE7E2DC)
-    val BorderStrong = Color(0xFFD3CBC2)
+    val SurfaceSunken = Color(0xFFF1EEEA)
+    val Border = Color(0xFFEBE7E2)
+    val BorderStrong = Color(0xFFDAD3CB)
     val Ink = Color(0xFF1F1A17)
     val InkSecondary = Color(0xFF574E47)
-    val InkMuted = Color(0xFF7D736C)
+    val InkMuted = Color(0xFF736A63)
     val InkDisabled = Color(0xFFB4ABA3)
     val Scrim = Color(0x66000000)
 
     // Semantic
-    val Success = Color(0xFF15803D)
+    val Success = Color(0xFF127536)
     val SuccessSubtle = Color(0xFFE7F4EC)
     val Warning = Color(0xFFB45309)
     val WarningSubtle = Color(0xFFFDF2E2)
@@ -43,9 +43,13 @@ object BsColors {
     val Info = Color(0xFF2A5A9E)
     val InfoSubtle = Color(0xFFEAF0F8)
 
-    // Dark surfaces (receipt previews, dark mode)
-    val InkSurface = Color(0xFF1C1917)
-    val InkSurfaceRaised = Color(0xFF292524)
+    // Dark surface: the one hero card per screen, selected chips, snackbars
+    val InkSurface = Color(0xFF211A16)
+    val InkSurfaceRaised = Color(0xFF332A25)
+    val OnInk = Color(0xFFFFFFFF)
+    val OnInkMuted = Color(0xFFC9BFB8)
+    val OnInkSuccess = Color(0xFF7FD6A0)
+    val OnInkDanger = Color(0xFFF6A5A0)
 }
 
 // Legacy names still imported by a few screens; they now point at the tokens above.

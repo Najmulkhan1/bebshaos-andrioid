@@ -11,7 +11,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -83,7 +83,7 @@ fun StockOperationsScreen(viewModel: StockOperationsViewModel, onNavigateBack: (
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text("${line.productName} — ${line.quantity}", modifier = Modifier.weight(1f))
                             IconButton(onClick = { viewModel.removeLine(line.productId) }) {
-                                Icon(Icons.Default.Close, contentDescription = "সরান")
+                                Icon(Icons.Outlined.Close, contentDescription = "সরান")
                             }
                         }
                     }

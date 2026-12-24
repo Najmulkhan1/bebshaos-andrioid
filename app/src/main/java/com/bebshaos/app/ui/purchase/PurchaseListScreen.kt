@@ -29,11 +29,9 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.ShoppingCart
+import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -98,12 +96,12 @@ fun PurchaseListScreen(
                                 color = BsColors.Brand
                             )
                         } else {
-                            Icon(imageVector = Icons.Default.Refresh, contentDescription = "রিফ্রেশ", tint = BsColors.InkSecondary)
+                            Icon(imageVector = Icons.Outlined.Refresh, contentDescription = "রিফ্রেশ", tint = BsColors.InkSecondary)
                         }
                     }
                     BsPrimaryButton(
                         text = "নতুন ক্রয়",
-                        leadingIcon = Icons.Default.Add,
+                        leadingIcon = Icons.Outlined.Add,
                         onClick = { viewModel.showCreatePurchaseDialog() },
                         modifier = Modifier.padding(end = 8.dp).height(40.dp)
                     )
@@ -483,7 +481,7 @@ fun CreatePurchaseDialog(
                                     modifier = Modifier.weight(1f)
                                 )
                             }
-                            Text("তারিখ লিখুন বছর-মাস-দিন হিসেবে, যেমন 2027-06-30", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text("তারিখ লিখুন বছর-মাস-দিন হিসেবে, যেমন 2027-06-30", fontSize = 11.5.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                         lineError?.let {
                             Text(it, color = MaterialTheme.colorScheme.error, fontSize = 12.sp)
@@ -562,7 +560,7 @@ fun CreatePurchaseDialog(
                             }
                         }
                         IconButton(onClick = { onRemoveItem(line.productId) }) {
-                            Icon(Icons.Default.Delete, contentDescription = "বাদ দিন", tint = BsColors.Danger)
+                            Icon(Icons.Outlined.Delete, contentDescription = "বাদ দিন", tint = BsColors.Danger)
                         }
                     }
                 }

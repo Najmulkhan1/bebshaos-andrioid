@@ -1,5 +1,8 @@
 package com.bebshaos.app.ui.supplier
 
+import androidx.compose.ui.graphics.Color
+import com.bebshaos.app.ui.theme.BsColors
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -13,12 +16,12 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Clear
-import androidx.compose.material.icons.filled.LocalShipping
-import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.Clear
+import androidx.compose.material.icons.outlined.LocalShipping
+import androidx.compose.material.icons.outlined.Refresh
+import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -60,10 +63,11 @@ fun SupplierListScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Suppliers (সরবরাহকারী)") },
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = BsColors.Canvas, scrolledContainerColor = BsColors.Canvas),
+                title = { Text("সরবরাহকারী") },
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack) {
-                        Icon(imageVector = Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                        Icon(imageVector = Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = "ফিরে যান")
                     }
                 },
                 actions = {
@@ -78,15 +82,15 @@ fun SupplierListScreen(
                                 color = MaterialTheme.colorScheme.primary
                             )
                         } else {
-                            Icon(imageVector = Icons.Default.Refresh, contentDescription = "Refresh")
+                            Icon(imageVector = Icons.Outlined.Refresh, contentDescription = "আবার লোড করুন")
                         }
                     }
                 }
             )
         },
         floatingActionButton = {
-            FloatingActionButton(onClick = { viewModel.showAddSupplierDialog() }) {
-                Icon(Icons.Default.Add, contentDescription = "Add Supplier")
+            FloatingActionButton(containerColor = BsColors.Brand, contentColor = Color.White, onClick = { viewModel.showAddSupplierDialog() }) {
+                Icon(Icons.Outlined.Add, contentDescription = "Add Supplier")
             }
         },
         modifier = modifier.fillMaxSize()
@@ -101,12 +105,12 @@ fun SupplierListScreen(
             OutlinedTextField(
                 value = state.searchQuery,
                 onValueChange = viewModel::onSearchQueryChanged,
-                placeholder = { Text("Search supplier name, phone...") },
-                leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
+                placeholder = { Text("নাম বা ফোন দিয়ে খুঁজুন") },
+                leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null) },
                 trailingIcon = {
                     if (state.searchQuery.isNotEmpty()) {
                         IconButton(onClick = { viewModel.onSearchQueryChanged("") }) {
-                            Icon(Icons.Default.Clear, contentDescription = "Clear")
+                            Icon(Icons.Outlined.Clear, contentDescription = "মুছুন")
                         }
                     }
                 },
@@ -122,7 +126,7 @@ fun SupplierListScreen(
 
             if (state.suppliers.isEmpty() && !state.isLoading) {
                 EmptyStateView(
-                    message = if (state.searchQuery.isNotBlank()) "No suppliers matching \"${state.searchQuery}\"" else "No suppliers registered yet."
+                    message = if (state.searchQuery.isNotBlank()) "\"${state.searchQuery}\" নামে কোনো সরবরাহকারী নেই" else "এখনো কোনো সরবরাহকারী নেই। + চেপে যোগ করুন।"
                 )
             } else {
                 LazyColumn(
@@ -168,7 +172,7 @@ fun SupplierItemCard(supplier: Supplier, onClick: () -> Unit = {}) {
             verticalAlignment = Alignment.CenterVertically
         ) {
             Icon(
-                imageVector = Icons.Default.LocalShipping,
+                imageVector = Icons.Outlined.LocalShipping,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.secondary,
                 modifier = Modifier.padding(end = 16.dp)
@@ -183,7 +187,7 @@ fun SupplierItemCard(supplier: Supplier, onClick: () -> Unit = {}) {
 
                 if (!supplier.contactPerson.isNullOrBlank()) {
                     Text(
-                        text = "Contact: ${supplier.contactPerson}",
+                        text = "যোগাযোগ: ${supplier.contactPerson}",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
                     )
@@ -191,7 +195,7 @@ fun SupplierItemCard(supplier: Supplier, onClick: () -> Unit = {}) {
 
                 if (!supplier.phone.isNullOrBlank()) {
                     Text(
-                        text = "Phone: ${supplier.phone}",
+                        text = supplier.phone.orEmpty(),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f)
                     )
@@ -204,13 +208,13 @@ fun SupplierItemCard(supplier: Supplier, onClick: () -> Unit = {}) {
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Text(
-                        text = "Status: ${supplier.status}",
+                        text = com.bebshaos.app.ui.components.statusLabel(supplier.status),
                         style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.outline
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
 
                     Text(
-                        text = "Opening: ৳${String.format(Locale.US, "%,.2f", supplier.openingBalance)}",
+                        text = "আগের পাওনা: ৳${String.format(Locale.US, "%,.2f", supplier.openingBalance)}",
                         style = MaterialTheme.typography.labelSmall,
                         fontWeight = FontWeight.SemiBold
                     )
@@ -234,41 +238,41 @@ fun AddSupplierDialog(
 ) {
     AlertDialog(
         onDismissRequest = { if (!state.isSavingSupplier) onDismiss() },
-        title = { Text("Add New Supplier") },
+        title = { Text("নতুন সরবরাহকারী") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(
                     value = state.newSupplierName,
                     onValueChange = onNameChange,
-                    label = { Text("Company / Supplier Name *") },
+                    label = { Text("প্রতিষ্ঠান বা সরবরাহকারীর নাম *") },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
                 OutlinedTextField(
                     value = state.newSupplierPhone,
                     onValueChange = onPhoneChange,
-                    label = { Text("Phone") },
+                    label = { Text("ফোন") },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
                 OutlinedTextField(
                     value = state.newSupplierContactPerson,
                     onValueChange = onContactPersonChange,
-                    label = { Text("Contact Person") },
+                    label = { Text("যোগাযোগের ব্যক্তি") },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
                 OutlinedTextField(
                     value = state.newSupplierEmail,
                     onValueChange = onEmailChange,
-                    label = { Text("Email") },
+                    label = { Text("ইমেইল") },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
                 OutlinedTextField(
                     value = state.newSupplierOpeningBalance,
                     onValueChange = onOpeningBalanceChange,
-                    label = { Text("Opening Balance (৳)") },
+                    label = { Text("আগের পাওনা (৳)") },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -286,13 +290,13 @@ fun AddSupplierDialog(
                         color = MaterialTheme.colorScheme.onPrimary
                     )
                 } else {
-                    Text("Save Supplier")
+                    Text("সংরক্ষণ করুন")
                 }
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss, enabled = !state.isSavingSupplier) {
-                Text("Cancel")
+                Text("বাতিল")
             }
         }
     )

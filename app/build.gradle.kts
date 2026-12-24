@@ -99,6 +99,8 @@ base {
 
     testOptions {
         unitTests.isReturnDefaultValues = true
+        // Lets tests draw real screens (ScreenPicturesTest)
+        unitTests.isIncludeAndroidResources = true
     }
 
     applicationVariants.all {

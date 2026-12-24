@@ -19,7 +19,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -139,7 +139,7 @@ fun ExpiryScreen(viewModel: ExpiryViewModel, onNavigateBack: () -> Unit) {
                 value = state.search,
                 onValueChange = viewModel::onSearchChange,
                 placeholder = "পণ্য বা ব্যাচ নম্বর খুঁজুন",
-                leadingIcon = Icons.Default.Search,
+                leadingIcon = Icons.Outlined.Search,
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                 keyboardActions = KeyboardActions(onSearch = { viewModel.load() }),
                 modifier = Modifier.fillMaxWidth().padding(horizontal = BsSpacing.screen)

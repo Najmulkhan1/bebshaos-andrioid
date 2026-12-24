@@ -1,5 +1,7 @@
 package com.bebshaos.app.ui.team
 
+import androidx.compose.ui.graphics.Color
+import com.bebshaos.app.ui.theme.BsColors
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -8,8 +10,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.PersonAdd
-import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.outlined.PersonAdd
+import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
@@ -45,10 +47,10 @@ fun TeamScreen(
         onNavigateBack = onNavigateBack,
         message = uiState.message,
         onMessageShown = viewModel::consumeMessage,
-        actions = { IconButton(onClick = viewModel::loadMembers) { Icon(Icons.Default.Refresh, contentDescription = "রিফ্রেশ") } },
+        actions = { IconButton(onClick = viewModel::loadMembers) { Icon(Icons.Outlined.Refresh, contentDescription = "রিফ্রেশ") } },
         floatingActionButton = {
             if (viewModel.canAddMembers) {
-                FloatingActionButton(onClick = viewModel::showAddMember) { Icon(Icons.Default.PersonAdd, contentDescription = "সদস্য যোগ") }
+                FloatingActionButton(containerColor = BsColors.Brand, contentColor = Color.White, onClick = viewModel::showAddMember) { Icon(Icons.Outlined.PersonAdd, contentDescription = "সদস্য যোগ") }
             }
         }
     ) { padding ->

@@ -678,12 +678,19 @@ data class ReportSalesSummaryInnerDto(
     val totalSales: Double = 0.0,
     val totalPaid: Double = 0.0,
     val totalDue: Double = 0.0,
+    val totalReturns: Double = 0.0,
+    val totalDiscount: Double = 0.0,
+    val netSales: Double = 0.0,
     val count: Int = 0
 )
 
 @Serializable
+data class ReportSalesDayDto(val date: String = "", val amount: Double = 0.0, val count: Int = 0)
+
+@Serializable
 data class ReportSalesDataDto(
     val summary: ReportSalesSummaryInnerDto = ReportSalesSummaryInnerDto(),
+    val trend: List<ReportSalesDayDto> = emptyList(),
     val entries: List<ReportSalesDetailItemDto> = emptyList()
 )
 

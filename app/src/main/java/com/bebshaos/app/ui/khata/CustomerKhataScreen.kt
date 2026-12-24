@@ -1,5 +1,7 @@
 package com.bebshaos.app.ui.khata
 
+import com.bebshaos.app.ui.theme.BsColors
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -17,11 +19,9 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Payment
-import androidx.compose.material.icons.filled.ReceiptLong
-import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material.icons.outlined.Payment
+import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -78,11 +78,12 @@ fun CustomerKhataScreen(
     Scaffold(
         topBar = {
             TopAppBar(
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = BsColors.Canvas, scrolledContainerColor = BsColors.Canvas),
                 title = {
                     Column {
                         Text(viewModel.customerName, fontWeight = FontWeight.Bold)
                         Text(
-                            "Customer Khata (খাতা)",
+                            "গ্রাহকের খাতা",
                             style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
                         )
@@ -90,7 +91,7 @@ fun CustomerKhataScreen(
                 },
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack) {
-                        Icon(imageVector = Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                        Icon(imageVector = Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = "ফিরে যান")
                     }
                 },
                 actions = {
@@ -105,7 +106,7 @@ fun CustomerKhataScreen(
                                 color = MaterialTheme.colorScheme.primary
                             )
                         } else {
-                            Icon(imageVector = Icons.Default.Refresh, contentDescription = "Refresh")
+                            Icon(imageVector = Icons.Outlined.Refresh, contentDescription = "আবার লোড করুন")
                         }
                     }
                 }
@@ -113,9 +114,11 @@ fun CustomerKhataScreen(
         },
         floatingActionButton = {
             ExtendedFloatingActionButton(
+                containerColor = BsColors.Brand,
+                contentColor = Color.White,
                 onClick = { viewModel.showPaymentDialog() },
-                icon = { Icon(Icons.Default.Payment, contentDescription = null) },
-                text = { Text("Collect Due (টাকা জমা)") }
+                icon = { Icon(Icons.Outlined.Payment, contentDescription = null) },
+                text = { Text("টাকা জমা নিন") }
             )
         },
         modifier = modifier.fillMaxSize()
@@ -140,7 +143,7 @@ fun CustomerKhataScreen(
                         .padding(16.dp)
                 ) {
                     Text(
-                        text = "✓ $successMsg",
+                        text = successMsg,
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onPrimaryContainer,
                         modifier = Modifier.padding(12.dp)
@@ -159,7 +162,7 @@ fun CustomerKhataScreen(
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Text(
-                        text = "Authoritative Ledger Outstanding (বকেয়া)",
+                        text = "মোট বকেয়া",
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
                     )
@@ -181,11 +184,11 @@ fun CustomerKhataScreen(
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         Text(
-                            text = "Opening: ৳ ${String.format(Locale.US, "%,.2f", state.khata?.openingBalance ?: BigDecimal.ZERO)}",
+                            text = "শুরুর বাকি: ৳ ${String.format(Locale.US, "%,.2f", state.khata?.openingBalance ?: BigDecimal.ZERO)}",
                             style = MaterialTheme.typography.bodySmall
                         )
                         Text(
-                            text = "Total Entries: ${state.khata?.total ?: 0}",
+                            text = "মোট লেনদেন: ${state.khata?.total ?: 0}",
                             style = MaterialTheme.typography.bodySmall
                         )
                     }
@@ -197,12 +200,12 @@ fun CustomerKhataScreen(
                 Tab(
                     selected = selectedTabIndex == 0,
                     onClick = { selectedTabIndex = 0 },
-                    text = { Text("Khata Ledger (${state.khata?.transactions?.size ?: 0})") }
+                    text = { Text("লেনদেন (${state.khata?.transactions?.size ?: 0})") }
                 )
                 Tab(
                     selected = selectedTabIndex == 1,
                     onClick = { selectedTabIndex = 1 },
-                    text = { Text("Payments (${state.payments.size})") }
+                    text = { Text("জমা (${state.payments.size})") }
                 )
             }
 
@@ -210,7 +213,7 @@ fun CustomerKhataScreen(
                 0 -> {
                     val txs = state.khata?.transactions ?: emptyList()
                     if (txs.isEmpty() && !state.isLoading) {
-                        EmptyStateView(message = "No transactions found in customer ledger.")
+                        EmptyStateView(message = "এই গ্রাহকের কোনো লেনদেন নেই")
                     } else {
                         LazyColumn(
                             contentPadding = PaddingValues(16.dp),
@@ -225,7 +228,7 @@ fun CustomerKhataScreen(
                 }
                 1 -> {
                     if (state.payments.isEmpty() && !state.isLoading) {
-                        EmptyStateView(message = "No payment records found for this customer.")
+                        EmptyStateView(message = "এই গ্রাহক এখনো কোনো টাকা জমা দেননি")
                     } else {
                         LazyColumn(
                             contentPadding = PaddingValues(16.dp),
@@ -277,7 +280,7 @@ fun KhataTransactionCard(tx: KhataTransaction) {
                 Text(
                     text = tx.date.take(10),
                     style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.outline
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
 
@@ -299,7 +302,7 @@ fun KhataTransactionCard(tx: KhataTransaction) {
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Column {
-                    Text("Debit (বেচা)", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
+                    Text("বেচা", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Text(
                         text = if (tx.debit > BigDecimal.ZERO) "৳ ${String.format(Locale.US, "%,.2f", tx.debit)}" else "-",
                         style = MaterialTheme.typography.bodyMedium,
@@ -309,7 +312,7 @@ fun KhataTransactionCard(tx: KhataTransaction) {
                 }
 
                 Column {
-                    Text("Credit (জমা)", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
+                    Text("জমা", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Text(
                         text = if (tx.credit > BigDecimal.ZERO) "৳ ${String.format(Locale.US, "%,.2f", tx.credit)}" else "-",
                         style = MaterialTheme.typography.bodyMedium,
@@ -319,7 +322,7 @@ fun KhataTransactionCard(tx: KhataTransaction) {
                 }
 
                 Column(horizontalAlignment = Alignment.End) {
-                    Text("Balance (জের)", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
+                    Text("জের", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Text(
                         text = "৳ ${String.format(Locale.US, "%,.2f", tx.runningBalance)}",
                         style = MaterialTheme.typography.bodyMedium,
@@ -352,7 +355,7 @@ fun PaymentHistoryCard(payment: PaymentRecord) {
                 Text(
                     text = payment.createdAt?.take(10) ?: "",
                     style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.outline
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
 
@@ -363,7 +366,7 @@ fun PaymentHistoryCard(payment: PaymentRecord) {
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Text(
-                    text = "Method: ${payment.method}",
+                    text = "মাধ্যম: ${payment.method}",
                     style = MaterialTheme.typography.bodySmall
                 )
                 Text(
@@ -376,9 +379,9 @@ fun PaymentHistoryCard(payment: PaymentRecord) {
 
             if (!payment.reference.isNullOrBlank()) {
                 Text(
-                    text = "Ref: ${payment.reference}",
+                    text = "রেফারেন্স: ${payment.reference}",
                     style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.outline
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
         }
@@ -408,7 +411,7 @@ fun PaymentCollectionDialog(
 
     AlertDialog(
         onDismissRequest = { if (!state.isSubmittingPayment) onDismiss() },
-        title = { Text("Collect Payment (টাকা জমা)") },
+        title = { Text("টাকা জমা") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 // Branch Selector
@@ -417,10 +420,10 @@ fun PaymentCollectionDialog(
                     onExpandedChange = { branchExpanded = !branchExpanded }
                 ) {
                     OutlinedTextField(
-                        value = state.branches.firstOrNull { it.id == state.selectedBranchId }?.name ?: "Select Branch",
+                        value = state.branches.firstOrNull { it.id == state.selectedBranchId }?.name ?: "শাখা নির্বাচন করুন",
                         onValueChange = {},
                         readOnly = true,
-                        label = { Text("Branch") },
+                        label = { Text("শাখা") },
                         trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = branchExpanded) },
                         modifier = Modifier
                             .fillMaxWidth()
@@ -446,7 +449,7 @@ fun PaymentCollectionDialog(
                 OutlinedTextField(
                     value = state.paymentAmount,
                     onValueChange = onAmountChange,
-                    label = { Text("Amount (৳)") },
+                    label = { Text("টাকা (৳)") },
                     isError = isExceedingDue,
                     supportingText = {
                         if (isExceedingDue) {
@@ -457,7 +460,7 @@ fun PaymentCollectionDialog(
                         } else if (maxDue > BigDecimal.ZERO) {
                             Text(
                                 text = "সর্বোচ্চ বকেয়া: ৳ ${String.format(Locale.US, "%,.2f", maxDue)}",
-                                color = MaterialTheme.colorScheme.outline
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
                     },
@@ -474,7 +477,7 @@ fun PaymentCollectionDialog(
                         value = state.selectedMethod.displayName,
                         onValueChange = {},
                         readOnly = true,
-                        label = { Text("Payment Method") },
+                        label = { Text("পেমেন্ট মাধ্যম") },
                         trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = methodExpanded) },
                         modifier = Modifier
                             .fillMaxWidth()
@@ -500,7 +503,7 @@ fun PaymentCollectionDialog(
                 OutlinedTextField(
                     value = state.paymentReference,
                     onValueChange = onReferenceChange,
-                    label = { Text("Reference / TrxID (Optional)") },
+                    label = { Text("রেফারেন্স বা TrxID (ঐচ্ছিক)") },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -509,7 +512,7 @@ fun PaymentCollectionDialog(
                 OutlinedTextField(
                     value = state.paymentNote,
                     onValueChange = onNoteChange,
-                    label = { Text("Note (Optional)") },
+                    label = { Text("নোট (ঐচ্ছিক)") },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -528,7 +531,7 @@ fun PaymentCollectionDialog(
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                 }
-                Text("Confirm Collection")
+                Text("জমা নিশ্চিত করুন")
             }
         },
         dismissButton = {
@@ -536,7 +539,7 @@ fun PaymentCollectionDialog(
                 onClick = onDismiss,
                 enabled = !state.isSubmittingPayment
             ) {
-                Text("Cancel")
+                Text("বাতিল")
             }
         }
     )

@@ -9,7 +9,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
@@ -42,7 +42,7 @@ fun CapitalScreen(viewModel: CapitalViewModel, onNavigateBack: () -> Unit) {
         onNavigateBack = onNavigateBack,
         message = state.message,
         onMessageShown = viewModel::consumeMessage,
-        actions = { IconButton(onClick = viewModel::load) { Icon(Icons.Default.Refresh, contentDescription = "রিফ্রেশ") } }
+        actions = { IconButton(onClick = viewModel::load) { Icon(Icons.Outlined.Refresh, contentDescription = "রিফ্রেশ") } }
     ) { padding ->
         Column(
             modifier = Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(16.dp),
@@ -74,7 +74,7 @@ fun CapitalScreen(viewModel: CapitalViewModel, onNavigateBack: () -> Unit) {
                     Row {
                         Column(modifier = Modifier.weight(1f)) {
                             Text(e.description.orEmpty(), fontSize = 13.sp, fontWeight = FontWeight.Medium)
-                            Text("${formatIsoDate(e.date)} • ${e.entryNumber}", fontSize = 11.sp)
+                            Text("${formatIsoDate(e.date)} • ${e.entryNumber}", fontSize = 11.5.sp)
                         }
                         Text(formatTaka(amount), color = EmeraldPrimary)
                     }

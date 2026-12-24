@@ -1,5 +1,6 @@
 package com.bebshaos.app.ui.update
 
+import com.bebshaos.app.ui.theme.BsColors
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -18,8 +19,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowForward
-import androidx.compose.material.icons.filled.SystemUpdate
+import androidx.compose.material.icons.automirrored.outlined.ArrowForward
+import androidx.compose.material.icons.outlined.SystemUpdate
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -43,12 +44,12 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.bebshaos.app.domain.model.AppUpdateInfo
 
-private val BrandAmber = Color(0xFFD97706)
-private val CardBg = Color(0xFFFFFFFF)
-private val CardBorder = Color(0xFFEEDCC9)
-private val TextMain = Color(0xFF2A1B12)
-private val TextMuted = Color(0xFF786558)
-private val NotesBg = Color(0xFFFDFBF7)
+private val BrandAmber = BsColors.Brand
+private val CardBg = BsColors.Surface
+private val CardBorder = BsColors.Border
+private val TextMain = BsColors.Ink
+private val TextMuted = BsColors.InkMuted
+private val NotesBg = BsColors.Canvas
 
 @Composable
 fun AppUpdateDialog(
@@ -97,7 +98,7 @@ fun AppUpdateDialog(
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
-                        imageVector = Icons.Default.SystemUpdate,
+                        imageVector = Icons.Outlined.SystemUpdate,
                         contentDescription = "Update Icon",
                         tint = BrandAmber,
                         modifier = Modifier.size(28.dp)
@@ -216,7 +217,7 @@ fun AppUpdateDialog(
                         )
                         Spacer(modifier = Modifier.width(6.dp))
                         Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                            imageVector = Icons.AutoMirrored.Outlined.ArrowForward,
                             contentDescription = null,
                             modifier = Modifier.size(16.dp)
                         )

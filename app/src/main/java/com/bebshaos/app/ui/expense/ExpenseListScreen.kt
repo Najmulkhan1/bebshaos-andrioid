@@ -1,5 +1,8 @@
 package com.bebshaos.app.ui.expense
 
+import androidx.compose.ui.graphics.Color
+import com.bebshaos.app.ui.theme.BsColors
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -16,10 +19,9 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.MoneyOff
-import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -68,10 +70,11 @@ fun ExpenseListScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Expenses (খরচ)") },
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = BsColors.Canvas, scrolledContainerColor = BsColors.Canvas),
+                title = { Text("খরচ") },
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack) {
-                        Icon(imageVector = Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                        Icon(imageVector = Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = "ফিরে যান")
                     }
                 },
                 actions = {
@@ -86,15 +89,15 @@ fun ExpenseListScreen(
                                 color = MaterialTheme.colorScheme.primary
                             )
                         } else {
-                            Icon(imageVector = Icons.Default.Refresh, contentDescription = "Refresh")
+                            Icon(imageVector = Icons.Outlined.Refresh, contentDescription = "আবার লোড করুন")
                         }
                     }
                 }
             )
         },
         floatingActionButton = {
-            FloatingActionButton(onClick = { viewModel.showCreateExpenseDialog() }) {
-                Icon(Icons.Default.Add, contentDescription = "Add Expense")
+            FloatingActionButton(containerColor = BsColors.Brand, contentColor = Color.White, onClick = { viewModel.showCreateExpenseDialog() }) {
+                Icon(Icons.Outlined.Add, contentDescription = "Add Expense")
             }
         },
         modifier = modifier.fillMaxSize()
@@ -116,7 +119,7 @@ fun ExpenseListScreen(
                         .padding(16.dp)
                 ) {
                     Text(
-                        text = "✓ $success",
+                        text = success,
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onPrimaryContainer,
                         modifier = Modifier.padding(12.dp)
@@ -125,7 +128,7 @@ fun ExpenseListScreen(
             }
 
             if (state.expenses.isEmpty() && !state.isLoading) {
-                EmptyStateView(message = "No expense entries found. Tap + to record an operational expense.")
+                EmptyStateView(message = "এখনো কোনো খরচ লেখা হয়নি। + চেপে প্রথম খরচ লিখুন।")
             } else {
                 LazyColumn(
                     contentPadding = PaddingValues(16.dp),
@@ -194,21 +197,21 @@ fun ExpenseItemCard(expense: ExpenseRecord, onCancel: (() -> Unit)? = null) {
                 Text(
                     text = expense.status,
                     style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.outline
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
 
             Spacer(modifier = Modifier.height(4.dp))
 
             Text(
-                text = "Category: ${expense.categoryName}",
+                text = expense.categoryName,
                 style = MaterialTheme.typography.bodyMedium,
                 fontWeight = FontWeight.SemiBold
             )
 
             if (!expense.note.isNullOrBlank()) {
                 Text(
-                    text = "Note: ${expense.note}",
+                    text = expense.note.orEmpty(),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f)
                 )
@@ -226,7 +229,7 @@ fun ExpenseItemCard(expense: ExpenseRecord, onCancel: (() -> Unit)? = null) {
                 Text(
                     text = "Method: ${expense.paymentMethod}",
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.outline
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
 
                 Text(
@@ -266,7 +269,7 @@ fun CreateExpenseDialog(
 
     AlertDialog(
         onDismissRequest = { if (!state.isSubmittingExpense) onDismiss() },
-        title = { Text("Log New Expense") },
+        title = { Text("নতুন খরচ") },
         text = {
             Column(
                 modifier = Modifier.verticalScroll(rememberScrollState()),
@@ -278,10 +281,10 @@ fun CreateExpenseDialog(
                     onExpandedChange = { branchExpanded = !branchExpanded }
                 ) {
                     OutlinedTextField(
-                        value = state.branches.firstOrNull { it.id == state.selectedBranchId }?.name ?: "Select Branch",
+                        value = state.branches.firstOrNull { it.id == state.selectedBranchId }?.name ?: "শাখা নির্বাচন করুন",
                         onValueChange = {},
                         readOnly = true,
-                        label = { Text("Branch *") },
+                        label = { Text("শাখা *") },
                         trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = branchExpanded) },
                         modifier = Modifier
                             .fillMaxWidth()
@@ -309,10 +312,10 @@ fun CreateExpenseDialog(
                     onExpandedChange = { categoryExpanded = !categoryExpanded }
                 ) {
                     OutlinedTextField(
-                        value = state.categories.firstOrNull { it.id == state.selectedCategoryId }?.name ?: "Select Category",
+                        value = state.categories.firstOrNull { it.id == state.selectedCategoryId }?.name ?: "খাত নির্বাচন করুন",
                         onValueChange = {},
                         readOnly = true,
-                        label = { Text("Expense Category *") },
+                        label = { Text("খরচের খাত *") },
                         trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = categoryExpanded) },
                         modifier = Modifier
                             .fillMaxWidth()
@@ -340,10 +343,10 @@ fun CreateExpenseDialog(
                     onExpandedChange = { accountExpanded = !accountExpanded }
                 ) {
                     OutlinedTextField(
-                        value = state.paymentAccounts.firstOrNull { it.id == state.selectedPaymentAccountId }?.let { "${it.code} - ${it.name}" } ?: "Select Asset Account",
+                        value = state.paymentAccounts.firstOrNull { it.id == state.selectedPaymentAccountId }?.let { "${it.code} - ${it.name}" } ?: "হিসাব নির্বাচন করুন",
                         onValueChange = {},
                         readOnly = true,
-                        label = { Text("Payment Account (Asset) *") },
+                        label = { Text("কোন হিসাব থেকে দিলেন *") },
                         trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = accountExpanded) },
                         modifier = Modifier
                             .fillMaxWidth()
@@ -369,7 +372,7 @@ fun CreateExpenseDialog(
                 OutlinedTextField(
                     value = state.expenseAmount,
                     onValueChange = onAmountChanged,
-                    label = { Text("Amount (৳) *") },
+                    label = { Text("টাকা (৳) *") },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -383,7 +386,7 @@ fun CreateExpenseDialog(
                         value = state.selectedPaymentMethod.displayName,
                         onValueChange = {},
                         readOnly = true,
-                        label = { Text("Payment Method") },
+                        label = { Text("পেমেন্ট মাধ্যম") },
                         trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = methodExpanded) },
                         modifier = Modifier
                             .fillMaxWidth()
@@ -409,7 +412,7 @@ fun CreateExpenseDialog(
                 OutlinedTextField(
                     value = state.expenseReference,
                     onValueChange = onReferenceChanged,
-                    label = { Text("Reference / Voucher # (Optional)") },
+                    label = { Text("ভাউচার নম্বর (ঐচ্ছিক)") },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -418,7 +421,7 @@ fun CreateExpenseDialog(
                 OutlinedTextField(
                     value = state.expenseNote,
                     onValueChange = onNoteChanged,
-                    label = { Text("Note / Purpose (Optional)") },
+                    label = { Text("নোট (ঐচ্ছিক)") },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -437,12 +440,12 @@ fun CreateExpenseDialog(
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                 }
-                Text("Confirm Expense")
+                Text("খরচ সংরক্ষণ")
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss, enabled = !state.isSubmittingExpense) {
-                Text("Cancel")
+                Text("বাতিল")
             }
         }
     )

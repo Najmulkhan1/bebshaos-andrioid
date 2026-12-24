@@ -16,12 +16,12 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Remove
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.SoupKitchen
+import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.Check
+import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.Remove
+import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.outlined.SoupKitchen
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -92,7 +92,7 @@ internal fun OrderView(
                 { viewModel.sendToKitchen(); tab = 1 },
                 Modifier.fillMaxWidth().padding(16.dp),
                 loading = state.isWorking,
-                leadingIcon = Icons.Default.SoupKitchen
+                leadingIcon = Icons.Outlined.SoupKitchen
             )
         }
     }
@@ -108,7 +108,7 @@ private fun Menu(state: RestaurantUiState, viewModel: RestaurantViewModel, onOpe
     }
 
     Column(modifier = Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        BsTextField(search, { search = it }, placeholder = "খাবারের নাম খুঁজুন…", leadingIcon = Icons.Default.Search)
+        BsTextField(search, { search = it }, placeholder = "খাবারের নাম খুঁজুন…", leadingIcon = Icons.Outlined.Search)
         if (categories.isNotEmpty()) Row(
             modifier = Modifier.horizontalScroll(rememberScrollState()),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -164,11 +164,11 @@ private fun MenuRow(product: Product, picked: Int, soldOut: Boolean, onChange: (
 @Composable
 private fun Quantity(name: String, quantity: Int, canAdd: Boolean, onChange: (Int) -> Unit) {
     if (quantity > 0) {
-        IconButton(onClick = { onChange(-1) }) { Icon(Icons.Default.Remove, contentDescription = "$name কমান", tint = BsColors.Brand) }
+        IconButton(onClick = { onChange(-1) }) { Icon(Icons.Outlined.Remove, contentDescription = "$name কমান", tint = BsColors.Brand) }
         Text("$quantity", style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center, modifier = Modifier.widthIn(min = 24.dp))
     }
     IconButton(onClick = { onChange(1) }, enabled = canAdd) {
-        Icon(Icons.Default.Add, contentDescription = "$name যোগ করুন", tint = if (canAdd) BsColors.Brand else BsColors.InkDisabled)
+        Icon(Icons.Outlined.Add, contentDescription = "$name যোগ করুন", tint = if (canAdd) BsColors.Brand else BsColors.InkDisabled)
     }
 }
 
@@ -264,10 +264,10 @@ private fun SentItem(item: FoodOrderItem, open: Boolean, enabled: Boolean, onSer
         }
         Text(formatTaka(item.total), style = MaterialTheme.typography.bodyMedium, color = if (cancelled) BsColors.InkDisabled else BsColors.Ink)
         if (!cancelled && item.status != FoodItemStatus.SERVED) IconButton(onClick = onServed, enabled = enabled) {
-            Icon(Icons.Default.Check, contentDescription = "${item.name} দেওয়া হয়েছে", tint = BsColors.Success)
+            Icon(Icons.Outlined.Check, contentDescription = "${item.name} দেওয়া হয়েছে", tint = BsColors.Success)
         }
         if (!cancelled && open) IconButton(onClick = onCancel, enabled = enabled) {
-            Icon(Icons.Default.Close, contentDescription = "${item.name} বাতিল", tint = BsColors.Danger)
+            Icon(Icons.Outlined.Close, contentDescription = "${item.name} বাতিল", tint = BsColors.Danger)
         }
     }
 }

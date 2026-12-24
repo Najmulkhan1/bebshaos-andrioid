@@ -1,5 +1,7 @@
 package com.bebshaos.app.ui.home
 
+import com.bebshaos.app.domain.model.ProfitLossReport
+import com.bebshaos.app.domain.repository.OperationsRepository
 import com.bebshaos.app.domain.model.AuthSession
 import com.bebshaos.app.domain.model.DashboardSummary
 import com.bebshaos.app.domain.model.ExpenseRecord
@@ -37,6 +39,11 @@ class HomeViewModelTest {
     private val authRepository: AuthRepository = mockk(relaxed = true)
     private val salesRepository: SalesRepository = mockk(relaxed = true)
     private val financeRepository: FinanceRepository = mockk(relaxed = true)
+    private val operationsRepository: OperationsRepository = mockk(relaxed = true)
+
+    private fun books(netProfit: String) = ProfitLossReport(
+        BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal(netProfit), emptyList(), emptyList()
+    )
 
     private val sessionStateFlow = MutableStateFlow<AuthSession?>(null)
     private val activeOrgFlow = MutableStateFlow<Organization?>(null)
@@ -141,7 +148,9 @@ class HomeViewModelTest {
         coEvery { salesRepository.getSales("org-1", any(), any(), any(), any(), any(), any()) } returns Result.success(listOf(saleRecord))
         coEvery { financeRepository.getExpenses("org-1", any(), any(), any(), any(), any(), any()) } returns Result.success(listOf(expenseRecord))
 
-        val viewModel = HomeViewModel(authRepository, salesRepository, financeRepository)
+        coEvery { operationsRepository.getProfitLoss("org-1", any()) } returns Result.success(books("6200"))
+
+        val viewModel = HomeViewModel(authRepository, salesRepository, financeRepository, operationsRepository)
         activeOrgFlow.value = sampleOrg
         sessionStateFlow.value = AuthSession(
             accessToken = "token",
@@ -155,13 +164,56 @@ class HomeViewModelTest {
         val state = viewModel.uiState.value
         assertEquals("৳ 45,000", state.todaySales)
         assertEquals("৳ 15,000", state.todayExpense)
-        assertEquals("৳ 30,000", state.totalProfit)
+        // From the books, not the dashboard figure that forgets what the goods cost
+        assertEquals("৳ 6,200", state.totalProfit)
         assertEquals("৳ 5,000", state.outstandingDues)
         assertEquals(1, state.recentSales.size)
         assertEquals("Mr. Rahim", state.recentSales[0].title)
         assertEquals("1 পণ্য", state.recentSales[0].itemsCountText)
         assertEquals("৳ 45,000", state.recentSales[0].amountText)
         assertEquals(2, state.todayActivities.size)
+    }
+
+    private fun summary(sales: String) = DashboardSummary(
+        BigDecimal(sales), BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal("100"), BigDecimal(sales)
+    )
+
+    @Test
+    fun `trend compares with the period before, and a loss is shown as a loss`() = runTest {
+        val start = java.time.LocalDate.now().atStartOfDay(java.time.ZoneId.systemDefault()).toInstant()
+        coEvery { financeRepository.getDashboardReport("org-1", any(), any(), any()) } answers {
+            Result.success(summary(if (java.time.Instant.parse(secondArg<String>()) >= start) "1200" else "1000"))
+        }
+        coEvery { operationsRepository.getProfitLoss("org-1", any()) } returns Result.success(books("-350"))
+        coEvery { salesRepository.getSales(any(), any(), any(), any(), any(), any(), any()) } returns Result.success(emptyList())
+        coEvery { financeRepository.getExpenses(any(), any(), any(), any(), any(), any(), any()) } returns Result.success(emptyList())
+
+        val viewModel = HomeViewModel(authRepository, salesRepository, financeRepository, operationsRepository)
+        activeOrgFlow.value = sampleOrg
+        advanceUntilIdle()
+
+        val state = viewModel.uiState.value
+        assertEquals("+20%", state.salesTrend)
+        assertEquals("−৳ 350", state.totalProfit)
+        assertTrue(state.isLoss)
+    }
+
+    @Test
+    fun `figures the server did not give are left blank, not guessed`() = runTest {
+        coEvery { financeRepository.getDashboardReport(any(), any(), any(), any()) } returns Result.failure(Exception("offline"))
+        coEvery { operationsRepository.getProfitLoss(any(), any()) } returns Result.failure(Exception("offline"))
+        coEvery { salesRepository.getSales(any(), any(), any(), any(), any(), any(), any()) } returns Result.success(emptyList())
+        coEvery { financeRepository.getExpenses(any(), any(), any(), any(), any(), any(), any()) } returns Result.failure(Exception("offline"))
+
+        val viewModel = HomeViewModel(authRepository, salesRepository, financeRepository, operationsRepository)
+        activeOrgFlow.value = sampleOrg
+        advanceUntilIdle()
+
+        val state = viewModel.uiState.value
+        assertEquals("—", state.todaySales)
+        assertEquals("—", state.totalProfit)
+        assertEquals("", state.salesTrend)
+        assertFalse(state.isLoss)
     }
 
     @Test

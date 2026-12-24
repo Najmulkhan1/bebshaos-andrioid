@@ -1,5 +1,8 @@
 package com.bebshaos.app.ui.category
 
+import androidx.compose.ui.graphics.Color
+import com.bebshaos.app.ui.theme.BsColors
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -13,12 +16,12 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Category
-import androidx.compose.material.icons.filled.Clear
-import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.Category
+import androidx.compose.material.icons.outlined.Clear
+import androidx.compose.material.icons.outlined.Refresh
+import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -70,10 +73,11 @@ fun CategoryListScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Categories (ক্যাটাগরি)") },
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = BsColors.Canvas, scrolledContainerColor = BsColors.Canvas),
+                title = { Text("ক্যাটাগরি") },
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack) {
-                        Icon(imageVector = Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                        Icon(imageVector = Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = "ফিরে যান")
                     }
                 },
                 actions = {
@@ -85,15 +89,15 @@ fun CategoryListScreen(
                                 color = MaterialTheme.colorScheme.primary
                             )
                         } else {
-                            Icon(imageVector = Icons.Default.Refresh, contentDescription = "Refresh")
+                            Icon(imageVector = Icons.Outlined.Refresh, contentDescription = "আবার লোড করুন")
                         }
                     }
                 }
             )
         },
         floatingActionButton = {
-            FloatingActionButton(onClick = { viewModel.showAddCategoryDialog() }) {
-                Icon(imageVector = Icons.Default.Add, contentDescription = "Add Category")
+            FloatingActionButton(containerColor = BsColors.Brand, contentColor = Color.White, onClick = { viewModel.showAddCategoryDialog() }) {
+                Icon(imageVector = Icons.Outlined.Add, contentDescription = "Add Category")
             }
         },
         snackbarHost = { SnackbarHost(snackbarHostState) },
@@ -112,14 +116,14 @@ fun CategoryListScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(vertical = 8.dp),
-                placeholder = { Text("Search categories...") },
+                placeholder = { Text("ক্যাটাগরি খুঁজুন") },
                 leadingIcon = {
-                    Icon(imageVector = Icons.Default.Search, contentDescription = null)
+                    Icon(imageVector = Icons.Outlined.Search, contentDescription = null)
                 },
                 trailingIcon = {
                     if (uiState.searchQuery.isNotEmpty()) {
                         IconButton(onClick = { viewModel.onSearchQueryChanged("") }) {
-                            Icon(imageVector = Icons.Default.Clear, contentDescription = "Clear")
+                            Icon(imageVector = Icons.Outlined.Clear, contentDescription = "মুছুন")
                         }
                     }
                 },
@@ -135,7 +139,7 @@ fun CategoryListScreen(
 
             if (categories.isEmpty() && !uiState.isRefreshing) {
                 EmptyStateView(
-                    message = if (uiState.searchQuery.isNotBlank()) "No categories matching \"${uiState.searchQuery}\"" else "No categories available yet. Tap + to add category."
+                    message = if (uiState.searchQuery.isNotBlank()) "\"${uiState.searchQuery}\" নামে কোনো ক্যাটাগরি নেই" else "এখনো কোনো ক্যাটাগরি নেই। + চেপে যোগ করুন।"
                 )
             } else {
                 LazyColumn(
@@ -172,13 +176,13 @@ private fun AddCategoryDialog(
 ) {
     AlertDialog(
         onDismissRequest = { if (!uiState.isSavingCategory) onDismiss() },
-        title = { Text("Add Category (নতুন ক্যাটাগরি)") },
+        title = { Text("নতুন ক্যাটাগরি") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(
                     value = uiState.newCategoryName,
                     onValueChange = onNameChange,
-                    label = { Text("Category Name (ক্যাটাগরির নাম) *") },
+                    label = { Text("ক্যাটাগরির নাম *") },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -186,7 +190,7 @@ private fun AddCategoryDialog(
                 OutlinedTextField(
                     value = uiState.newCategoryDescription,
                     onValueChange = onDescriptionChange,
-                    label = { Text("Description (বিবরণ - ঐচ্ছিক)") },
+                    label = { Text("বিবরণ (ঐচ্ছিক)") },
                     modifier = Modifier.fillMaxWidth(),
                     maxLines = 3
                 )
@@ -204,7 +208,7 @@ private fun AddCategoryDialog(
                         color = MaterialTheme.colorScheme.onPrimary
                     )
                 } else {
-                    Text("Save Category")
+                    Text("সংরক্ষণ করুন")
                 }
             }
         },
@@ -213,7 +217,7 @@ private fun AddCategoryDialog(
                 onClick = onDismiss,
                 enabled = !uiState.isSavingCategory
             ) {
-                Text("Cancel")
+                Text("বাতিল")
             }
         }
     )
@@ -238,7 +242,7 @@ private fun CategoryItemCard(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Icon(
-                imageVector = Icons.Default.Category,
+                imageVector = Icons.Outlined.Category,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.padding(end = 16.dp)
@@ -261,7 +265,7 @@ private fun CategoryItemCard(
                 Text(
                     text = "Slug: ${category.slug}",
                     style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.outline
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
         }

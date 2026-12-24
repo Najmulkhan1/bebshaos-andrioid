@@ -17,11 +17,11 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.DeliveryDining
-import androidx.compose.material.icons.filled.ShoppingBag
-import androidx.compose.material.icons.filled.SoupKitchen
-import androidx.compose.material.icons.filled.TableRestaurant
+import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.DeliveryDining
+import androidx.compose.material.icons.outlined.ShoppingBag
+import androidx.compose.material.icons.outlined.SoupKitchen
+import androidx.compose.material.icons.outlined.TableRestaurant
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -102,10 +102,10 @@ fun RestaurantScreen(
         actions = {
             if (current == null) {
                 IconButton(onClick = { editingTables = true }) {
-                    Icon(Icons.Default.TableRestaurant, contentDescription = "টেবিল সাজান")
+                    Icon(Icons.Outlined.TableRestaurant, contentDescription = "টেবিল সাজান")
                 }
                 IconButton(onClick = onOpenKitchen) {
-                    Icon(Icons.Default.SoupKitchen, contentDescription = "রান্নাঘর")
+                    Icon(Icons.Outlined.SoupKitchen, contentDescription = "রান্নাঘর")
                 }
             }
         }
@@ -157,8 +157,8 @@ private fun Floor(state: RestaurantUiState, viewModel: RestaurantViewModel, onAd
         }
         item(span = full) {
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                BsPrimaryButton("পার্সেল", { viewModel.startOrder(FoodOrderType.TAKEAWAY) }, Modifier.weight(1f), leadingIcon = Icons.Default.ShoppingBag)
-                BsPrimaryButton("ডেলিভারি", { viewModel.startOrder(FoodOrderType.DELIVERY) }, Modifier.weight(1f), leadingIcon = Icons.Default.DeliveryDining)
+                BsPrimaryButton("পার্সেল", { viewModel.startOrder(FoodOrderType.TAKEAWAY) }, Modifier.weight(1f), leadingIcon = Icons.Outlined.ShoppingBag)
+                BsPrimaryButton("ডেলিভারি", { viewModel.startOrder(FoodOrderType.DELIVERY) }, Modifier.weight(1f), leadingIcon = Icons.Outlined.DeliveryDining)
             }
         }
         if (state.tables.isEmpty()) item(span = full) {
@@ -253,7 +253,7 @@ private fun TablesDialog(state: RestaurantUiState, viewModel: RestaurantViewMode
                         Text(table.name, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
                         if (table.order != null) Text("অর্ডার চলছে", style = MaterialTheme.typography.bodySmall, color = BsColors.InkMuted)
                         else IconButton(onClick = { viewModel.deleteTable(table.id) }, enabled = !state.isWorking) {
-                            Icon(Icons.Default.Delete, contentDescription = "${table.name} মুছুন", tint = BsColors.Danger)
+                            Icon(Icons.Outlined.Delete, contentDescription = "${table.name} মুছুন", tint = BsColors.Danger)
                         }
                     }
                 }

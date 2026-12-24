@@ -16,19 +16,19 @@ object BsSpacing {
     val screen = 16.dp
 }
 
-/** Corner radii. Controls (buttons, inputs) are 10, containers 12, sheets 20. */
+/** Corner radii. Controls (buttons, inputs) are 14, containers 20, sheets 28. */
 object BsRadius {
-    val xs = 6.dp
-    val sm = 8.dp
-    val control = 10.dp
-    val card = 12.dp
-    val sheet = 20.dp
+    val xs = 8.dp
+    val sm = 12.dp
+    val control = 14.dp
+    val card = 20.dp
+    val sheet = 28.dp
 }
 
 object BsSize {
-    val controlHeight = 48.dp
-    val controlHeightSmall = 36.dp
-    val iconBadge = 36.dp
+    val controlHeight = 54.dp
+    val controlHeightSmall = 38.dp
+    val iconBadge = 40.dp
     val icon = 20.dp
     val iconSmall = 16.dp
     val minTouch = 48.dp
@@ -38,6 +38,6 @@ val BsShapes = Shapes(
     extraSmall = RoundedCornerShape(BsRadius.xs),
     small = RoundedCornerShape(BsRadius.sm),
     medium = RoundedCornerShape(BsRadius.card),
-    large = RoundedCornerShape(16.dp),
+    large = RoundedCornerShape(BsRadius.card),
     extraLarge = RoundedCornerShape(BsRadius.sheet)
 )
