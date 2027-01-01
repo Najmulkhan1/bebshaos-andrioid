@@ -13,6 +13,8 @@ import com.bebshaos.app.domain.model.Product
 import com.bebshaos.app.domain.model.MetalRate
 import com.bebshaos.app.domain.model.ProductMetalChange
 import com.bebshaos.app.domain.model.ProductPharmacyFields
+import com.bebshaos.app.domain.model.ProductSerialFields
+import com.bebshaos.app.domain.model.ProductWholesaleChange
 import com.bebshaos.app.data.mapper.toMetal
 import com.bebshaos.app.data.mapper.withMetal
 import com.bebshaos.app.util.Jewellery
@@ -290,7 +292,9 @@ class MasterDataRepositoryImpl(
         pharmacy: ProductPharmacyFields,
         sendUnits: Boolean,
         metalChange: ProductMetalChange?,
-        trackStock: Boolean?
+        trackStock: Boolean?,
+        serial: ProductSerialFields?,
+        wholesale: ProductWholesaleChange?
     ) = com.bebshaos.app.data.remote.dto.CreateProductRequestDto(
         name = name,
         categoryId = categoryId,
@@ -317,7 +321,10 @@ class MasterDataRepositoryImpl(
         makingChargeType = metalChange?.metal?.makingChargeType,
         makingCharge = metalChange?.metal?.makingCharge,
         stonePrice = metalChange?.metal?.stonePrice,
-        trackStock = trackStock
+        trackStock = trackStock,
+        trackSerial = serial?.trackSerial,
+        warrantyMonths = serial?.let { s -> s.warrantyMonths?.let { JsonPrimitive(it) } ?: JsonNull },
+        wholesalePrice = wholesale?.let { w -> w.price?.let { JsonPrimitive(it) } ?: JsonNull }
     )
 
     private fun localProductEntity(
@@ -380,14 +387,17 @@ class MasterDataRepositoryImpl(
         status: String,
         pharmacy: ProductPharmacyFields?,
         metalChange: ProductMetalChange?,
-        trackStock: Boolean?
+        trackStock: Boolean?,
+        serial: ProductSerialFields?,
+        wholesale: ProductWholesaleChange?
     ): Result<Product> = withContext(Dispatchers.IO) {
         val clientId = "prod_client_" + UUID.randomUUID().toString()
         val idempotencyKey = UUID.randomUUID().toString()
         val fields = pharmacy ?: ProductPharmacyFields()
         val requestDto = productRequest(
             name, categoryId, sku, barcode, brand, unit, purchasePrice, sellingPrice, taxRate, minStock, status,
-            fields, sendUnits = fields.units.isNotEmpty(), metalChange = metalChange?.takeIf { it.metal != null }, trackStock = trackStock
+            fields, sendUnits = fields.units.isNotEmpty(), metalChange = metalChange?.takeIf { it.metal != null }, trackStock = trackStock, serial = serial,
+            wholesale = wholesale?.takeIf { it.price != null }
         )
 
         // 1. Immediately save to local Room database so UI updates immediately
@@ -395,7 +405,10 @@ class MasterDataRepositoryImpl(
         val localEntity = localProductEntity(
             clientId, organizationId, categoryId, null, name, sku, barcode, brand, unit,
             purchasePrice, sellingPrice, taxRate, minStock, status, fields, nowIso, nowIso
-        ).withMetal(metalChange?.metal).copy(trackStock = trackStock ?: true)
+        ).withMetal(metalChange?.metal).copy(
+            trackStock = trackStock ?: true, trackSerial = serial?.trackSerial ?: false, warrantyMonths = serial?.warrantyMonths,
+            wholesalePrice = wholesale?.price
+        )
         productDao.upsertProducts(listOf(localEntity))
         val localProduct = localEntity.toDomain()
 
@@ -471,7 +484,9 @@ class MasterDataRepositoryImpl(
         status: String,
         pharmacy: ProductPharmacyFields?,
         metalChange: ProductMetalChange?,
-        trackStock: Boolean?
+        trackStock: Boolean?,
+        serial: ProductSerialFields?,
+        wholesale: ProductWholesaleChange?
     ): Result<Product> = withContext(Dispatchers.IO) {
         val existingEntity = productDao.getProductById(productId, organizationId)
         val idempotencyKey = UUID.randomUUID().toString()
@@ -490,7 +505,7 @@ class MasterDataRepositoryImpl(
         } ?: ProductPharmacyFields())
         val requestDto = productRequest(
             name, categoryId, sku, barcode, brand, unit, purchasePrice, sellingPrice, taxRate, minStock, status,
-            fields, sendUnits = pharmacy != null, metalChange = metalChange, trackStock = trackStock
+            fields, sendUnits = pharmacy != null, metalChange = metalChange, trackStock = trackStock, serial = serial, wholesale = wholesale
         )
 
         val nowIso = java.time.Instant.now().toString()
@@ -499,7 +514,15 @@ class MasterDataRepositoryImpl(
             purchasePrice, sellingPrice, taxRate, minStock, status, fields,
             existingEntity?.createdAt ?: nowIso, nowIso
         ).withMetal(if (metalChange != null) metalChange.metal else existingEntity?.toMetal())
-            .copy(trackStock = trackStock ?: existingEntity?.trackStock ?: true)
+            .copy(
+                trackStock = trackStock ?: existingEntity?.trackStock ?: true,
+                trackSerial = serial?.trackSerial ?: existingEntity?.trackSerial ?: false,
+                warrantyMonths = if (serial != null) serial.warrantyMonths else existingEntity?.warrantyMonths,
+                size = existingEntity?.size,
+                color = existingEntity?.color,
+                variantGroup = existingEntity?.variantGroup,
+                wholesalePrice = if (wholesale != null) wholesale.price else existingEntity?.wholesalePrice
+            )
         productDao.upsertProducts(listOf(updatedEntity))
         val localProduct = updatedEntity.toDomain()
 

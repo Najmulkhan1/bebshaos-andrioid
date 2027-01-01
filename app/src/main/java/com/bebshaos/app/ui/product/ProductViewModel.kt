@@ -11,6 +11,8 @@ import com.bebshaos.app.domain.model.ProductMetal
 import com.bebshaos.app.domain.model.ProductMetalChange
 import com.bebshaos.app.domain.model.ProductPack
 import com.bebshaos.app.domain.model.ProductPharmacyFields
+import com.bebshaos.app.domain.model.ProductSerialFields
+import com.bebshaos.app.domain.model.ProductWholesaleChange
 import com.bebshaos.app.domain.repository.MasterDataRepository
 import com.bebshaos.app.domain.repository.MetalRateRepository
 import com.bebshaos.app.util.Jewellery
@@ -93,7 +95,16 @@ data class ProductUiState(
     val metalRates: List<MetalRate> = emptyList(),
     /** Active organization is a restaurant, or the product being edited sells without stock. */
     val showStockChoice: Boolean = false,
-    val countStock: Boolean = true
+    val countStock: Boolean = true,
+    /** Active organization sells electronics, or the product being edited has these settings. */
+    val showSerialSection: Boolean = false,
+    val trackSerial: Boolean = false,
+    val warrantyMonths: String = "",
+    /** Active organization is a wholesaler, or the product being edited has a wholesale price. */
+    val showWholesalePrice: Boolean = false,
+    val newProductWholesalePrice: String = "",
+    /** Active organization sells clothes: offers the form that makes all sizes and colors at once. */
+    val isClothing: Boolean = false
 ) {
     /** The price comes from weight and rate, so the selling price field is not used. */
     val isPricedByWeight: Boolean get() = showJewellerySection && jewelleryForm.metal.isNotBlank()
@@ -106,7 +117,7 @@ class ProductViewModel(
     private val metalRateRepository: MetalRateRepository? = null
 ) : ViewModel() {
 
-    private val _uiState = MutableStateFlow(ProductUiState(isPharmacy = secureStorage.isActiveOrganizationPharmacy()))
+    private val _uiState = MutableStateFlow(ProductUiState(isPharmacy = secureStorage.isActiveOrganizationPharmacy(), isClothing = secureStorage.isActiveOrganizationClothing()))
     val uiState: StateFlow<ProductUiState> = _uiState.asStateFlow()
 
     private val activeOrgId: String
@@ -202,7 +213,12 @@ class ProductViewModel(
                 showJewellerySection = secureStorage.isActiveOrganizationJewellery(),
                 jewelleryForm = JewelleryForm(metal = if (secureStorage.isActiveOrganizationJewellery()) "GOLD" else ""),
                 showStockChoice = secureStorage.isActiveOrganizationRestaurant(),
-                countStock = !secureStorage.isActiveOrganizationRestaurant()
+                countStock = !secureStorage.isActiveOrganizationRestaurant(),
+                showSerialSection = secureStorage.isActiveOrganizationElectronics(),
+                trackSerial = false,
+                warrantyMonths = "",
+                showWholesalePrice = secureStorage.isActiveOrganizationWholesale(),
+                newProductWholesalePrice = ""
             )
         }
     }
@@ -247,7 +263,12 @@ class ProductViewModel(
                     JewelleryForm(m.type, m.purity, formatNumber(m.weightGrams), m.makingChargeType ?: "PER_GRAM", amount(m.makingCharge), amount(m.stonePrice))
                 } ?: JewelleryForm(),
                 showStockChoice = secureStorage.isActiveOrganizationRestaurant() || !product.trackStock,
-                countStock = product.trackStock
+                countStock = product.trackStock,
+                showSerialSection = secureStorage.isActiveOrganizationElectronics() || product.trackSerial || product.warrantyMonths != null,
+                trackSerial = product.trackSerial,
+                warrantyMonths = product.warrantyMonths?.toString().orEmpty(),
+                showWholesalePrice = secureStorage.isActiveOrganizationWholesale() || product.wholesalePrice != null,
+                newProductWholesalePrice = product.wholesalePrice?.let(::formatNumber).orEmpty()
             )
         }
     }
@@ -257,6 +278,9 @@ class ProductViewModel(
     }
 
     fun onCountStockChanged(countStock: Boolean) = _uiState.update { it.copy(countStock = countStock) }
+
+    fun onSerialChanged(trackSerial: Boolean, warrantyMonths: String) =
+        _uiState.update { it.copy(trackSerial = trackSerial, warrantyMonths = warrantyMonths) }
 
     fun onJewelleryFormChanged(transform: (JewelleryForm) -> JewelleryForm) {
         _uiState.update { it.copy(jewelleryForm = transform(it.jewelleryForm)) }
@@ -313,6 +337,7 @@ class ProductViewModel(
         unit: String? = null,
         purchasePrice: String? = null,
         sellingPrice: String? = null,
+        wholesalePrice: String? = null,
         taxRate: String? = null,
         minStock: String? = null,
         status: String? = null,
@@ -327,6 +352,7 @@ class ProductViewModel(
                 newProductUnit = unit ?: state.newProductUnit,
                 newProductPurchasePrice = purchasePrice ?: state.newProductPurchasePrice,
                 newProductSellingPrice = sellingPrice ?: state.newProductSellingPrice,
+                newProductWholesalePrice = wholesalePrice ?: state.newProductWholesalePrice,
                 newProductTaxRate = taxRate ?: state.newProductTaxRate,
                 newProductMinStock = minStock ?: state.newProductMinStock,
                 newProductStatus = status ?: state.newProductStatus,
@@ -388,6 +414,28 @@ class ProductViewModel(
             metalChange = ProductMetalChange(metal)
         }
 
+        // And for IMEI/serial and warranty.
+        var serial: ProductSerialFields? = null
+        if (state.showSerialSection) {
+            val months = if (state.warrantyMonths.isBlank()) null else Jewellery.number(state.warrantyMonths)?.toInt() ?: 0
+            if (months != null && months !in 1..240) {
+                _uiState.update { it.copy(errorMessage = "ওয়ারেন্টি ১ থেকে ২৪০ মাসের মধ্যে দিন, না থাকলে খালি রাখুন।") }
+                return
+            }
+            serial = ProductSerialFields(state.trackSerial && state.countStock, months)
+        }
+
+        // And for the wholesale price. An item priced by weight keeps what it has.
+        var wholesale: ProductWholesaleChange? = null
+        if (state.showWholesalePrice && !state.isPricedByWeight) {
+            val price = if (state.newProductWholesalePrice.isBlank()) null else Jewellery.number(state.newProductWholesalePrice)
+            if (state.newProductWholesalePrice.isNotBlank() && (price == null || price.signum() < 0)) {
+                _uiState.update { it.copy(errorMessage = "পাইকারি দাম সঠিক সংখ্যায় দিন, না থাকলে খালি রাখুন।") }
+                return
+            }
+            wholesale = ProductWholesaleChange(price?.toDouble()?.takeIf { it > 0 })
+        }
+
         _uiState.update { it.copy(isSavingProduct = true, errorMessage = null) }
         viewModelScope.launch {
             val result = if (editingId != null) {
@@ -407,7 +455,9 @@ class ProductViewModel(
                     status = state.newProductStatus,
                     pharmacy = pharmacy,
                     metalChange = metalChange,
-                    trackStock = state.countStock.takeIf { state.showStockChoice }
+                    trackStock = state.countStock.takeIf { state.showStockChoice },
+                    serial = serial,
+                    wholesale = wholesale
                 )
             } else {
                 masterDataRepository.createProduct(
@@ -425,7 +475,9 @@ class ProductViewModel(
                     status = state.newProductStatus,
                     pharmacy = pharmacy,
                     metalChange = metalChange,
-                    trackStock = state.countStock.takeIf { state.showStockChoice }
+                    trackStock = state.countStock.takeIf { state.showStockChoice },
+                    serial = serial,
+                    wholesale = wholesale
                 )
             }
 

@@ -33,6 +33,7 @@ import com.bebshaos.app.ui.report.*
 import com.bebshaos.app.ui.sales.SalesListScreen
 import com.bebshaos.app.ui.sales.SalesUiState
 import com.bebshaos.app.ui.sales.SalesViewModel
+import com.bebshaos.app.ui.shoptype.*
 import io.mockk.every
 import io.mockk.mockk
 import java.math.BigDecimal
@@ -145,6 +146,63 @@ class ScreenPicturesTest {
     @Test fun login() {
         val vm = mockk<LoginViewModel>(relaxed = true) { every { uiState } returns MutableStateFlow(LoginUiState()) }
         drawScreen("login") { LoginScreen(vm, {}) }
+    }
+
+    @Test fun shopMenus() {
+        listOf(BusinessTypes.ELECTRONICS, BusinessTypes.CLOTHING, BusinessTypes.FUEL_STATION).forEach { type ->
+            drawScreen("menu_$type") { HomeScreen(home(HomeTab.MORE, type), onChangeOrganization = {}, onNavigateToPos = {}, onNavigateToProducts = {}, onNavigateToCategories = {}, onNavigateToCustomers = {}, onNavigateToSales = {}, onNavigateToSync = {}, onLogoutSuccess = {}) }
+        }
+    }
+
+    private val phone = product("9", "Redmi 13C 6/128", "মোবাইল", 15500.0).copy(trackSerial = true, warrantyMonths = 12)
+
+    @Test fun receiptWithImei() {
+        val item = SaleRecordItem("9", phone.name, null, 2.0, bd("15500"), bd("31000"), "pcs", serials = listOf("356938035643809", "356938035643817"), warrantyMonths = 12)
+        val vm = mockk<com.bebshaos.app.ui.receipt.ReceiptViewModel>(relaxed = true) {
+            every { uiState } returns MutableStateFlow(com.bebshaos.app.ui.receipt.ReceiptUiState(sale = sales[0].copy(items = listOf(item)), organizationName = "মায়ের দোয়া স্টোর"))
+        }
+        drawScreen("receipt_imei") { com.bebshaos.app.ui.receipt.ReceiptScreen(vm, {}, {}) }
+    }
+
+    @Test fun serials() {
+        val buyer = SerialSale("s", "SALE-000102", SerialCustomer("রহিম উদ্দিন", "01700000000"))
+        val rows = listOf(
+            SerialRecord("1", "356938035643809", "SOLD", SerialProduct("9", phone.name), "2026-12-24T08:00:00.000Z", "2999-12-24T00:00:00.000Z", buyer),
+            SerialRecord("2", "356938035643817", "SOLD", SerialProduct("9", phone.name), "2025-01-02T08:00:00.000Z", "2026-01-02T00:00:00.000Z", buyer.copy(customer = null)),
+            SerialRecord("3", "356938035643825", "IN_STOCK", SerialProduct("9", phone.name))
+        )
+        val vm = mockk<SerialsViewModel>(relaxed = true) { every { uiState } returns MutableStateFlow(SerialsUiState(rows = rows, isLoading = false)) }
+        drawScreen("serials") { SerialsScreen(vm) {} }
+    }
+
+    @Test fun cartRowWithImei() = drawScreen("cart_imei", 1000) {
+        com.bebshaos.app.ui.pos.CartItemWebRow(CartItem(phone, 2, bd("15500"), serials = listOf("356938035643809")), 5, {}, {}, {}, {})
+    }
+
+    @Config(sdk = [34], qualifiers = "w360dp-h1300dp-xxhdpi")
+    @Test fun variants() {
+        val vm = mockk<VariantsViewModel>(relaxed = true) {
+            every { uiState } returns MutableStateFlow(VariantsUiState(name = "পাঞ্জাবি ডিজাইন ২৩", cost = "850", price = "1250", sizes = "M, L", colors = "সাদা", edits = mapOf("L|সাদা" to VariantEdit(off = true))))
+        }
+        drawScreen("variants", 3900) { VariantsScreen(vm) {} }
+    }
+
+    @Test fun fuel() {
+        val octane = FuelProduct("oct", "অকটেন", "125", "5000")
+        val nozzles = listOf(FuelNozzle("n1", "t1", "নজল ১", "1000.5"), FuelNozzle("n2", "t1", "নজল ২", "200"))
+        fun reading(n: FuelNozzle, closing: String?) = FuelReading(n.id, n.id, n.name, "oct", "অকটেন", "125", n.meter, closing)
+        val open = FuelShift("s1", "OPEN", "করিম", "2026-12-24T04:00:00.000Z", readings = nozzles.map { reading(it, null) }, billed = mapOf("oct" to "10"))
+        val past = FuelShift("s0", "CLOSED", "করিম", "2026-12-23T04:00:00.000Z", null, "6250", "6200", null, listOf(reading(nozzles[0], "1050.5")), FuelShiftSale("x", "SALE-000099"))
+        val station = FuelStation(listOf(FuelTank("t1", "ট্যাংক ১", "10000", "oct", octane, nozzles)), open)
+        val base = FuelUiState(branches = listOf(branch), branch = branch, station = station, shifts = listOf(past), customers = listOf(customer), isLoading = false,
+            dips = listOf(FuelDip("d", "অকটেন", "4980", "5000", "2026-12-23T14:00:00.000Z")),
+            close = CloseForm(closing = mapOf("n1" to "1050.5", "n2" to "190"), cash = "5000"))
+        fun draw(name: String, state: FuelUiState) {
+            val vm = mockk<FuelViewModel>(relaxed = true) { every { uiState } returns MutableStateFlow(state) }
+            drawScreen(name, 5200) { FuelScreen(vm) {} }
+        }
+        draw("fuel_shift", base)
+        draw("fuel_idle", base.copy(station = station.copy(shift = null)))
     }
 
     @Test fun loans() = drawScreen("loans") { LoansScreen(mockk(relaxed = true), mockk<SecureStorage>(relaxed = true), {}) }

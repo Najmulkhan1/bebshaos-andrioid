@@ -56,6 +56,12 @@ sealed class Screen(val route: String) {
     data object MetalRates : Screen("metal_rates")
     data object Restaurant : Screen("restaurant")
     data object Kitchen : Screen("kitchen")
+    data object Serials : Screen("serials")
+    data object Fuel : Screen("fuel")
+    /** Without [fromProductId] a new design; with it, more sizes and colors of that product's design. */
+    data object Variants : Screen("variants?from={from}") {
+        fun createRoute(fromProductId: String?) = if (fromProductId != null) "variants?from=$fromProductId" else "variants"
+    }
     data object ExpenseCategories : Screen("expense_categories")
     data object LedgerStatement : Screen("ledger_statement")
     data object ChartOfAccounts : Screen("chart_of_accounts")

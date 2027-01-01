@@ -130,7 +130,9 @@ fun HisaberKhataScreen(
                 }
                 val prodRes = masterDataApiService.getProducts(page = 1, limit = 100)
                 if (prodRes.isSuccessful) {
-                    products = prodRes.body()?.data ?: emptyList()
+                    // Dues in a wholesale shop are mostly trade buyers'; the rate stays editable
+                    val wholesale = secureStorage.isActiveOrganizationWholesale()
+                    products = prodRes.body()?.data.orEmpty().map { if (wholesale) it.copy(sellingPrice = it.wholesalePrice ?: it.sellingPrice) else it }
                 }
                 val accRes = financeApiService.getLedgerAccounts(orgId)
                 if (accRes.isSuccessful) {

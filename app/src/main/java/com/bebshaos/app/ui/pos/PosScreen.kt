@@ -189,6 +189,7 @@ fun PosScreen(
                 allProductsCount = availableProducts.size,
                 onAddToCart = { viewModel.addProductToCart(it) },
                 onAddPack = { product, step -> viewModel.addProductToCart(product, step) },
+                onRetailSaleChange = viewModel::setRetailSale,
                 onOpenCart = { currentMode = PosScreenMode.CART },
                 onNavigateBack = onNavigateBack,
                 onNavigateToHome = onNavigateToHome,
@@ -243,6 +244,7 @@ fun PosScreen(
                 },
                 onUpdateQuantity = { prodId, qty -> viewModel.updateItemQuantity(prodId, qty) },
                 onUpdatePrice = { prodId, price -> viewModel.updateItemPrice(prodId, price) },
+                onUpdateSerial = viewModel::updateItemSerial,
                 onRemoveItem = { prodId -> viewModel.removeItemFromCart(prodId) },
                 onClearCart = { viewModel.clearCart() },
                 onSelectCustomer = { cust ->
@@ -304,6 +306,7 @@ private fun CatalogView(
     allProductsCount: Int,
     onAddToCart: (Product) -> Unit,
     onAddPack: (Product, Int) -> Unit = { product, _ -> onAddToCart(product) },
+    onRetailSaleChange: (Boolean) -> Unit = {},
     onOpenCart: () -> Unit,
     onNavigateBack: () -> Unit,
     onNavigateToHome: () -> Unit,
@@ -611,6 +614,14 @@ private fun CatalogView(
             }
 
             if (uiState.isJewellery) MetalRateLine(uiState.metalRates)
+            if (uiState.isWholesaleShop) {
+                BsSegmented(
+                    options = listOf("পাইকারি দাম", "খুচরা দাম"),
+                    selectedIndex = if (uiState.retailSale) 1 else 0,
+                    onSelect = { onRetailSaleChange(it == 1) },
+                    modifier = Modifier.padding(bottom = 8.dp)
+                )
+            }
 
             // Products display: List or Grid matching mockups
             if (sortedProducts.isEmpty()) {
@@ -628,6 +639,7 @@ private fun CatalogView(
                         val stockQty = if (product.trackStock) uiState.stockMap[product.id] ?: 0.0 else Double.POSITIVE_INFINITY
                         PosProductListItem(
                             product = product,
+                            price = product.priceFor(uiState.atWholesale),
                             stockQuantity = stockQty,
                             onAddToCart = { onAddToCart(product) },
                             onAddPack = { step -> onAddPack(product, step) },
@@ -648,6 +660,7 @@ private fun CatalogView(
                         val stockQty = if (product.trackStock) uiState.stockMap[product.id] ?: 0.0 else Double.POSITIVE_INFINITY
                         PosProductGridCard(
                             product = product,
+                            price = product.priceFor(uiState.atWholesale),
                             stockQuantity = stockQty,
                             onAddToCart = { onAddToCart(product) },
                             onFindOtherBrands = onSearchQueryChange
@@ -713,6 +726,7 @@ private fun AddToCartButton(onClick: () -> Unit, enabled: Boolean = true) {
 @Composable
 private fun PosProductListItem(
     product: Product,
+    price: Double,
     stockQuantity: Double,
     onAddToCart: () -> Unit,
     onAddPack: (Int) -> Unit = {},
@@ -759,7 +773,7 @@ private fun PosProductListItem(
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Text(
-                        text = "৳ ${numberFormat.format(product.currentPrice)}",
+                        text = "৳ ${numberFormat.format(price)}",
                         style = BsType.Amount,
                         color = TextDark
                     )
@@ -792,6 +806,7 @@ private fun PosProductListItem(
 @Composable
 private fun PosProductGridCard(
     product: Product,
+    price: Double,
     stockQuantity: Double,
     onAddToCart: () -> Unit,
     onFindOtherBrands: (String) -> Unit = {}
@@ -834,7 +849,7 @@ private fun PosProductGridCard(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                text = "৳ ${numberFormat.format(product.currentPrice)}",
+                text = "৳ ${numberFormat.format(price)}",
                 style = BsType.Amount,
                 color = TextDark,
                 modifier = Modifier.weight(1f),
@@ -876,6 +891,7 @@ private fun CartReviewView(
     onSelectPaymentMethod: (String) -> Unit,
     onUpdateQuantity: (String, Int) -> Unit,
     onUpdatePrice: (String, BigDecimal) -> Unit,
+    onUpdateSerial: (String, Int, String) -> Unit,
     onRemoveItem: (String) -> Unit,
     onClearCart: () -> Unit,
     onSelectCustomer: (Customer?) -> Unit,
@@ -1077,7 +1093,8 @@ private fun CartReviewView(
                             onIncrement = { onUpdateQuantity(item.product.id, item.quantity + 1) },
                             onDecrement = { onUpdateQuantity(item.product.id, item.quantity - 1) },
                             onDelete = { onRemoveItem(item.product.id) },
-                            onAddPack = { step -> onUpdateQuantity(item.product.id, item.quantity + step) }
+                            onAddPack = { step -> onUpdateQuantity(item.product.id, item.quantity + step) },
+                            onUpdateSerial = { index, text -> onUpdateSerial(item.product.id, index, text) }
                         )
                     }
                 }
@@ -1195,14 +1212,15 @@ private fun TotalLine(label: String, value: String, valueColor: Color = TextMute
 // COMPONENT: one cart line — name, pack breakdown, rate, qty stepper, total
 // ─────────────────────────────────────────────────────────────────────────────
 @Composable
-private fun CartItemWebRow(
+internal fun CartItemWebRow(
     item: CartItem,
     maxStock: Int?,
     onUpdatePrice: (BigDecimal) -> Unit,
     onIncrement: () -> Unit,
     onDecrement: () -> Unit,
     onDelete: () -> Unit,
-    onAddPack: (Int) -> Unit = {}
+    onAddPack: (Int) -> Unit = {},
+    onUpdateSerial: (Int, String) -> Unit = { _, _ -> }
 ) {
     val numberFormat = NumberFormat.getNumberInstance(Locale.US).apply {
         minimumFractionDigits = 2
@@ -1327,6 +1345,30 @@ private fun CartItemWebRow(
                     modifier = Modifier.size(20.dp)
                 )
             }
+        }
+
+        if (item.product.trackSerial) SerialFields(item.quantity, item.serials, onUpdateSerial)
+    }
+}
+
+/** One box per piece, each with its own camera button. */
+@Composable
+private fun SerialFields(quantity: Int, serials: List<String>, onChange: (Int, String) -> Unit) {
+    val context = LocalContext.current
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        repeat(quantity) { i ->
+            BsTextField(
+                value = serials.getOrElse(i) { "" },
+                onValueChange = { onChange(i, it.take(60)) },
+                placeholder = "IMEI / সিরিয়াল ${i + 1}",
+                trailing = {
+                    IconButton(onClick = {
+                        com.bebshaos.app.util.BarcodeScannerHelper.scanBarcode(context, onSuccess = { onChange(i, it.take(60)) })
+                    }) {
+                        Icon(Icons.Outlined.QrCodeScanner, contentDescription = "IMEI স্ক্যান করুন", tint = BrandTerracotta, modifier = Modifier.size(20.dp))
+                    }
+                }
+            )
         }
     }
 }

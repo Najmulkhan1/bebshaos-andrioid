@@ -77,7 +77,16 @@ data class ProductEntity(
     val stonePrice: Double? = null,
     // Cooked food sells without stock (added in DB version 5)
     @ColumnInfo(defaultValue = "1")
-    val trackStock: Boolean = true
+    val trackStock: Boolean = true,
+    // IMEI/warranty and sizes/colors (added in DB version 6)
+    @ColumnInfo(defaultValue = "0")
+    val trackSerial: Boolean = false,
+    val warrantyMonths: Int? = null,
+    val size: String? = null,
+    val color: String? = null,
+    val variantGroup: String? = null,
+    // Price for trade buyers (added in DB version 7)
+    val wholesalePrice: Double? = null
 )
 
 @Entity(

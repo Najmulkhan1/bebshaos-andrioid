@@ -9,8 +9,14 @@ data class CartItem(
     val quantity: Int,
     val unitPrice: BigDecimal,
     val discount: BigDecimal = BigDecimal.ZERO,
-    val taxRate: BigDecimal = BigDecimal.ZERO
+    val taxRate: BigDecimal = BigDecimal.ZERO,
+    /** What was typed for each piece, in order; may be shorter or longer than [quantity]. */
+    val serials: List<String> = emptyList()
 ) {
+    /** The numbers to send, cleaned the way the server stores them. */
+    val filledSerials: List<String>
+        get() = if (product.trackSerial) serials.take(quantity).map { it.trim().uppercase() }.filter { it.isNotEmpty() } else emptyList()
+
     val lineSubtotal: BigDecimal
         get() = unitPrice.multiply(BigDecimal(quantity)).setScale(2, RoundingMode.HALF_UP)
 
@@ -111,5 +117,8 @@ data class SaleRecordItem(
     val unitPrice: BigDecimal,
     val lineTotal: BigDecimal,
     val unit: String,
-    val metal: SaleMetal? = null
+    val metal: SaleMetal? = null,
+    /** IMEI / serial numbers sold on this line. */
+    val serials: List<String> = emptyList(),
+    val warrantyMonths: Int? = null
 )

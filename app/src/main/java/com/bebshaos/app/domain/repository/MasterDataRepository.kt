@@ -6,6 +6,8 @@ import com.bebshaos.app.domain.model.InventoryItem
 import com.bebshaos.app.domain.model.Product
 import com.bebshaos.app.domain.model.ProductMetalChange
 import com.bebshaos.app.domain.model.ProductPharmacyFields
+import com.bebshaos.app.domain.model.ProductSerialFields
+import com.bebshaos.app.domain.model.ProductWholesaleChange
 import kotlinx.coroutines.flow.Flow
 
 interface MasterDataRepository {
@@ -42,7 +44,11 @@ interface MasterDataRepository {
         /** Gold/silver details; null keeps what the product already has. */
         metalChange: ProductMetalChange? = null,
         /** Whether stock is counted; null keeps what the product already has. */
-        trackStock: Boolean? = null
+        trackStock: Boolean? = null,
+        /** IMEI/serial and warranty; null keeps what the product already has. */
+        serial: ProductSerialFields? = null,
+        /** Wholesale price; null keeps what the product already has. */
+        wholesale: ProductWholesaleChange? = null
     ): Result<Product>
 
     suspend fun updateProduct(
@@ -64,7 +70,11 @@ interface MasterDataRepository {
         /** Gold/silver details; null keeps what the product already has. */
         metalChange: ProductMetalChange? = null,
         /** Whether stock is counted; null keeps what the product already has. */
-        trackStock: Boolean? = null
+        trackStock: Boolean? = null,
+        /** IMEI/serial and warranty; null keeps what the product already has. */
+        serial: ProductSerialFields? = null,
+        /** Wholesale price; null keeps what the product already has. */
+        wholesale: ProductWholesaleChange? = null
     ): Result<Product>
 
     suspend fun createCategory(

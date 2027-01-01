@@ -237,6 +237,37 @@ class PosViewModelTest {
     }
 
     @Test
+    fun `a wholesale shop sells at the wholesale price and can switch to retail`() = runTest {
+        every { secureStorage.isActiveOrganizationWholesale() } returns true
+        val viewModel = PosViewModel(masterDataRepository, salesRepository, secureStorage)
+        advanceUntilIdle()
+        fun price(id: String) = viewModel.uiState.value.cart.items.first { it.product.id == id }.unitPrice.toDouble()
+
+        viewModel.addProductToCart(sampleProduct.copy(wholesalePrice = 118.5))
+        viewModel.addProductToCart(sampleProduct.copy(id = "no-wholesale"))
+        viewModel.addProductToCart(sampleProduct.copy(id = "typed", wholesalePrice = 118.5))
+        viewModel.updateItemPrice("typed", BigDecimal("121"))
+        assertEquals(118.5, price("p-1"), 0.0)
+        assertEquals(130.0, price("no-wholesale"), 0.0)
+
+        viewModel.setRetailSale(true)
+        assertEquals(130.0, price("p-1"), 0.0)
+        assertEquals(130.0, price("no-wholesale"), 0.0)
+        assertEquals(121.0, price("typed"), 0.0)
+
+        viewModel.setRetailSale(false)
+        assertEquals(118.5, price("p-1"), 0.0)
+    }
+
+    @Test
+    fun `other shops always sell at the selling price`() = runTest {
+        val viewModel = PosViewModel(masterDataRepository, salesRepository, secureStorage)
+        advanceUntilIdle()
+        viewModel.addProductToCart(sampleProduct.copy(wholesalePrice = 118.5))
+        assertEquals(130.0, viewModel.uiState.value.cart.items.first().unitPrice.toDouble(), 0.0)
+    }
+
+    @Test
     fun `opening the POS brings in products and customers`() = runTest {
         every { secureStorage.getActiveOrganizationId() } returns "org-1"
         coEvery { masterDataRepository.refreshProducts(any()) } returns Result.failure(java.io.IOException("offline"))
@@ -247,5 +278,30 @@ class PosViewModelTest {
         coVerify(exactly = 1) { masterDataRepository.refreshProducts("org-1") }
         coVerify(exactly = 1) { masterDataRepository.refreshCustomers("org-1") }
         assertNull(viewModel.uiState.value.submissionError)
+    }
+
+    @Test
+    fun `a product with IMEI sells only when every piece has its own number`() = runTest {
+        val viewModel = PosViewModel(masterDataRepository, salesRepository, secureStorage)
+        advanceUntilIdle()
+        coEvery { salesRepository.submitSale(any(), any(), any(), any()) } returns Result.failure(Exception("stop here"))
+        val phone = sampleProduct.copy(id = "phone", name = "Redmi", trackSerial = true)
+        viewModel.addProductToCart(phone, 2)
+
+        viewModel.updateItemSerial("phone", 1, " abc2 ")
+        viewModel.submitCheckout()
+        advanceUntilIdle()
+        assertTrue(viewModel.uiState.value.submissionError!!.contains("IMEI"))
+
+        viewModel.updateItemSerial("phone", 0, "ABC2")
+        viewModel.submitCheckout()
+        advanceUntilIdle()
+        assertTrue(viewModel.uiState.value.submissionError!!.contains("দুইবার"))
+        coVerify(exactly = 0) { salesRepository.submitSale(any(), any(), any(), any()) }
+
+        viewModel.updateItemSerial("phone", 0, "abc1")
+        viewModel.submitCheckout()
+        advanceUntilIdle()
+        coVerify(exactly = 1) { salesRepository.submitSale(any(), any(), match { it.items.single().filledSerials == listOf("ABC1", "ABC2") }, any()) }
     }
 }

@@ -75,7 +75,13 @@ fun ProductDto.toEntity(
         makingChargeType = makingChargeType,
         makingCharge = makingCharge,
         stonePrice = stonePrice,
-        trackStock = trackStock
+        trackStock = trackStock,
+        trackSerial = trackSerial,
+        warrantyMonths = warrantyMonths,
+        size = size,
+        color = color,
+        variantGroup = variantGroup,
+        wholesalePrice = wholesalePrice
     )
 
 fun ProductEntity.toDomain(): Product =
@@ -103,7 +109,13 @@ fun ProductEntity.toDomain(): Product =
         shelfRow = shelfRow,
         units = unitsJson.toPacks(),
         metal = toMetal(),
-        trackStock = trackStock
+        trackStock = trackStock,
+        trackSerial = trackSerial,
+        warrantyMonths = warrantyMonths,
+        size = size,
+        color = color,
+        variantGroup = variantGroup,
+        wholesalePrice = wholesalePrice
     )
 
 /** Null unless the item has a metal, a purity and a weight. */

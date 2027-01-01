@@ -40,11 +40,31 @@ data class Product(
     /** Today's price of a gold/silver item; null for other products or when no rate is set. */
     val metalPricing: MetalPricing? = null,
     /** False for cooked food and services, which sell without counting stock. */
-    val trackStock: Boolean = true
+    val trackStock: Boolean = true,
+    /** Each piece is sold with its IMEI / serial number. */
+    val trackSerial: Boolean = false,
+    /** Months of warranty from the day of sale; null for none. */
+    val warrantyMonths: Int? = null,
+    val size: String? = null,
+    val color: String? = null,
+    /** Shared by all sizes and colors of one design. */
+    val variantGroup: String? = null,
+    /** Price for trade buyers; null when [sellingPrice] applies to everyone. */
+    val wholesalePrice: Double? = null
 ) {
     /** What the item sells for now. Use this, not [sellingPrice], wherever a price is shown or charged. */
     val currentPrice: Double get() = metalPricing?.total?.toDouble() ?: sellingPrice
+
+    /** [currentPrice], or the wholesale price for a trade buyer when the product has one. */
+    fun priceFor(wholesale: Boolean): Double =
+        if (wholesale && metalPricing == null) wholesalePrice ?: currentPrice else currentPrice
 }
+
+/** Wholesale price sent when a product is saved; a null [price] removes it. */
+data class ProductWholesaleChange(val price: Double?)
+
+/** IMEI/serial and warranty settings sent when a product is saved. */
+data class ProductSerialFields(val trackSerial: Boolean, val warrantyMonths: Int?)
 
 /** Pharmacy fields sent when a product is saved. */
 data class ProductPharmacyFields(

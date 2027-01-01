@@ -205,6 +205,14 @@ fun ReceiptScreen(
                                     modifier = Modifier.fillMaxWidth()
                                 )
                             }
+                            if (item.serials.isNotEmpty()) {
+                                Text(
+                                    text = "IMEI/SN: ${item.serials.joinToString(", ")}" +
+                                        (item.warrantyMonths?.let { "\nওয়ারেন্টি $it মাস" } ?: ""),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    modifier = Modifier.fillMaxWidth()
+                                )
+                            }
                             Spacer(modifier = Modifier.height(4.dp))
                         }
 
