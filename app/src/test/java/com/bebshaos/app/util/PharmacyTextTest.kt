@@ -33,6 +33,7 @@ class PharmacyTextTest {
     fun `plain number without packs or with fractions`() {
         assertEquals("123 পিস", PharmacyText.formatPackQuantity(123.0, emptyList(), "pcs"))
         assertEquals("2.5 kg", PharmacyText.formatPackQuantity(2.5, packs, "kg"))
+        assertEquals("1 বক্স + 2.5 kg", PharmacyText.formatPackQuantity(102.5, packs, "kg"))
         assertEquals("0 পিস", PharmacyText.formatPackQuantity(0.0, packs, null))
     }
 

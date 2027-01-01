@@ -50,6 +50,13 @@ class EscPosReceiptFormatterTest {
     )
 
     @Test
+    fun `loose goods print their weight and the whole price`() {
+        val sale = sampleSale.copy(items = listOf(sampleSale.items[0].copy(productName = "Rice", quantity = 1.5, unitPrice = BigDecimal("130.00"), unit = "KG")))
+        val text = String(EscPosReceiptFormatter.formatReceipt(sale, "Shop", PrinterPaperWidth.WIDTH_58MM), Charsets.UTF_8)
+        assertTrue(text, text.contains("1.5 KG x ৳130.00"))
+    }
+
+    @Test
     fun `formats receipt for 58mm printer with appropriate characters and cut commands`() {
         val bytes = EscPosReceiptFormatter.formatReceipt(
             sale = sampleSale,

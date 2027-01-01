@@ -100,4 +100,22 @@ class PosCartTest {
         // Grand total cannot go negative, clamped to 0.00
         assertEquals(BigDecimal("0.00"), cart.grandTotal)
     }
+
+    @Test
+    fun `loose goods add up exactly and a full payment is left to the server`() {
+        val rice = createProduct(price = 85.5).copy(unit = "KG")
+        // 1.333 x 85.50 = 113.9715
+        val cart = PosCart(items = listOf(CartItem(rice, BigDecimal("1.333"), BigDecimal("85.50"))))
+        assertEquals(BigDecimal("113.97"), cart.grandTotal)
+        assertEquals(BigDecimal("0.00"), cart.dueAmount)
+        assertEquals(null, cart.paidAmountToSend)
+
+        val credit = cart.copy(paymentOption = PaymentOption.CREDIT, customPaidAmount = BigDecimal("50"))
+        assertEquals(BigDecimal("63.97"), credit.dueAmount)
+        assertEquals(BigDecimal("50.00"), credit.paidAmountToSend)
+
+        // Two lines of 0.005 each make one paisa, not two
+        val small = PosCart(items = listOf("a", "b").map { CartItem(rice.copy(id = it), BigDecimal("0.001"), BigDecimal("5")) })
+        assertEquals(BigDecimal("0.01"), small.grandTotal)
+    }
 }

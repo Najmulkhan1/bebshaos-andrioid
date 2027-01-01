@@ -297,7 +297,7 @@ private fun ProductItemCardView(
     stockQuantity: Double,
     onEditClick: () -> Unit
 ) {
-    val stockText = if (stockQuantity % 1.0 == 0.0) stockQuantity.toLong().toString() else stockQuantity.toString()
+    val stockText = if (stockQuantity.isInfinite()) "" else com.bebshaos.app.util.Quantities.text(stockQuantity)
     val priceFormatted = NumberFormat.getNumberInstance(Locale.US).format(product.currentPrice)
     val (stockLabel, stockTone) = when {
         !product.trackStock -> "স্টক লাগে না" to BsTone.Neutral

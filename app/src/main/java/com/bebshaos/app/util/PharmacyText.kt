@@ -49,21 +49,21 @@ object PharmacyText {
         else -> unit
     }
 
-    /** 123 with packs (পাতা 10, বক্স 100) -> "1 বক্স + 2 পাতা + 3 পিস". Plain number when there are no packs. */
+    /** 123 with packs (পাতা 10, বক্স 100) -> "1 বক্স + 2 পাতা + 3 পিস". A fraction stays with the base unit: "1 বস্তা + 2.5 kg". Plain number when there are no packs. */
     fun formatPackQuantity(quantity: Double, packs: List<ProductPack>, unit: String?): String {
         val base = baseUnitLabel(unit)
-        val plain = BigDecimal.valueOf(quantity).stripTrailingZeros().toPlainString()
-        if (packs.isEmpty() || quantity <= 0 || quantity % 1.0 != 0.0) return "$plain $base"
-        var rest = quantity.toLong()
+        val plain = Quantities.text(quantity)
+        if (packs.isEmpty() || quantity <= 0) return "$plain $base"
+        var rest = BigDecimal(Quantities.text(quantity))
         val parts = mutableListOf<String>()
         for (pack in packs.sortedByDescending { it.factor }) {
-            val n = rest / pack.factor
-            if (n > 0) {
-                parts += "$n ${pack.name}"
-                rest -= n * pack.factor
+            val n = rest.divideToIntegralValue(BigDecimal(pack.factor))
+            if (n.signum() > 0) {
+                parts += "${Quantities.text(n)} ${pack.name}"
+                rest -= n * BigDecimal(pack.factor)
             }
         }
-        if (rest > 0 || parts.isEmpty()) parts += "$rest $base"
+        if (rest.signum() > 0 || parts.isEmpty()) parts += "${Quantities.text(rest)} $base"
         return parts.joinToString(" + ")
     }
 }

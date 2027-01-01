@@ -106,6 +106,15 @@ class ScreenPicturesTest {
     }
     @Test fun pos() = drawScreen("pos") { PosScreen(pos(PosCart(listOf(CartItem(products[0], 2, bd("1950"))))), {}, {}) }
 
+    @Test fun posCartLoose() = drawScreen("pos_cart_loose") {
+        val rice = products[0].copy(unit = "KG", sellingPrice = 72.0)
+        androidx.compose.foundation.layout.Column {
+            listOf(CartItem(rice, bd("12.125"), bd("72")), CartItem(products[1], 2, bd("885"))).forEach {
+                com.bebshaos.app.ui.pos.CartItemWebRow(it, 48.5, {}, {}, {}, {}, {})
+            }
+        }
+    }
+
     @Test fun products() {
         val vm = mockk<ProductViewModel>(relaxed = true) {
             every { uiState } returns MutableStateFlow(ProductUiState(stockByProductId = stock)); every { products } returns MutableStateFlow(this@ScreenPicturesTest.products)

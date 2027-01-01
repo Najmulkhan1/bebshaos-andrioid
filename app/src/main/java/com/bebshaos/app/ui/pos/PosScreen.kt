@@ -95,6 +95,10 @@ import com.bebshaos.app.ui.theme.BsTopBar
 import com.bebshaos.app.ui.theme.BsType
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import com.bebshaos.app.util.Quantities
 import java.math.BigDecimal
 import java.math.RoundingMode
 import java.text.NumberFormat
@@ -171,7 +175,7 @@ fun PosScreen(
         else availableProducts.filter { it.categoryName == selectedCategoryFilter }
     }
 
-    val totalItemsCount = uiState.cart.items.sumOf { it.quantity }
+    val totalItemsCount = uiState.cart.itemCount
     val numberFormat = NumberFormat.getNumberInstance(Locale.US)
     val grandTotalStr = numberFormat.format(uiState.cart.grandTotal)
 
@@ -368,7 +372,7 @@ private fun CatalogView(
         else filteredProducts.sortedByDescending { it.name }
     }
 
-    val totalItemsCount = uiState.cart.items.sumOf { it.quantity }
+    val totalItemsCount = uiState.cart.itemCount
     val numberFormat = NumberFormat.getNumberInstance(Locale.US)
     val grandTotalStr = numberFormat.format(uiState.cart.grandTotal)
 
@@ -661,7 +665,7 @@ private fun CatalogView(
 
 /** Stock state shared by list and grid items: one label, one tone. */
 private fun stockBadge(stockQuantity: Double, minStock: Double, unit: String): Pair<String, BsTone> {
-    val qty = if (stockQuantity % 1.0 == 0.0) "${stockQuantity.toInt()}" else "$stockQuantity"
+    val qty = if (stockQuantity == Double.POSITIVE_INFINITY) "" else Quantities.text(stockQuantity)
     return when {
         stockQuantity == Double.POSITIVE_INFINITY -> "স্টক লাগে না" to BsTone.Neutral
         stockQuantity <= 0 -> "স্টক শেষ" to BsTone.Danger
@@ -874,7 +878,7 @@ private fun CartReviewView(
     onPaidAmountChange: (String) -> Unit,
     selectedPaymentMethod: String,
     onSelectPaymentMethod: (String) -> Unit,
-    onUpdateQuantity: (String, Int) -> Unit,
+    onUpdateQuantity: (String, BigDecimal) -> Unit,
     onUpdatePrice: (String, BigDecimal) -> Unit,
     onRemoveItem: (String) -> Unit,
     onClearCart: () -> Unit,
@@ -884,7 +888,7 @@ private fun CartReviewView(
     onCompleteSale: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val totalItemsCount = uiState.cart.items.sumOf { it.quantity }
+    val totalItemsCount = uiState.cart.itemCount
     val numberFormat = NumberFormat.getNumberInstance(Locale.US).apply {
         minimumFractionDigits = 2
         maximumFractionDigits = 2
@@ -1069,15 +1073,16 @@ private fun CartReviewView(
                 } else {
                     uiState.cart.items.forEachIndexed { index, item ->
                         if (index > 0) BsDivider()
-                        val maxStock = if (item.product.trackStock) uiState.stockMap[item.product.id]?.toInt() else null
+                        val maxStock = if (item.product.trackStock) uiState.stockMap[item.product.id] else null
                         CartItemWebRow(
                             item = item,
                             maxStock = maxStock,
                             onUpdatePrice = { onUpdatePrice(item.product.id, it) },
-                            onIncrement = { onUpdateQuantity(item.product.id, item.quantity + 1) },
-                            onDecrement = { onUpdateQuantity(item.product.id, item.quantity - 1) },
+                            onIncrement = { onUpdateQuantity(item.product.id, item.quantity + BigDecimal.ONE) },
+                            onSetQuantity = { onUpdateQuantity(item.product.id, it) },
+                            onDecrement = { onUpdateQuantity(item.product.id, item.quantity - BigDecimal.ONE) },
                             onDelete = { onRemoveItem(item.product.id) },
-                            onAddPack = { step -> onUpdateQuantity(item.product.id, item.quantity + step) }
+                            onAddPack = { step -> onUpdateQuantity(item.product.id, item.quantity + BigDecimal(step)) }
                         )
                     }
                 }
@@ -1195,11 +1200,12 @@ private fun TotalLine(label: String, value: String, valueColor: Color = TextMute
 // COMPONENT: one cart line — name, pack breakdown, rate, qty stepper, total
 // ─────────────────────────────────────────────────────────────────────────────
 @Composable
-private fun CartItemWebRow(
+internal fun CartItemWebRow(
     item: CartItem,
-    maxStock: Int?,
+    maxStock: Double?,
     onUpdatePrice: (BigDecimal) -> Unit,
     onIncrement: () -> Unit,
+    onSetQuantity: (BigDecimal) -> Unit,
     onDecrement: () -> Unit,
     onDelete: () -> Unit,
     onAddPack: (Int) -> Unit = {}
@@ -1231,7 +1237,7 @@ private fun CartItemWebRow(
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
-                    text = listOfNotNull(item.product.sku?.takeIf { it.isNotBlank() }, maxStock?.let { "স্টক $it" }).joinToString(" · "),
+                    text = listOfNotNull(item.product.sku?.takeIf { it.isNotBlank() }, maxStock?.let { "স্টক ${Quantities.text(it)} ${item.product.unit}" }).joinToString(" · "),
                     style = MaterialTheme.typography.bodySmall,
                     color = TextMuted
                 )
@@ -1308,13 +1314,7 @@ private fun CartItemWebRow(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 StepperButton(icon = Icons.Outlined.Remove, description = "কমান", onClick = onDecrement)
-                Text(
-                    text = "${item.quantity}",
-                    style = BsType.Amount.copy(fontSize = 15.sp),
-                    color = TextDark,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.width(40.dp)
-                )
+                QuantityBox(item, onSetQuantity)
                 StepperButton(icon = Icons.Outlined.Add, description = "বাড়ান", onClick = onIncrement)
             }
 
@@ -1341,6 +1341,33 @@ private fun StepperButton(icon: androidx.compose.ui.graphics.vector.ImageVector,
     ) {
         Icon(icon, contentDescription = description, tint = TextDark, modifier = Modifier.size(18.dp))
     }
+}
+
+/** Typed quantity. An empty or unfinished box keeps the last quantity, and shows it again on leaving. */
+@Composable
+private fun QuantityBox(item: CartItem, onSetQuantity: (BigDecimal) -> Unit) {
+    val measured = Quantities.isMeasured(item.product.unit)
+    var typed by remember(item.product.id) { mutableStateOf<String?>(null) }
+    // The +/- and pack buttons changed it: show their number, not the old text
+    val shown = typed?.takeIf { text -> Quantities.parse(text).let { it == null || it.compareTo(item.quantity) == 0 } }
+        ?: Quantities.text(item.quantity)
+
+    androidx.compose.foundation.text.BasicTextField(
+        value = shown,
+        onValueChange = { raw ->
+            val text = Quantities.clean(raw, measured)
+            typed = text
+            Quantities.parse(text)?.let(onSetQuantity)
+        },
+        keyboardOptions = KeyboardOptions(keyboardType = if (measured) KeyboardType.Decimal else KeyboardType.Number),
+        singleLine = true,
+        textStyle = BsType.Amount.copy(fontSize = 15.sp, color = TextDark, textAlign = TextAlign.Center),
+        cursorBrush = androidx.compose.ui.graphics.SolidColor(BrandTerracotta),
+        modifier = Modifier
+            .width(if (measured) 56.dp else 40.dp)
+            .onFocusChanged { if (!it.isFocused) typed = null }
+            .semantics { contentDescription = "পরিমাণ" }
+    )
 }
 
 @Composable

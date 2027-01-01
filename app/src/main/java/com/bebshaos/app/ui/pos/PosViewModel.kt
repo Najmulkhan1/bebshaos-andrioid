@@ -25,6 +25,7 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import com.bebshaos.app.util.Quantities
 import java.math.BigDecimal
 import java.util.UUID
 
@@ -190,13 +191,13 @@ class PosViewModel(
             val existingIndex = current.cart.items.indexOfFirst { it.product.id == product.id }
             val updatedItems = if (existingIndex >= 0) {
                 current.cart.items.mapIndexed { index, item ->
-                    if (index == existingIndex) item.copy(quantity = item.quantity + step)
+                    if (index == existingIndex) item.copy(quantity = item.quantity + BigDecimal(step))
                     else item
                 }
             } else {
                 current.cart.items + CartItem(
                     product = product,
-                    quantity = step,
+                    quantity = firstQuantity(product, step, current.stockMap[product.id]),
                     unitPrice = product.metalPricing?.total ?: BigDecimal.valueOf(product.sellingPrice),
                     taxRate = BigDecimal.valueOf(product.taxRate)
                 )
@@ -205,9 +206,15 @@ class PosViewModel(
         }
     }
 
-    fun updateItemQuantity(productId: String, newQuantity: Int) {
+    /** Less than 1 kg left: one tap takes what there is. */
+    private fun firstQuantity(product: Product, step: Int, stock: Double?): BigDecimal {
+        val takesRest = step == 1 && product.trackStock && Quantities.isMeasured(product.unit) && stock != null && stock > 0 && stock < 1
+        return if (takesRest) BigDecimal.valueOf(Quantities.round(stock!!)) else BigDecimal(step)
+    }
+
+    fun updateItemQuantity(productId: String, newQuantity: BigDecimal) {
         _uiState.update { current ->
-            val updatedItems = if (newQuantity <= 0) {
+            val updatedItems = if (newQuantity.signum() <= 0) {
                 current.cart.items.filterNot { it.product.id == productId }
             } else {
                 current.cart.items.map { item ->
@@ -220,7 +227,7 @@ class PosViewModel(
     }
 
     fun removeItemFromCart(productId: String) {
-        updateItemQuantity(productId, 0)
+        updateItemQuantity(productId, BigDecimal.ZERO)
     }
 
     fun setPaymentOption(option: PaymentOption) {

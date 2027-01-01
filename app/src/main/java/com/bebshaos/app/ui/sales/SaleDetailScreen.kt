@@ -89,8 +89,8 @@ fun SaleDetailScreen(
                             Text(line.productName, fontWeight = FontWeight.SemiBold)
                             Row {
                                 Text(
-                                    "${line.quantity} × ${formatTaka(line.unitPrice)}" +
-                                        if (line.returnedQuantity > 0) "  (ফেরত ${line.returnedQuantity})" else "",
+                                    "${com.bebshaos.app.util.Quantities.text(line.quantity)} × ${formatTaka(line.unitPrice)}" +
+                                        if (line.returnedQuantity > 0) "  (ফেরত ${com.bebshaos.app.util.Quantities.text(line.returnedQuantity)})" else "",
                                     fontSize = 13.sp,
                                     modifier = Modifier.weight(1f)
                                 )
@@ -151,7 +151,7 @@ fun SaleDetailScreen(
                     sale.lines.filter { it.returnableQuantity > 0 }.forEach { line ->
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(
-                                "${line.productName}\nসর্বোচ্চ ${line.returnableQuantity}",
+                                "${line.productName}\nসর্বোচ্চ ${com.bebshaos.app.util.Quantities.text(line.returnableQuantity)}",
                                 fontSize = 13.sp,
                                 modifier = Modifier.weight(1f)
                             )

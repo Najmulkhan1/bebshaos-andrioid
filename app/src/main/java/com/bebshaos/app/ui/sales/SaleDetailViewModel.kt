@@ -96,7 +96,7 @@ class SaleDetailViewModel(
                 ?: return Result.failure(IllegalArgumentException("${line.productName}: সঠিক সংখ্যা লিখুন"))
             if (qty < 0) return Result.failure(IllegalArgumentException("${line.productName}: পরিমাণ ঋণাত্মক হতে পারে না"))
             if (qty > line.returnableQuantity) {
-                return Result.failure(IllegalArgumentException("${line.productName}: সর্বোচ্চ ${line.returnableQuantity} ফেরত নেওয়া যাবে"))
+                return Result.failure(IllegalArgumentException("${line.productName}: সর্বোচ্চ ${com.bebshaos.app.util.Quantities.text(line.returnableQuantity)} ফেরত নেওয়া যাবে"))
             }
             if (qty > 0) parsed[line.saleItemId] = qty
         }

@@ -83,7 +83,7 @@ fun StockOperationsScreen(viewModel: StockOperationsViewModel, onNavigateBack: (
                 SectionCard(title = "তালিকা") {
                     state.lines.forEach { line ->
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text("${line.productName} — ${line.quantity}", modifier = Modifier.weight(1f))
+                            Text("${line.productName} — ${com.bebshaos.app.util.Quantities.text(line.quantity)}", modifier = Modifier.weight(1f))
                             IconButton(onClick = { viewModel.removeLine(line.productId) }) {
                                 Icon(Icons.Outlined.Close, contentDescription = "সরান")
                             }

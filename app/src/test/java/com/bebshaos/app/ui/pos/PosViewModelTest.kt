@@ -115,9 +115,38 @@ class PosViewModelTest {
 
         val state = viewModel.uiState.value
         assertEquals(1, state.cart.items.size)
-        assertEquals(2, state.cart.items.first().quantity)
+        assertEquals(BigDecimal(2), state.cart.items.first().quantity)
         assertEquals(BigDecimal("260.00"), state.cart.subtotal)
         assertEquals(BigDecimal("260.00"), state.cart.grandTotal)
+    }
+
+    @Test
+    fun `a loose quantity is charged by weight and counts as one item`() = runTest(testDispatcher) {
+        val viewModel = PosViewModel(masterDataRepository, salesRepository, secureStorage)
+        advanceUntilIdle()
+
+        viewModel.addProductToCart(sampleProduct)
+        viewModel.updateItemQuantity("p-1", BigDecimal("0.25"))
+        assertEquals(BigDecimal("32.50"), viewModel.uiState.value.cart.grandTotal)
+
+        viewModel.addProductToCart(sampleProduct)
+        assertEquals(BigDecimal("162.50"), viewModel.uiState.value.cart.grandTotal)
+        assertEquals(1, viewModel.uiState.value.cart.itemCount)
+
+        viewModel.updateItemQuantity("p-1", BigDecimal.ZERO)
+        assertTrue(viewModel.uiState.value.cart.items.isEmpty())
+    }
+
+    @Test
+    fun `one tap takes the rest when less than one kg is left`() = runTest(testDispatcher) {
+        coEvery { masterDataRepository.getInventory("org-1", any()) } returns Result.success(
+            listOf(mockk(relaxed = true) { every { productId } returns "p-1"; every { quantity } returns 0.4 })
+        )
+        val viewModel = PosViewModel(masterDataRepository, salesRepository, secureStorage)
+        advanceUntilIdle()
+
+        viewModel.addProductToCart(sampleProduct)
+        assertEquals(0, BigDecimal("0.4").compareTo(viewModel.uiState.value.cart.items.single().quantity))
     }
 
     @Test

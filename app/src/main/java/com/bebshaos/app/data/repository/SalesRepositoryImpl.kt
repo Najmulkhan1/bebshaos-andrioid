@@ -166,7 +166,7 @@ class SalesRepositoryImpl(
             items = itemsDto,
             discountAmount = cart.overallDiscount.toDouble(),
             taxAmount = cart.overallTax.toDouble(),
-            paidAmount = cart.effectivePaidAmount.toDouble(),
+            paidAmount = cart.paidAmountToSend?.toDouble(),
             note = cart.note,
             idempotencyKey = idempotencyKey
         )
@@ -266,9 +266,10 @@ class SalesRepositoryImpl(
                 try {
                     val req = json.decodeFromString<CreateSaleRequestDto>(syncOp.payloadJson)
                     val offlineNumber = "OFFLINE-${(syncOp.createdAt % 1_000_000)}"
-                    val dueAmount = BigDecimal.valueOf(
-                        req.items.sumOf { it.quantity * (it.unitPrice ?: 0.0) } - (req.discountAmount ?: 0.0) + (req.taxAmount ?: 0.0) - (req.paidAmount ?: 0.0)
-                    ).max(BigDecimal.ZERO).setScale(2, RoundingMode.HALF_UP)
+                    val total = req.items.sumOf { it.quantity * (it.unitPrice ?: 0.0) } - (req.discountAmount ?: 0.0) + (req.taxAmount ?: 0.0)
+                    // No paid amount means the sale was paid in full
+                    val paid = req.paidAmount ?: total
+                    val dueAmount = BigDecimal.valueOf(total - paid).max(BigDecimal.ZERO).setScale(2, RoundingMode.HALF_UP)
                     val record = SaleRecord(
                         id = syncOp.clientId ?: syncOp.operationId,
                         organizationId = syncOp.organizationId,
@@ -284,10 +285,8 @@ class SalesRepositoryImpl(
                         subtotal = BigDecimal.valueOf(req.items.sumOf { it.quantity * (it.unitPrice ?: 0.0) }).setScale(2, RoundingMode.HALF_UP),
                         discountAmount = BigDecimal.valueOf(req.discountAmount ?: 0.0).setScale(2, RoundingMode.HALF_UP),
                         taxAmount = BigDecimal.valueOf(req.taxAmount ?: 0.0).setScale(2, RoundingMode.HALF_UP),
-                        totalAmount = BigDecimal.valueOf(
-                            req.items.sumOf { it.quantity * (it.unitPrice ?: 0.0) } - (req.discountAmount ?: 0.0) + (req.taxAmount ?: 0.0)
-                        ).setScale(2, RoundingMode.HALF_UP),
-                        paidAmount = BigDecimal.valueOf(req.paidAmount ?: 0.0).setScale(2, RoundingMode.HALF_UP),
+                        totalAmount = BigDecimal.valueOf(total).setScale(2, RoundingMode.HALF_UP),
+                        paidAmount = BigDecimal.valueOf(paid).setScale(2, RoundingMode.HALF_UP),
                         dueAmount = dueAmount,
                         note = req.note,
                         items = req.items.map { item ->
