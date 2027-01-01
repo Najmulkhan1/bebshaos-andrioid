@@ -119,6 +119,14 @@ class AppContainer(private val context: Context) {
         )
     }
 
+    val shopTypeRepository: com.bebshaos.app.domain.repository.ShopTypeRepository by lazy {
+        com.bebshaos.app.data.repository.ShopTypeRepositoryImpl(
+            api = retrofit.create(com.bebshaos.app.data.remote.api.ShopTypeApiService::class.java),
+            salesApi = salesApiService,
+            productDao = database.productDao()
+        )
+    }
+
     val salesApiService: com.bebshaos.app.data.remote.api.SalesApiService by lazy {
         retrofit.create(com.bebshaos.app.data.remote.api.SalesApiService::class.java)
     }

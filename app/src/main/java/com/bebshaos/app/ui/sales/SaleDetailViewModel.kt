@@ -24,6 +24,8 @@ data class SaleDetailUiState(
     val isReturnDialogVisible: Boolean = false,
     /** saleItemId → quantity text typed by the user. */
     val returnQuantities: Map<String, String> = emptyMap(),
+    /** saleItemId to the IMEI / serial numbers ticked as coming back. */
+    val returnSerials: Map<String, List<String>> = emptyMap(),
     val settlement: ReturnSettlement = ReturnSettlement.CASH_REFUND,
     val returnError: String? = null
 )
@@ -74,13 +76,24 @@ class SaleDetailViewModel(
 
     fun showReturnDialog() = _uiState.update {
         val default = if (it.sale?.customerId != null) ReturnSettlement.KHATA_CREDIT else ReturnSettlement.CASH_REFUND
-        it.copy(isReturnDialogVisible = true, returnQuantities = emptyMap(), returnError = null, settlement = default)
+        it.copy(isReturnDialogVisible = true, returnQuantities = emptyMap(), returnSerials = emptyMap(), returnError = null, settlement = default)
     }
 
     fun dismissReturnDialog() = _uiState.update { it.copy(isReturnDialogVisible = false, returnError = null) }
 
     fun onReturnQuantityChange(saleItemId: String, text: String) = _uiState.update {
         it.copy(returnQuantities = it.returnQuantities + (saleItemId to text), returnError = null)
+    }
+
+    /** Ticks a piece; the quantity follows the number of ticked pieces. */
+    fun toggleReturnSerial(saleItemId: String, serial: String) = _uiState.update {
+        val old = it.returnSerials[saleItemId].orEmpty()
+        val picked = if (serial in old) old - serial else old + serial
+        it.copy(
+            returnSerials = it.returnSerials + (saleItemId to picked),
+            returnQuantities = it.returnQuantities + (saleItemId to if (picked.isEmpty()) "" else picked.size.toString()),
+            returnError = null
+        )
     }
 
     fun onSettlementChange(settlement: ReturnSettlement) = _uiState.update { it.copy(settlement = settlement) }
@@ -113,7 +126,7 @@ class SaleDetailViewModel(
         }
         _uiState.update { it.copy(isWorking = true, returnError = null) }
         viewModelScope.launch {
-            operationsRepository.returnSaleItems(orgId, saleId, quantities, state.settlement, reason, newIdempotencyKey())
+            operationsRepository.returnSaleItems(orgId, saleId, quantities, state.settlement, reason, newIdempotencyKey(), state.returnSerials)
                 .onSuccess { result ->
                     _uiState.update {
                         it.copy(

@@ -118,6 +118,8 @@ fun ProductListScreen(
     onNavigateToInventory: () -> Unit = {},
     onNavigateToReports: () -> Unit = {},
     onNavigateToMore: () -> Unit = {},
+    /** Opens the size/color form, for a new design or for the given product's design. */
+    onOpenVariants: (String?) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val products by viewModel.products.collectAsStateWithLifecycle()
@@ -160,6 +162,9 @@ fun ProductListScreen(
             onPharmacyChange = viewModel::onPharmacyFormChanged,
             onJewelleryChange = viewModel::onJewelleryFormChanged,
             onCountStockChange = viewModel::onCountStockChanged,
+            onSerialChange = viewModel::onSerialChanged,
+            onAddVariants = { uiState.editingProductId?.let(onOpenVariants) },
+            canAddVariants = products.any { it.id == uiState.editingProductId && it.variantGroup != null },
             onSave = viewModel::saveProduct,
             onDismiss = viewModel::dismissAddProductDialog
         )
@@ -247,6 +252,8 @@ fun ProductListScreen(
                 StockFilterPill("স্টকে আছে · $inStock", selectedStockTab == "স্টকে আছে") { selectedStockTab = "স্টকে আছে" }
                 StockFilterPill("স্টক শেষ · $outStock", selectedStockTab == "স্টক শেষ") { selectedStockTab = "স্টক শেষ" }
             }
+
+            if (uiState.isClothing) BsSecondaryButton("সাইজ ও রংসহ পণ্য যোগ করুন", { onOpenVariants(null) }, Modifier.fillMaxWidth().padding(bottom = 12.dp))
 
             uiState.errorMessage?.let { msg ->
                 ErrorBanner(
@@ -431,6 +438,9 @@ private fun AddProductPage(
     onPharmacyChange: ((PharmacyForm) -> PharmacyForm) -> Unit = {},
     onJewelleryChange: ((JewelleryForm) -> JewelleryForm) -> Unit = {},
     onCountStockChange: (Boolean) -> Unit = {},
+    onSerialChange: (Boolean, String) -> Unit = { _, _ -> },
+    onAddVariants: () -> Unit = {},
+    canAddVariants: Boolean = false,
     onSave: () -> Unit,
     onDismiss: () -> Unit
 ) {
@@ -682,6 +692,26 @@ private fun AddProductPage(
                     )
                 }
             }
+
+            if (uiState.showSerialSection) {
+                FormSection(title = "IMEI ও ওয়ারেন্টি") {
+                    SwitchRow(
+                        title = "IMEI / সিরিয়াল নম্বর রাখুন",
+                        subtitle = "বিক্রির সময় প্রতিটির নম্বর দিতে হবে, রসিদেও উঠবে।",
+                        checked = uiState.trackSerial,
+                        onCheckedChange = { onSerialChange(it, uiState.warrantyMonths) }
+                    )
+                    BsTextField(
+                        value = uiState.warrantyMonths,
+                        onValueChange = { onSerialChange(uiState.trackSerial, it) },
+                        label = "ওয়ারেন্টি (মাস)",
+                        placeholder = "না থাকলে খালি রাখুন",
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
+                    )
+                }
+            }
+
+            if (canAddVariants) BsSecondaryButton("এই ডিজাইনে আরও সাইজ বা রং", onAddVariants, Modifier.fillMaxWidth())
 
             if (uiState.showPharmacySection) {
                 PharmacyProductSection(

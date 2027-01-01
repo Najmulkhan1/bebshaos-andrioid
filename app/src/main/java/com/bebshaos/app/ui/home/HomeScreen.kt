@@ -30,6 +30,9 @@ import androidx.compose.material.icons.automirrored.outlined.ExitToApp
 import androidx.compose.material.icons.automirrored.outlined.Logout
 import androidx.compose.material.icons.automirrored.outlined.MenuBook
 import androidx.compose.material.icons.automirrored.outlined.ReceiptLong
+import androidx.compose.material.icons.outlined.Checkroom
+import androidx.compose.material.icons.outlined.LocalGasStation
+import androidx.compose.material.icons.outlined.PhoneAndroid
 import androidx.compose.material.icons.outlined.AccountBalance
 import androidx.compose.material.icons.outlined.AccountBalanceWallet
 import androidx.compose.material.icons.outlined.AccountTree
@@ -290,7 +293,10 @@ fun HomeScreen(
                         onCheckForUpdates = onCheckForUpdates,
                         isPharmacy = uiState.activeOrganization?.isPharmacy == true,
                         isJewellery = uiState.activeOrganization?.isJewellery == true,
-                        isRestaurant = uiState.activeOrganization?.isRestaurant == true
+                        isRestaurant = uiState.activeOrganization?.isRestaurant == true,
+                        isElectronics = uiState.activeOrganization?.isElectronics == true,
+                        isClothing = uiState.activeOrganization?.isClothing == true,
+                        isFuelStation = uiState.activeOrganization?.isFuelStation == true
                     )
                 }
                 else -> {
@@ -580,13 +586,18 @@ private fun HomeScreenContent(
         BsCard(contentPadding = PaddingValues(vertical = BsSpacing.md, horizontal = BsSpacing.xs)) {
             // A restaurant opens its tables and kitchen all day, so they take two of the eight tiles.
             val isRestaurant = uiState.activeOrganization?.isRestaurant == true
+            val isFuelStation = uiState.activeOrganization?.isFuelStation == true
+            val isElectronics = uiState.activeOrganization?.isElectronics == true
             val actions = listOfNotNull(
                 if (isRestaurant) Triple("টেবিল", Icons.Outlined.TableRestaurant) { onNavigateToRoute(com.bebshaos.app.ui.navigation.Screen.Restaurant.route) } else null,
                 if (isRestaurant) Triple("রান্নাঘর", Icons.Outlined.SoupKitchen) { onNavigateToRoute(com.bebshaos.app.ui.navigation.Screen.Kitchen.route) } else null,
+                if (isFuelStation) Triple("ফুয়েল শিফট", Icons.Outlined.LocalGasStation) { onNavigateToRoute(com.bebshaos.app.ui.navigation.Screen.Fuel.route) } else null,
+                if (isElectronics) Triple("IMEI খুঁজুন", Icons.Outlined.PhoneAndroid) { onNavigateToRoute(com.bebshaos.app.ui.navigation.Screen.Serials.route) } else null,
                 Triple("পণ্য", Icons.Outlined.Inventory2, onNavigateToProducts),
                 Triple("গ্রাহক", Icons.Outlined.Group, onNavigateToCustomers),
                 if (isRestaurant) null else Triple("সরবরাহকারী", Icons.Outlined.LocalShipping, onNavigateToSuppliers),
-                if (isRestaurant) null else Triple("খাতা", Icons.AutoMirrored.Outlined.MenuBook, onNavigateToCustomers),
+                // The same customer list as গ্রাহক, so it gives way when a shop type takes a tile
+                if (isRestaurant || isFuelStation || isElectronics) null else Triple("খাতা", Icons.AutoMirrored.Outlined.MenuBook, onNavigateToCustomers),
                 Triple("খরচ", Icons.Outlined.AccountBalanceWallet, onNavigateToExpenses),
                 Triple("বিক্রির তালিকা", Icons.AutoMirrored.Outlined.ReceiptLong, onNavigateToSales),
                 Triple("রিপোর্ট", Icons.Outlined.BarChart, onNavigateToReports),
@@ -691,13 +702,19 @@ private fun MenuScreenContent(
     onCheckForUpdates: () -> Unit = {},
     isPharmacy: Boolean = false,
     isJewellery: Boolean = false,
-    isRestaurant: Boolean = false
+    isRestaurant: Boolean = false,
+    isElectronics: Boolean = false,
+    isClothing: Boolean = false,
+    isFuelStation: Boolean = false
 ) {
     val groups: List<Pair<String, List<MenuEntry>>> = listOf(
         "বিক্রি ও পণ্য" to listOfNotNull(
             MenuEntry("বিক্রি (POS)", "দ্রুত বিক্রি করুন", Icons.Outlined.ShoppingCart, onNavigateToPos),
             if (isRestaurant) MenuEntry("টেবিল ও অর্ডার", "অর্ডার নিন ও বিল করুন", Icons.Outlined.TableRestaurant) { onNavigateToRoute(com.bebshaos.app.ui.navigation.Screen.Restaurant.route) } else null,
             if (isRestaurant) MenuEntry("রান্নাঘর", "কী রান্না বাকি দেখুন", Icons.Outlined.SoupKitchen) { onNavigateToRoute(com.bebshaos.app.ui.navigation.Screen.Kitchen.route) } else null,
+            if (isFuelStation) MenuEntry("ফুয়েল শিফট ও মিটার", "নজল, ট্যাংক ও নগদের হিসাব", Icons.Outlined.LocalGasStation) { onNavigateToRoute(com.bebshaos.app.ui.navigation.Screen.Fuel.route) } else null,
+            if (isElectronics) MenuEntry("IMEI ও ওয়ারেন্টি", "নম্বর দিয়ে বিল ও ওয়ারেন্টি খুঁজুন", Icons.Outlined.PhoneAndroid) { onNavigateToRoute(com.bebshaos.app.ui.navigation.Screen.Serials.route) } else null,
+            if (isClothing) MenuEntry("সাইজ ও রংসহ পণ্য", "একবারে সব সাইজ ও রং তৈরি করুন", Icons.Outlined.Checkroom) { onNavigateToRoute(com.bebshaos.app.ui.navigation.Screen.Variants.createRoute(null)) } else null,
             if (isJewellery) MenuEntry("সোনা-রুপার রেট", "আজকের রেট দিন", Icons.Outlined.Diamond) { onNavigateToRoute(com.bebshaos.app.ui.navigation.Screen.MetalRates.route) } else null,
             MenuEntry("বিক্রির তালিকা", "আগের সব বিক্রি", Icons.AutoMirrored.Outlined.ReceiptLong, onNavigateToSales),
             MenuEntry(if (isPharmacy) "ওষুধ ও পণ্য" else "পণ্য", "পণ্য যোগ ও সম্পাদনা", Icons.Outlined.Inventory2, onNavigateToProducts),

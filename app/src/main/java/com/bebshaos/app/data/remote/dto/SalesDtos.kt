@@ -1,5 +1,7 @@
 package com.bebshaos.app.data.remote.dto
 
+import kotlinx.serialization.EncodeDefault
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -37,13 +39,16 @@ data class CreateBranchRequestDto(
     val isDefault: Boolean = false
 )
 
+@OptIn(ExperimentalSerializationApi::class)
 @Serializable
 data class CreateSaleItemRequestDto(
     val productId: String,
     val quantity: Double,
     val unitPrice: Double? = null,
     val discountAmount: Double? = null,
-    val taxAmount: Double? = null
+    val taxAmount: Double? = null,
+    /** Left out entirely for products without numbers, which older servers would refuse. */
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val serials: List<String>? = null
 )
 
 @Serializable
@@ -77,7 +82,9 @@ data class SaleItemDto(
     val taxAmount: Double = 0.0,
     val lineTotal: Double,
     val product: SaleItemProductDto? = null,
-    val metalDetails: SaleMetalDto? = null
+    val metalDetails: SaleMetalDto? = null,
+    val serials: List<String> = emptyList(),
+    val warrantyMonths: Int? = null
 )
 
 /** Gold/silver details stored with the sale. Amounts are decimal strings, null if no rate was set. */

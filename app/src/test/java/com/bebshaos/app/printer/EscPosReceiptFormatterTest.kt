@@ -91,4 +91,19 @@ class EscPosReceiptFormatterTest {
         assertTrue(text.contains("Grand Total:"))
         assertTrue(text.contains("1025.00"))
     }
+
+    @Test
+    fun `prints every IMEI in full and the warranty, within the paper's width`() {
+        val imeis = listOf("356938035643809", "356938035643817", "SN-" + "A".repeat(50))
+        val phone = SaleRecordItem("p", "Redmi 13C", null, 3.0, BigDecimal("100.00"), BigDecimal("300.00"), "pcs", serials = imeis, warrantyMonths = 12)
+        for (width in PrinterPaperWidth.entries) {
+            val text = String(EscPosReceiptFormatter.formatReceipt(sampleSale.copy(items = listOf(phone)), "Shop", width), Charsets.UTF_8)
+            val lines = text.lines()
+            assertTrue(lines.any { it.trim() == "IMEI/SN: 356938035643809" })
+            assertTrue(lines.any { it.trim() == "IMEI/SN: 356938035643817" })
+            assertTrue(lines.joinToString("") { it.trim() }.contains(imeis.last()))
+            assertTrue(lines.any { it.trim() == "Warranty: 12 months" })
+            assertTrue(lines.filter { "IMEI" in it || "AAA" in it }.all { it.length <= width.charsPerLine })
+        }
+    }
 }

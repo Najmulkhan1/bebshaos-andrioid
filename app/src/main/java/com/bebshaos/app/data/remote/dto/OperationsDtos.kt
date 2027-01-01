@@ -1,6 +1,8 @@
 package com.bebshaos.app.data.remote.dto
 
 import kotlinx.serialization.KSerializer
+import kotlinx.serialization.EncodeDefault
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.descriptors.PrimitiveKind
 import kotlinx.serialization.descriptors.PrimitiveSerialDescriptor
@@ -56,7 +58,8 @@ data class SaleDetailItemDto(
     val returnedQuantity: FlexDouble = 0.0,
     val unitPrice: FlexDouble = 0.0,
     val lineTotal: FlexDouble = 0.0,
-    val product: SaleItemProductDto? = null
+    val product: SaleItemProductDto? = null,
+    val serials: List<String> = emptyList()
 )
 
 @Serializable
@@ -76,8 +79,13 @@ data class SaleDetailDto(
     val branch: SaleBranchDto? = null
 )
 
+@OptIn(ExperimentalSerializationApi::class)
 @Serializable
-data class SaleReturnItemRequestDto(val saleItemId: String, val quantity: Double)
+data class SaleReturnItemRequestDto(
+    val saleItemId: String,
+    val quantity: Double,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val serials: List<String>? = null
+)
 
 @Serializable
 data class CreateSaleReturnRequestDto(

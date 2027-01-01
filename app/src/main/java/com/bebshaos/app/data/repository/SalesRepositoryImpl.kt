@@ -156,7 +156,8 @@ class SalesRepositoryImpl(
                 quantity = item.quantity.toDouble(),
                 unitPrice = item.unitPrice.toDouble(),
                 discountAmount = item.discount.toDouble(),
-                taxAmount = item.lineTax.toDouble()
+                taxAmount = item.lineTax.toDouble(),
+                serials = item.filledSerials.ifEmpty { null }
             )
         }
 
@@ -242,7 +243,9 @@ class SalesRepositoryImpl(
                             unitPrice = item.unitPrice,
                             lineTotal = item.lineTotal,
                             unit = item.product.unit,
-                            metal = item.product.saleMetal()
+                            metal = item.product.saleMetal(),
+                            serials = item.filledSerials,
+                            warrantyMonths = item.product.warrantyMonths
                         )
                     }
                 )
@@ -298,7 +301,8 @@ class SalesRepositoryImpl(
                                 quantity = item.quantity,
                                 unitPrice = BigDecimal.valueOf(item.unitPrice ?: 0.0).setScale(2, RoundingMode.HALF_UP),
                                 lineTotal = BigDecimal.valueOf(item.quantity * (item.unitPrice ?: 0.0)).setScale(2, RoundingMode.HALF_UP),
-                                unit = "pcs"
+                                unit = "pcs",
+                                serials = item.serials.orEmpty()
                             )
                         }
                     )
@@ -405,7 +409,9 @@ class SalesRepositoryImpl(
                             m.metalType, m.metalPurity, m.weightGrams.toBigDecimalOrNull() ?: BigDecimal.ZERO,
                             m.ratePerBhori?.toBigDecimalOrNull(), m.makingCharge?.toBigDecimalOrNull(), m.stonePrice?.toBigDecimalOrNull()
                         )
-                    }
+                    },
+                    serials = item.serials,
+                    warrantyMonths = item.warrantyMonths
                 )
             }
         )

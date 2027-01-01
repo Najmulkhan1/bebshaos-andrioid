@@ -30,6 +30,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.bebshaos.app.ui.components.ChoiceChips
+import com.bebshaos.app.ui.components.ChoiceChipsMulti
+import com.bebshaos.app.ui.theme.BsColors
 import com.bebshaos.app.ui.components.ConfirmActionDialog
 import com.bebshaos.app.ui.components.FormField
 import com.bebshaos.app.ui.components.LabelValueRow
@@ -96,6 +98,7 @@ fun SaleDetailScreen(
                                 )
                                 Text(formatTaka(line.lineTotal), fontWeight = FontWeight.Medium)
                             }
+                            if (line.serials.isNotEmpty()) Text("IMEI/SN: ${line.serials.joinToString(", ")}", fontSize = 12.sp, color = BsColors.InkMuted)
                         }
                     }
                 }
@@ -155,7 +158,7 @@ fun SaleDetailScreen(
                                 fontSize = 13.sp,
                                 modifier = Modifier.weight(1f)
                             )
-                            FormField(
+                            if (line.serials.isEmpty()) FormField(
                                 value = state.returnQuantities[line.saleItemId].orEmpty(),
                                 onValueChange = { viewModel.onReturnQuantityChange(line.saleItemId, it) },
                                 label = "পরিমাণ",
@@ -163,6 +166,12 @@ fun SaleDetailScreen(
                                 modifier = Modifier.width(110.dp)
                             )
                         }
+                        // Sold with numbers: tick the pieces that are coming back
+                        if (line.serials.isNotEmpty()) ChoiceChipsMulti(
+                            options = line.serials,
+                            selected = state.returnSerials[line.saleItemId].orEmpty(),
+                            onToggle = { viewModel.toggleReturnSerial(line.saleItemId, it) }
+                        )
                     }
                     Text("টাকা কীভাবে ফেরত দেবেন", fontWeight = FontWeight.SemiBold)
                     ChoiceChips(

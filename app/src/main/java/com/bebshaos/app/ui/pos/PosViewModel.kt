@@ -219,6 +219,17 @@ class PosViewModel(
         }
     }
 
+    /** Notes the IMEI / serial number of one piece of a product in the cart. */
+    fun updateItemSerial(productId: String, index: Int, text: String) {
+        _uiState.update { current ->
+            val updatedItems = current.cart.items.map { item ->
+                if (item.product.id != productId) item
+                else item.copy(serials = List(maxOf(item.serials.size, index + 1)) { i -> if (i == index) text else item.serials.getOrElse(i) { "" } })
+            }
+            current.copy(cart = current.cart.copy(items = updatedItems), submissionError = null)
+        }
+    }
+
     fun removeItemFromCart(productId: String) {
         updateItemQuantity(productId, 0)
     }
@@ -286,6 +297,17 @@ class PosViewModel(
         val unpriced = state.cart.items.firstOrNull { it.product.metal != null && it.unitPrice.signum() <= 0 }
         if (unpriced != null) {
             _uiState.update { it.copy(submissionError = "\"${unpriced.product.name}\" এর দাম নেই। আজকের রেট দিন, অথবা রেট ঘরে দাম লিখুন।") }
+            return
+        }
+
+        for (item in state.cart.items.filter { it.product.trackSerial }) {
+            val numbers = item.filledSerials
+            val problem = when {
+                numbers.size != item.quantity -> "\"${item.product.name}\" এর প্রতিটির IMEI / সিরিয়াল নম্বর দিন।"
+                numbers.toSet().size != numbers.size -> "\"${item.product.name}\" এ একই IMEI / সিরিয়াল দুইবার লেখা হয়েছে।"
+                else -> null
+            } ?: continue
+            _uiState.update { it.copy(submissionError = problem) }
             return
         }
 

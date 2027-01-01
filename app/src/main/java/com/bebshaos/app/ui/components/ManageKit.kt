@@ -15,6 +15,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
@@ -190,6 +192,15 @@ fun <T> ChoiceChips(
         options.forEach { option ->
             BsChip(label = label(option), selected = option == selected, onClick = { onSelect(option) })
         }
+    }
+}
+
+/** Chips that wrap onto new lines; any number of them can be on. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun ChoiceChipsMulti(options: List<String>, selected: List<String>, onToggle: (String) -> Unit, modifier: Modifier = Modifier) {
+    FlowRow(modifier = modifier, horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        options.forEach { option -> BsChip(label = option, selected = option in selected, onClick = { onToggle(option) }) }
     }
 }
 

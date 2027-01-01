@@ -338,6 +338,10 @@ fun BebshaAppNavigation(
             }
             com.bebshaos.app.ui.product.ProductListScreen(
                 viewModel = productViewModel,
+                onOpenVariants = { productId ->
+                    productViewModel.dismissAddProductDialog()
+                    navController.navigate(Screen.Variants.createRoute(productId))
+                },
                 onNavigateBack = { navController.popBackStack() },
                 onNavigateToHome = {
                     navController.navigate(Screen.Home.route) {
@@ -782,6 +786,43 @@ fun BebshaAppNavigation(
                 )
             )
             com.bebshaos.app.ui.restaurant.KitchenScreen(viewModel = vm, onNavigateBack = { navController.popBackStack() })
+        }
+
+        composable(Screen.Serials.route) {
+            val vm: com.bebshaos.app.ui.shoptype.SerialsViewModel = viewModel(
+                factory = com.bebshaos.app.ui.shoptype.SerialsViewModel.Factory(
+                    appContainer.shopTypeRepository, appContainer.masterDataRepository, appContainer.salesRepository, appContainer.secureStorage
+                )
+            )
+            com.bebshaos.app.ui.shoptype.SerialsScreen(viewModel = vm, onNavigateBack = { navController.popBackStack() })
+        }
+
+        composable(Screen.Fuel.route) {
+            val vm: com.bebshaos.app.ui.shoptype.FuelViewModel = viewModel(
+                factory = com.bebshaos.app.ui.shoptype.FuelViewModel.Factory(
+                    appContainer.shopTypeRepository, appContainer.masterDataRepository, appContainer.salesRepository, appContainer.secureStorage
+                )
+            )
+            com.bebshaos.app.ui.shoptype.FuelScreen(viewModel = vm, onNavigateBack = { navController.popBackStack() })
+        }
+
+        composable(
+            route = Screen.Variants.route,
+            arguments = listOf(
+                androidx.navigation.navArgument("from") {
+                    type = androidx.navigation.NavType.StringType
+                    nullable = true
+                    defaultValue = null
+                }
+            )
+        ) { entry ->
+            val vm: com.bebshaos.app.ui.shoptype.VariantsViewModel = viewModel(
+                factory = com.bebshaos.app.ui.shoptype.VariantsViewModel.Factory(
+                    entry.arguments?.getString("from")?.takeUnless { it.startsWith("{") },
+                    appContainer.shopTypeRepository, appContainer.masterDataRepository, appContainer.salesRepository, appContainer.secureStorage
+                )
+            )
+            com.bebshaos.app.ui.shoptype.VariantsScreen(viewModel = vm, onNavigateBack = { navController.popBackStack() })
         }
 
         composable(Screen.StockOperations.route) {
