@@ -41,6 +41,7 @@ import androidx.compose.material.icons.outlined.CreditCard
 import androidx.compose.material.icons.outlined.DeleteForever
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.Diamond
+import androidx.compose.material.icons.outlined.DirectionsBus
 import androidx.compose.material.icons.outlined.EventBusy
 import androidx.compose.material.icons.outlined.GridView
 import androidx.compose.material.icons.outlined.Group
@@ -290,7 +291,8 @@ fun HomeScreen(
                         onCheckForUpdates = onCheckForUpdates,
                         isPharmacy = uiState.activeOrganization?.isPharmacy == true,
                         isJewellery = uiState.activeOrganization?.isJewellery == true,
-                        isRestaurant = uiState.activeOrganization?.isRestaurant == true
+                        isRestaurant = uiState.activeOrganization?.isRestaurant == true,
+                        isTransport = uiState.activeOrganization?.isTransport == true
                     )
                 }
                 else -> {
@@ -691,11 +693,13 @@ private fun MenuScreenContent(
     onCheckForUpdates: () -> Unit = {},
     isPharmacy: Boolean = false,
     isJewellery: Boolean = false,
-    isRestaurant: Boolean = false
+    isRestaurant: Boolean = false,
+    isTransport: Boolean = false
 ) {
     val groups: List<Pair<String, List<MenuEntry>>> = listOf(
         "বিক্রি ও পণ্য" to listOfNotNull(
             MenuEntry("বিক্রি (POS)", "দ্রুত বিক্রি করুন", Icons.Outlined.ShoppingCart, onNavigateToPos),
+            if (isTransport) MenuEntry("গাড়ির হিসাব", "গাড়ির আয়, খরচ ও লাভ", Icons.Outlined.DirectionsBus) { onNavigateToRoute(com.bebshaos.app.ui.navigation.Screen.Fleet.route) } else null,
             if (isRestaurant) MenuEntry("টেবিল ও অর্ডার", "অর্ডার নিন ও বিল করুন", Icons.Outlined.TableRestaurant) { onNavigateToRoute(com.bebshaos.app.ui.navigation.Screen.Restaurant.route) } else null,
             if (isRestaurant) MenuEntry("রান্নাঘর", "কী রান্না বাকি দেখুন", Icons.Outlined.SoupKitchen) { onNavigateToRoute(com.bebshaos.app.ui.navigation.Screen.Kitchen.route) } else null,
             if (isJewellery) MenuEntry("সোনা-রুপার রেট", "আজকের রেট দিন", Icons.Outlined.Diamond) { onNavigateToRoute(com.bebshaos.app.ui.navigation.Screen.MetalRates.route) } else null,

@@ -11,6 +11,10 @@ import com.bebshaos.app.ui.customer.CustomerViewModel
 import com.bebshaos.app.ui.expense.ExpenseListScreen
 import com.bebshaos.app.ui.expense.ExpenseUiState
 import com.bebshaos.app.ui.expense.ExpenseViewModel
+import com.bebshaos.app.ui.fleet.FleetScreen
+import com.bebshaos.app.ui.fleet.FleetUiState
+import com.bebshaos.app.ui.fleet.FleetViewModel
+import com.bebshaos.app.ui.fleet.TripForm
 import com.bebshaos.app.ui.home.*
 import com.bebshaos.app.ui.inventory.InventoryScreen
 import com.bebshaos.app.ui.inventory.InventoryUiState
@@ -79,6 +83,22 @@ class ScreenPicturesTest {
 
     @Test fun home() = drawScreen("home", 3000) { HomeScreen(home(HomeTab.HOME), onChangeOrganization = {}, onNavigateToPos = {}, onNavigateToProducts = {}, onNavigateToCategories = {}, onNavigateToCustomers = {}, onNavigateToSales = {}, onNavigateToSync = {}, onLogoutSuccess = {}) }
     @Test fun menu() = drawScreen("menu") { HomeScreen(home(HomeTab.MORE, BusinessTypes.RESTAURANT), onChangeOrganization = {}, onNavigateToPos = {}, onNavigateToProducts = {}, onNavigateToCategories = {}, onNavigateToCustomers = {}, onNavigateToSales = {}, onNavigateToSync = {}, onLogoutSuccess = {}) }
+
+    @Test fun fleet() {
+        val truck = FleetVehicle("v1", "b", "TRUCK", "ঢাকা মেট্রো-ট ১১-২২৩৩", "Tata 1615", "রহিম মিয়া", "01712345678", 45300, 45200, insuranceExpiry = LocalDate.now().plusDays(19).toString())
+        val state = FleetUiState(
+            vehicles = listOf(truck, FleetVehicle("v2", "b", "CNG", "ঢাকা মেট্রো-থ ১৪-৫৫৬৬", driverName = "জামাল")), isLoading = false,
+            summary = FleetSummary(34000.0, 9900.0, 24100.0, listOf(VehicleSummary("v1", 1, 22000.0, 9500.0, 12500.0), VehicleSummary("v2", 12, 12000.0, 400.0, 11600.0)))
+        )
+        fun vm(s: FleetUiState) = mockk<FleetViewModel>(relaxed = true) { every { uiState } returns MutableStateFlow(s) }
+        drawScreen("fleet") { FleetScreen(vm(state)) {} }
+        val entries = FleetEntries(
+            listOf(FleetTrip("t", "TRIP", "2027-01-05", "ঢাকা", "চট্টগ্রাম", "22000", "15000", null, FleetCustomer("c", "করিম ট্রেডার্স"))),
+            listOf(FleetCost("c1", "FUEL", "2027-01-05", "80.000", 45300, FleetExpense("8400")), FleetCost("c2", "TOLL", "2027-01-05", null, null, FleetExpense("1100")))
+        )
+        drawScreen("fleet_vehicle") { FleetScreen(vm(state.copy(selectedId = "v1", entries = entries))) {} }
+        drawScreen("fleet_trip") { FleetScreen(vm(state.copy(selectedId = "v1", customers = listOf(customer), tripForm = TripForm(from = "ঢাকা", to = "চট্টগ্রাম", amount = "22000", paid = "15000", customer = customer)))) {} }
+    }
 
     @Test fun report() {
         val end = LocalDate.of(2026, 12, 24)

@@ -775,6 +775,15 @@ fun BebshaAppNavigation(
             )
         }
 
+        composable(Screen.Fleet.route) {
+            val vm: com.bebshaos.app.ui.fleet.FleetViewModel = viewModel(
+                factory = com.bebshaos.app.ui.fleet.FleetViewModel.Factory(
+                    appContainer.fleetRepository, appContainer.masterDataRepository, appContainer.salesRepository, appContainer.secureStorage
+                )
+            )
+            com.bebshaos.app.ui.fleet.FleetScreen(viewModel = vm, onNavigateBack = { navController.popBackStack() })
+        }
+
         composable(Screen.Kitchen.route) {
             val vm: com.bebshaos.app.ui.restaurant.KitchenViewModel = viewModel(
                 factory = com.bebshaos.app.ui.restaurant.KitchenViewModel.Factory(
