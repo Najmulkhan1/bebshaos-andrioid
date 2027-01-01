@@ -90,7 +90,7 @@ class StockOperationsViewModel(
         if (qty == null || qty <= 0) return _uiState.update { it.copy(errorMessage = "সঠিক পরিমাণ লিখুন") }
         val existing = s.lines.firstOrNull { it.productId == product.id }
         val newLines = if (existing != null) {
-            s.lines.map { if (it.productId == product.id) it.copy(quantity = it.quantity + qty) else it }
+            s.lines.map { if (it.productId == product.id) it.copy(quantity = com.bebshaos.app.util.Quantities.round(it.quantity + qty)) else it }
         } else {
             s.lines + StockLine(product.id, product.name, qty)
         }

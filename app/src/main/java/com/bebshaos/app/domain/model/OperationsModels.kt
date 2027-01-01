@@ -14,7 +14,7 @@ data class SaleDetailLine(
     val lineTotal: BigDecimal
 ) {
     /** Quantity that can still be returned. */
-    val returnableQuantity: Double get() = (quantity - returnedQuantity).coerceAtLeast(0.0)
+    val returnableQuantity: Double get() = com.bebshaos.app.util.Quantities.round(quantity - returnedQuantity).coerceAtLeast(0.0)
 }
 
 data class SaleDetail(

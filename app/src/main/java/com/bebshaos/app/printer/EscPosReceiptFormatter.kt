@@ -72,10 +72,11 @@ object EscPosReceiptFormatter {
         // Items List
         for (item in sale.items) {
             val name = item.productName
-            val qtyPrice = "${item.quantity.toInt()} x ৳${item.unitPrice}"
+            val qtyPrice = "${com.bebshaos.app.util.Quantities.receiptText(item.quantity, item.unit)} x ৳${item.unitPrice}"
             val total = "৳${item.lineTotal}"
 
-            if (name.length > cpl - 12) {
+            // The quantity column holds 11 characters; anything longer would print a cut-off price
+            if (name.length > cpl - 12 || qtyPrice.length > 11) {
                 writeLine(name)
                 writeLine(formatTwoColumn("  $qtyPrice", total, cpl))
             } else {

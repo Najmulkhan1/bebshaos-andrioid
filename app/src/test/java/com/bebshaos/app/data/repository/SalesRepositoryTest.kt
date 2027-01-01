@@ -92,6 +92,12 @@ class SalesRepositoryTest {
             customPaidAmount = BigDecimal("200.00")
         )
 
+        val loose = cart.copy(items = listOf(CartItem(product.copy(unit = "KG"), BigDecimal("1.333"), BigDecimal("85.50"))), customPaidAmount = null)
+        repository.submitSale("org-1", "branch-1", loose, "idem-key-loose")
+        io.mockk.coVerify {
+            salesApiService.createSale("org-1", match { it.items.single().quantity == 1.333 && it.paidAmount == null })
+        }
+
         val result = repository.submitSale("org-1", "branch-1", cart, "idem-key-123")
 
         assertTrue(result.isSuccess)

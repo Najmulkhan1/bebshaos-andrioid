@@ -71,7 +71,7 @@ fun PurchaseDetailScreen(viewModel: PurchaseDetailViewModel, onNavigateBack: () 
                         Row {
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(line.productName, fontWeight = FontWeight.SemiBold)
-                                Text("${line.quantity} × ${formatTaka(line.unitCost)}", fontSize = 13.sp)
+                                Text("${com.bebshaos.app.util.Quantities.text(line.quantity)} × ${formatTaka(line.unitCost)}", fontSize = 13.sp)
                             }
                             Text(formatTaka(line.lineTotal))
                         }

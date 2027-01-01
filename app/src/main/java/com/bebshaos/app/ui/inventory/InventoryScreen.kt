@@ -602,7 +602,7 @@ fun InventoryScreen(
             text = {
                 Column {
                     Text(
-                        text = "শাখা: ${item.branchName ?: state.selectedBranchName} | বর্তমান স্টক: ${item.quantity.toInt()} ${item.unit}",
+                        text = "শাখা: ${item.branchName ?: state.selectedBranchName} | বর্তমান স্টক: ${com.bebshaos.app.util.Quantities.text(item.quantity)} ${item.unit}",
                         fontSize = 12.sp,
                         color = TextMuted
                     )
@@ -643,7 +643,7 @@ fun InventoryScreen(
 
     // ─── ADJUST STOCK DIALOG ─────────────────────────────────────────────────
     adjustStockItem?.let { item ->
-        var newQtyText by remember { mutableStateOf(item.quantity.toInt().toString()) }
+        var newQtyText by remember { mutableStateOf(com.bebshaos.app.util.Quantities.text(item.quantity)) }
         AlertDialog(
             onDismissRequest = { adjustStockItem = null },
             title = {
@@ -654,7 +654,7 @@ fun InventoryScreen(
                     Text(text = "পণ্য: ${item.productName}", fontSize = 13.sp, fontWeight = FontWeight.Medium)
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
-                        text = "শাখা: ${item.branchName ?: state.selectedBranchName} | বর্তমান স্টক: ${item.quantity.toInt()} ${item.unit}",
+                        text = "শাখা: ${item.branchName ?: state.selectedBranchName} | বর্তমান স্টক: ${com.bebshaos.app.util.Quantities.text(item.quantity)} ${item.unit}",
                         fontSize = 12.sp,
                         color = TextMuted
                     )
@@ -822,7 +822,7 @@ private fun InventoryItem.stockColor(): Color = when {
 }
 
 private fun formatQty(q: Double): String =
-    if (q % 1.0 == 0.0) q.toLong().toString() else String.format(java.util.Locale.US, "%.2f", q)
+    com.bebshaos.app.util.Quantities.text(q)
 
 @Composable
 private fun ItemInitial(name: String, size: androidx.compose.ui.unit.Dp = 44.dp) {

@@ -181,7 +181,7 @@ fun ReceiptScreen(
                                 horizontalArrangement = Arrangement.SpaceBetween
                             ) {
                                 Text(
-                                    text = "${item.productName} x${item.quantity.toInt()}",
+                                    text = "${item.productName} x${com.bebshaos.app.util.Quantities.receiptText(item.quantity, item.unit)}",
                                     style = MaterialTheme.typography.bodyMedium,
                                     modifier = Modifier.weight(1f)
                                 )
