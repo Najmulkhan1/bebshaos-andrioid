@@ -26,6 +26,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -37,6 +38,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.ui.draw.clip
+import com.bebshaos.app.domain.model.BusinessMenus
 import com.bebshaos.app.ui.theme.BsColors
 
 import androidx.compose.material.icons.automirrored.filled.TrendingUp
@@ -45,6 +47,9 @@ import androidx.compose.material.icons.filled.BarChart
 import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.outlined.BarChart
 import androidx.compose.material.icons.outlined.GridView
+
+/** Business type of the active organization, so every screen's bottom bar shows the same tabs. */
+val LocalBusinessType = staticCompositionLocalOf<String?> { null }
 
 enum class AppNavTab {
     HOME,       // হোম
@@ -63,6 +68,7 @@ fun BebshaBottomNavBar(
 ) {
     val activeColor = BsColors.Ink
     val inactiveColor = BsColors.InkMuted
+    val showProducts = BusinessMenus.showsProducts(LocalBusinessType.current)
 
     Column(modifier = modifier.fillMaxWidth().background(BsColors.Surface)) {
     HorizontalDivider(thickness = 1.dp, color = BsColors.Border)
@@ -84,7 +90,7 @@ fun BebshaBottomNavBar(
             modifier = Modifier.weight(1f)
         )
 
-        BottomNavItem(
+        if (showProducts) BottomNavItem(
             label = "বিক্রি",
             icon = if (currentTab == AppNavTab.SALES) Icons.Filled.ShoppingCart else Icons.Outlined.ShoppingCart,
             isSelected = currentTab == AppNavTab.SALES,
@@ -94,7 +100,7 @@ fun BebshaBottomNavBar(
             modifier = Modifier.weight(1f)
         )
 
-        BottomNavItem(
+        if (showProducts) BottomNavItem(
             label = "স্টক",
             icon = if (currentTab == AppNavTab.INVENTORY) Icons.Filled.Inventory2 else Icons.Outlined.Inventory2,
             isSelected = currentTab == AppNavTab.INVENTORY,

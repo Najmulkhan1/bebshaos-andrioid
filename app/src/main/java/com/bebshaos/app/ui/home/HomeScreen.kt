@@ -46,6 +46,7 @@ import androidx.compose.material.icons.outlined.GridView
 import androidx.compose.material.icons.outlined.Group
 import androidx.compose.material.icons.outlined.Inventory2
 import androidx.compose.material.icons.outlined.KeyboardArrowDown
+import androidx.compose.material.icons.outlined.KeyboardArrowUp
 import androidx.compose.material.icons.outlined.LocalShipping
 import androidx.compose.material.icons.outlined.ManageAccounts
 import androidx.compose.material.icons.outlined.Notifications
@@ -90,6 +91,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -112,6 +114,7 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.heightIn
+import com.bebshaos.app.domain.model.BusinessMenus
 import com.bebshaos.app.domain.model.BusinessTypes
 import com.bebshaos.app.ui.theme.BsAvatar
 import com.bebshaos.app.ui.theme.BsBadge
@@ -290,7 +293,8 @@ fun HomeScreen(
                         onCheckForUpdates = onCheckForUpdates,
                         isPharmacy = uiState.activeOrganization?.isPharmacy == true,
                         isJewellery = uiState.activeOrganization?.isJewellery == true,
-                        isRestaurant = uiState.activeOrganization?.isRestaurant == true
+                        isRestaurant = uiState.activeOrganization?.isRestaurant == true,
+                        businessType = uiState.activeOrganization?.businessType
                     )
                 }
                 else -> {
@@ -487,6 +491,7 @@ private fun HomeScreenContent(
     onNavigateToRoute: (String) -> Unit
 ) {
     val period = uiState.selectedDateFilter
+    val showProducts = BusinessMenus.showsProducts(uiState.activeOrganization?.businessType)
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -569,7 +574,7 @@ private fun HomeScreenContent(
             }
         }
 
-        BsPrimaryButton(
+        if (showProducts) BsPrimaryButton(
             text = "নতুন বিক্রি",
             leadingIcon = Icons.Outlined.ShoppingCart,
             onClick = onNavigateToPos,
@@ -583,7 +588,7 @@ private fun HomeScreenContent(
             val actions = listOfNotNull(
                 if (isRestaurant) Triple("টেবিল", Icons.Outlined.TableRestaurant) { onNavigateToRoute(com.bebshaos.app.ui.navigation.Screen.Restaurant.route) } else null,
                 if (isRestaurant) Triple("রান্নাঘর", Icons.Outlined.SoupKitchen) { onNavigateToRoute(com.bebshaos.app.ui.navigation.Screen.Kitchen.route) } else null,
-                Triple("পণ্য", Icons.Outlined.Inventory2, onNavigateToProducts),
+                if (showProducts) Triple("পণ্য", Icons.Outlined.Inventory2, onNavigateToProducts) else null,
                 Triple("গ্রাহক", Icons.Outlined.Group, onNavigateToCustomers),
                 if (isRestaurant) null else Triple("সরবরাহকারী", Icons.Outlined.LocalShipping, onNavigateToSuppliers),
                 if (isRestaurant) null else Triple("খাতা", Icons.AutoMirrored.Outlined.MenuBook, onNavigateToCustomers),
@@ -597,6 +602,8 @@ private fun HomeScreenContent(
                     row.forEach { (label, icon, action) ->
                         QuickActionTile(title = label, icon = icon, onClick = action, modifier = Modifier.weight(1f))
                     }
+                    // Keeps tiles the same size when the last row is short
+                    repeat(4 - row.size) { Spacer(Modifier.weight(1f)) }
                 }
             }
         }
@@ -657,6 +664,8 @@ private fun EmptyLine(text: String) {
 // ─────────────────────────────────────────────────────────────────────────────
 // MENU TAB: every module, grouped, searchable
 // ─────────────────────────────────────────────────────────────────────────────
+private const val ADVANCED_GROUP = "অ্যাডভান্সড হিসাব"
+
 private data class MenuEntry(
     val title: String,
     val subtitle: String,
@@ -691,23 +700,26 @@ private fun MenuScreenContent(
     onCheckForUpdates: () -> Unit = {},
     isPharmacy: Boolean = false,
     isJewellery: Boolean = false,
-    isRestaurant: Boolean = false
+    isRestaurant: Boolean = false,
+    businessType: String? = null
 ) {
+    val showProducts = BusinessMenus.showsProducts(businessType)
+    val showBarcodes = BusinessMenus.showsBarcodes(businessType)
     val groups: List<Pair<String, List<MenuEntry>>> = listOf(
         "বিক্রি ও পণ্য" to listOfNotNull(
-            MenuEntry("বিক্রি (POS)", "দ্রুত বিক্রি করুন", Icons.Outlined.ShoppingCart, onNavigateToPos),
+            if (showProducts) MenuEntry("বিক্রি (POS)", "দ্রুত বিক্রি করুন", Icons.Outlined.ShoppingCart, onNavigateToPos) else null,
             if (isRestaurant) MenuEntry("টেবিল ও অর্ডার", "অর্ডার নিন ও বিল করুন", Icons.Outlined.TableRestaurant) { onNavigateToRoute(com.bebshaos.app.ui.navigation.Screen.Restaurant.route) } else null,
             if (isRestaurant) MenuEntry("রান্নাঘর", "কী রান্না বাকি দেখুন", Icons.Outlined.SoupKitchen) { onNavigateToRoute(com.bebshaos.app.ui.navigation.Screen.Kitchen.route) } else null,
             if (isJewellery) MenuEntry("সোনা-রুপার রেট", "আজকের রেট দিন", Icons.Outlined.Diamond) { onNavigateToRoute(com.bebshaos.app.ui.navigation.Screen.MetalRates.route) } else null,
             MenuEntry("বিক্রির তালিকা", "আগের সব বিক্রি", Icons.AutoMirrored.Outlined.ReceiptLong, onNavigateToSales),
-            MenuEntry(if (isPharmacy) "ওষুধ ও পণ্য" else "পণ্য", "পণ্য যোগ ও সম্পাদনা", Icons.Outlined.Inventory2, onNavigateToProducts),
-            MenuEntry("ক্যাটাগরি", "পণ্যের ধরন সাজান", Icons.Outlined.Category, onNavigateToCategories),
-            MenuEntry("স্টক", "মজুদ ও সমন্বয়", Icons.Outlined.Warehouse, onNavigateToInventory),
+            if (showProducts) MenuEntry(if (isPharmacy) "ওষুধ ও পণ্য" else "পণ্য", "পণ্য যোগ ও সম্পাদনা", Icons.Outlined.Inventory2, onNavigateToProducts) else null,
+            if (showProducts) MenuEntry("ক্যাটাগরি", "পণ্যের ধরন সাজান", Icons.Outlined.Category, onNavigateToCategories) else null,
+            if (showProducts) MenuEntry("স্টক", "মজুদ ও সমন্বয়", Icons.Outlined.Warehouse, onNavigateToInventory) else null,
             if (isPharmacy) MenuEntry("মেয়াদ ও ব্যাচ", "মেয়াদ শেষ ও শীঘ্রই শেষ হবে", Icons.Outlined.EventBusy) { onNavigateToRoute(com.bebshaos.app.ui.navigation.Screen.Expiry.route) } else null,
             MenuEntry("ক্রয়", "পণ্য কেনা ও হিসাব", Icons.Outlined.ShoppingBag, onNavigateToPurchases),
-            MenuEntry("স্টক আউট / ট্রান্সফার", "নষ্ট পণ্য ও শাখা ট্রান্সফার", Icons.Outlined.SwapHoriz) { onNavigateToRoute(com.bebshaos.app.ui.navigation.Screen.StockOperations.route) },
-            MenuEntry("বারকোড লেবেল", "লেবেল তৈরি ও প্রিন্ট", Icons.Outlined.QrCode2) { onNavigateToRoute(com.bebshaos.app.ui.navigation.Screen.BarcodeLabels.route) },
-            MenuEntry("পণ্য আর্কাইভ", "আর্কাইভ ও ফেরত আনা", Icons.Outlined.Archive) { onNavigateToRoute(com.bebshaos.app.ui.navigation.Screen.ProductArchive.route) }
+            if (showProducts) MenuEntry("স্টক আউট / ট্রান্সফার", "নষ্ট পণ্য ও শাখা ট্রান্সফার", Icons.Outlined.SwapHoriz) { onNavigateToRoute(com.bebshaos.app.ui.navigation.Screen.StockOperations.route) } else null,
+            if (showBarcodes) MenuEntry("বারকোড লেবেল", "লেবেল তৈরি ও প্রিন্ট", Icons.Outlined.QrCode2) { onNavigateToRoute(com.bebshaos.app.ui.navigation.Screen.BarcodeLabels.route) } else null,
+            if (showProducts) MenuEntry("পণ্য আর্কাইভ", "আর্কাইভ ও ফেরত আনা", Icons.Outlined.Archive) { onNavigateToRoute(com.bebshaos.app.ui.navigation.Screen.ProductArchive.route) } else null
         ),
         "মানুষ" to listOf(
             MenuEntry("গ্রাহক", "গ্রাহক ও বকেয়া", Icons.Outlined.Group, onNavigateToCustomers),
@@ -719,14 +731,16 @@ private fun MenuScreenContent(
             MenuEntry("খরচ", "দৈনন্দিন খরচ", Icons.Outlined.Payments, onNavigateToExpenses),
             MenuEntry("খরচের ক্যাটাগরি", "খরচের খাত", Icons.Outlined.Category) { onNavigateToRoute(com.bebshaos.app.ui.navigation.Screen.ExpenseCategories.route) },
             MenuEntry("লোন ও কিস্তি", "ব্যাংক / ব্যক্তিগত ঋণ", Icons.Outlined.AccountBalance, onNavigateToLoans),
-            MenuEntry("মূলধন ও তহবিল", "সম্পদ ও ফান্ড জমা", Icons.Outlined.Savings) { onNavigateToRoute(com.bebshaos.app.ui.navigation.Screen.Capital.route) },
-            MenuEntry("লেনদেন", "সব জার্নাল এন্ট্রি", Icons.Outlined.SwapHoriz, onNavigateToJournal),
-            MenuEntry("হিসাবের লেনদেন", "অ্যাকাউন্ট লেজার", Icons.Outlined.Receipt) { onNavigateToRoute(com.bebshaos.app.ui.navigation.Screen.LedgerStatement.route) },
-            MenuEntry("হিসাবের তালিকা", "চার্ট অফ অ্যাকাউন্টস", Icons.Outlined.AccountTree) { onNavigateToRoute(com.bebshaos.app.ui.navigation.Screen.ChartOfAccounts.route) }
+            MenuEntry("মূলধন ও তহবিল", "সম্পদ ও ফান্ড জমা", Icons.Outlined.Savings) { onNavigateToRoute(com.bebshaos.app.ui.navigation.Screen.Capital.route) }
         ),
         "রিপোর্ট" to listOf(
             MenuEntry("রিপোর্ট", "বিক্রি, লাভ, খরচ", Icons.Outlined.BarChart, onNavigateToReports),
-            MenuEntry("আর্থিক রিপোর্ট", "লাভ-ক্ষতি, ক্রয়, স্টক", Icons.Outlined.Description) { onNavigateToRoute(com.bebshaos.app.ui.navigation.Screen.FinancialReports.route) },
+            MenuEntry("আর্থিক রিপোর্ট", "লাভ-ক্ষতি, ক্রয়, স্টক", Icons.Outlined.Description) { onNavigateToRoute(com.bebshaos.app.ui.navigation.Screen.FinancialReports.route) }
+        ),
+        ADVANCED_GROUP to listOf(
+            MenuEntry("হিসাবের লেনদেন", "অ্যাকাউন্ট লেজার", Icons.Outlined.Receipt) { onNavigateToRoute(com.bebshaos.app.ui.navigation.Screen.LedgerStatement.route) },
+            MenuEntry("হিসাবের তালিকা", "চার্ট অফ অ্যাকাউন্টস", Icons.Outlined.AccountTree) { onNavigateToRoute(com.bebshaos.app.ui.navigation.Screen.ChartOfAccounts.route) },
+            MenuEntry("লেনদেন", "সব জার্নাল এন্ট্রি", Icons.Outlined.SwapHoriz, onNavigateToJournal),
             MenuEntry("ট্রায়াল ব্যালেন্স", "হিসাবের মিল যাচাই", Icons.Outlined.PieChart, onNavigateToTrialBalance)
         ),
         "সেটিংস" to listOf(
@@ -740,6 +754,8 @@ private fun MenuScreenContent(
         )
     )
 
+    // Most shopkeepers never open the ledger pages, so they stay folded until asked for or searched
+    var advancedOpen by rememberSaveable { mutableStateOf(false) }
     val query = searchQuery.trim()
     val visibleGroups = if (query.isEmpty()) groups else groups.mapNotNull { (title, entries) ->
         val hits = entries.filter { it.title.contains(query, ignoreCase = true) || it.subtitle.contains(query, ignoreCase = true) }
@@ -772,7 +788,25 @@ private fun MenuScreenContent(
         }
 
         visibleGroups.forEach { (title, entries) ->
-            Text(
+            if (title == ADVANCED_GROUP && query.isEmpty()) {
+                Spacer(Modifier.height(BsSpacing.md))
+                BsCard(contentPadding = PaddingValues(0.dp)) {
+                    BsListRow(
+                        title = title,
+                        subtitle = "লেজার, জার্নাল ও ট্রায়াল ব্যালেন্স",
+                        leadingIcon = Icons.Outlined.AccountTree,
+                        trailing = {
+                            Icon(
+                                if (advancedOpen) Icons.Outlined.KeyboardArrowUp else Icons.Outlined.KeyboardArrowDown,
+                                contentDescription = if (advancedOpen) "বন্ধ করুন" else "খুলুন",
+                                tint = BsColors.InkMuted
+                            )
+                        },
+                        onClick = { advancedOpen = !advancedOpen }
+                    )
+                }
+                if (!advancedOpen) return@forEach
+            } else Text(
                 text = title,
                 style = MaterialTheme.typography.titleSmall,
                 color = BsColors.InkSecondary,

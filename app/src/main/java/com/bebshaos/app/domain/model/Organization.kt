@@ -35,3 +35,16 @@ object BusinessTypes {
         "OTHER" to "অন্যান্য"
     )
 }
+
+/**
+ * Menus a business type has no use for (same rule as the web app's navigation.ts).
+ * The screens still exist; they are only left out of the menus.
+ */
+object BusinessMenus {
+    private val withoutProducts = setOf("TRANSPORT")
+    private val withoutBarcodes = setOf("TRANSPORT", "RESTAURANT", "FUEL_STATION")
+
+    /** POS, products and stock. */
+    fun showsProducts(businessType: String?): Boolean = businessType !in withoutProducts
+    fun showsBarcodes(businessType: String?): Boolean = businessType !in withoutBarcodes
+}
