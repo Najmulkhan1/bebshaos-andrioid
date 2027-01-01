@@ -155,6 +155,7 @@ fun ProductListScreen(
             onUnitChange = { viewModel.onProductFieldChanged(unit = it) },
             onPurchasePriceChange = { viewModel.onProductFieldChanged(purchasePrice = it) },
             onSellingPriceChange = { viewModel.onProductFieldChanged(sellingPrice = it) },
+            onWholesalePriceChange = { viewModel.onProductFieldChanged(wholesalePrice = it) },
             onTaxRateChange = { viewModel.onProductFieldChanged(taxRate = it) },
             onMinStockChange = { viewModel.onProductFieldChanged(minStock = it) },
             onStatusChange = { viewModel.onProductFieldChanged(status = it) },
@@ -314,7 +315,8 @@ private fun ProductItemCardView(
     }
     val subText = listOfNotNull(
         product.sku?.takeIf { it.isNotBlank() },
-        product.categoryName?.takeIf { it.isNotBlank() }
+        product.categoryName?.takeIf { it.isNotBlank() },
+        product.wholesalePrice?.let { "পাইকারি ৳${NumberFormat.getNumberInstance(Locale.US).format(it)}" }
     ).joinToString(" · ")
     val medicine = com.bebshaos.app.util.PharmacyText.medicineLine(product)
     val shelf = com.bebshaos.app.util.PharmacyText.shelfLabel(product)
@@ -431,6 +433,7 @@ private fun AddProductPage(
     onUnitChange: (String) -> Unit,
     onPurchasePriceChange: (String) -> Unit,
     onSellingPriceChange: (String) -> Unit,
+    onWholesalePriceChange: (String) -> Unit,
     onTaxRateChange: (String) -> Unit,
     onMinStockChange: (String) -> Unit,
     onStatusChange: (String) -> Unit,
@@ -592,6 +595,22 @@ private fun AddProductPage(
                         placeholder = "0",
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                         modifier = Modifier.weight(1f)
+                    )
+                }
+                if (uiState.showWholesalePrice && !uiState.isPricedByWeight) {
+                    val wholesaleVal = com.bebshaos.app.util.Jewellery.number(uiState.newProductWholesalePrice)?.toDouble() ?: 0.0
+                    BsTextField(
+                        value = uiState.newProductWholesalePrice,
+                        onValueChange = onWholesalePriceChange,
+                        label = "পাইকারি দাম",
+                        prefix = "৳ ",
+                        placeholder = "খালি রাখলে বিক্রয় মূল্যই থাকবে",
+                        helper = when {
+                            wholesaleVal > 0.0 && wholesaleVal < purchasePriceVal -> "ক্রয় মূল্যের চেয়ে কম, এই দামে বিক্রি করা যাবে না।"
+                            sellingPriceVal > 0.0 && wholesaleVal > sellingPriceVal -> "পাইকারি দাম খুচরা দামের চেয়ে বেশি।"
+                            else -> "বিক্রির সময় \"পাইকারি\" বাছা থাকলে এই দাম বসবে।"
+                        },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal)
                     )
                 }
                 Text(

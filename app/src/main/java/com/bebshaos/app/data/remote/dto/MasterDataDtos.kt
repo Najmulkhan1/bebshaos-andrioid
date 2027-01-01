@@ -53,6 +53,7 @@ data class ProductDto(
     val unit: String = "pcs",
     val purchasePrice: Double = 0.0,
     val sellingPrice: Double = 0.0,
+    val wholesalePrice: Double? = null,
     val taxRate: Double = 0.0,
     val minStock: Int = 0,
     val status: String = "ACTIVE",
@@ -205,7 +206,9 @@ data class CreateProductRequestDto(
     @EncodeDefault(EncodeDefault.Mode.NEVER) val trackStock: Boolean? = null,
     @EncodeDefault(EncodeDefault.Mode.NEVER) val trackSerial: Boolean? = null,
     /** JsonNull removes the warranty. */
-    @EncodeDefault(EncodeDefault.Mode.NEVER) val warrantyMonths: JsonElement? = null
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val warrantyMonths: JsonElement? = null,
+    /** JsonNull removes the separate price. Left out outside wholesale shops. */
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val wholesalePrice: JsonElement? = null
 )
 
 @Serializable

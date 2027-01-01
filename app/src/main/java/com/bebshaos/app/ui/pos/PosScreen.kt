@@ -189,6 +189,7 @@ fun PosScreen(
                 allProductsCount = availableProducts.size,
                 onAddToCart = { viewModel.addProductToCart(it) },
                 onAddPack = { product, step -> viewModel.addProductToCart(product, step) },
+                onRetailSaleChange = viewModel::setRetailSale,
                 onOpenCart = { currentMode = PosScreenMode.CART },
                 onNavigateBack = onNavigateBack,
                 onNavigateToHome = onNavigateToHome,
@@ -305,6 +306,7 @@ private fun CatalogView(
     allProductsCount: Int,
     onAddToCart: (Product) -> Unit,
     onAddPack: (Product, Int) -> Unit = { product, _ -> onAddToCart(product) },
+    onRetailSaleChange: (Boolean) -> Unit = {},
     onOpenCart: () -> Unit,
     onNavigateBack: () -> Unit,
     onNavigateToHome: () -> Unit,
@@ -612,6 +614,14 @@ private fun CatalogView(
             }
 
             if (uiState.isJewellery) MetalRateLine(uiState.metalRates)
+            if (uiState.isWholesaleShop) {
+                BsSegmented(
+                    options = listOf("পাইকারি দাম", "খুচরা দাম"),
+                    selectedIndex = if (uiState.retailSale) 1 else 0,
+                    onSelect = { onRetailSaleChange(it == 1) },
+                    modifier = Modifier.padding(bottom = 8.dp)
+                )
+            }
 
             // Products display: List or Grid matching mockups
             if (sortedProducts.isEmpty()) {
@@ -629,6 +639,7 @@ private fun CatalogView(
                         val stockQty = if (product.trackStock) uiState.stockMap[product.id] ?: 0.0 else Double.POSITIVE_INFINITY
                         PosProductListItem(
                             product = product,
+                            price = product.priceFor(uiState.atWholesale),
                             stockQuantity = stockQty,
                             onAddToCart = { onAddToCart(product) },
                             onAddPack = { step -> onAddPack(product, step) },
@@ -649,6 +660,7 @@ private fun CatalogView(
                         val stockQty = if (product.trackStock) uiState.stockMap[product.id] ?: 0.0 else Double.POSITIVE_INFINITY
                         PosProductGridCard(
                             product = product,
+                            price = product.priceFor(uiState.atWholesale),
                             stockQuantity = stockQty,
                             onAddToCart = { onAddToCart(product) },
                             onFindOtherBrands = onSearchQueryChange
@@ -714,6 +726,7 @@ private fun AddToCartButton(onClick: () -> Unit, enabled: Boolean = true) {
 @Composable
 private fun PosProductListItem(
     product: Product,
+    price: Double,
     stockQuantity: Double,
     onAddToCart: () -> Unit,
     onAddPack: (Int) -> Unit = {},
@@ -760,7 +773,7 @@ private fun PosProductListItem(
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Text(
-                        text = "৳ ${numberFormat.format(product.currentPrice)}",
+                        text = "৳ ${numberFormat.format(price)}",
                         style = BsType.Amount,
                         color = TextDark
                     )
@@ -793,6 +806,7 @@ private fun PosProductListItem(
 @Composable
 private fun PosProductGridCard(
     product: Product,
+    price: Double,
     stockQuantity: Double,
     onAddToCart: () -> Unit,
     onFindOtherBrands: (String) -> Unit = {}
@@ -835,7 +849,7 @@ private fun PosProductGridCard(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                text = "৳ ${numberFormat.format(product.currentPrice)}",
+                text = "৳ ${numberFormat.format(price)}",
                 style = BsType.Amount,
                 color = TextDark,
                 modifier = Modifier.weight(1f),

@@ -39,8 +39,13 @@ data class PosUiState(
     val stockMap: Map<String, Double> = emptyMap(),
     /** Jewellery shops see the rates they are selling at, and a warning when they aren't today's. */
     val isJewellery: Boolean = false,
-    val metalRates: List<MetalRate> = emptyList()
-)
+    val metalRates: List<MetalRate> = emptyList(),
+    /** Wholesale shops sell at the wholesale price unless switched to retail. */
+    val isWholesaleShop: Boolean = false,
+    val retailSale: Boolean = false
+) {
+    val atWholesale: Boolean get() = isWholesaleShop && !retailSale
+}
 
 class PosViewModel(
     private val masterDataRepository: MasterDataRepository,
@@ -49,7 +54,12 @@ class PosViewModel(
     private val metalRateRepository: MetalRateRepository? = null
 ) : ViewModel() {
 
-    private val _uiState = MutableStateFlow(PosUiState(isJewellery = secureStorage.isActiveOrganizationJewellery()))
+    private val _uiState = MutableStateFlow(
+        PosUiState(
+            isJewellery = secureStorage.isActiveOrganizationJewellery(),
+            isWholesaleShop = secureStorage.isActiveOrganizationWholesale()
+        )
+    )
     val uiState: StateFlow<PosUiState> = _uiState.asStateFlow()
 
     private val _productSearchQuery = MutableStateFlow("")
@@ -183,6 +193,22 @@ class PosViewModel(
         }
     }
 
+    private fun Product.unitPrice(wholesale: Boolean): BigDecimal =
+        metalPricing?.total ?: BigDecimal.valueOf(priceFor(wholesale))
+
+    /** Switches between wholesale and retail. Lines whose price was typed by hand keep it. */
+    fun setRetailSale(retail: Boolean) {
+        _uiState.update { current ->
+            if (!current.isWholesaleShop || current.retailSale == retail) return@update current
+            val next = current.copy(retailSale = retail)
+            val items = current.cart.items.map { item ->
+                if (item.unitPrice.compareTo(item.product.unitPrice(current.atWholesale)) != 0) item
+                else item.copy(unitPrice = item.product.unitPrice(next.atWholesale))
+            }
+            next.copy(cart = current.cart.copy(items = items))
+        }
+    }
+
     /** Adds [step] base units (1, or a pack's size such as 10 for a পাতা). */
     fun addProductToCart(product: Product, step: Int = 1) {
         if (step <= 0) return
@@ -197,7 +223,7 @@ class PosViewModel(
                 current.cart.items + CartItem(
                     product = product,
                     quantity = step,
-                    unitPrice = product.metalPricing?.total ?: BigDecimal.valueOf(product.sellingPrice),
+                    unitPrice = product.unitPrice(current.atWholesale),
                     taxRate = BigDecimal.valueOf(product.taxRate)
                 )
             }

@@ -80,7 +80,8 @@ fun ProductDto.toEntity(
         warrantyMonths = warrantyMonths,
         size = size,
         color = color,
-        variantGroup = variantGroup
+        variantGroup = variantGroup,
+        wholesalePrice = wholesalePrice
     )
 
 fun ProductEntity.toDomain(): Product =
@@ -113,7 +114,8 @@ fun ProductEntity.toDomain(): Product =
         warrantyMonths = warrantyMonths,
         size = size,
         color = color,
-        variantGroup = variantGroup
+        variantGroup = variantGroup,
+        wholesalePrice = wholesalePrice
     )
 
 /** Null unless the item has a metal, a purity and a weight. */

@@ -84,7 +84,9 @@ data class ProductEntity(
     val warrantyMonths: Int? = null,
     val size: String? = null,
     val color: String? = null,
-    val variantGroup: String? = null
+    val variantGroup: String? = null,
+    // Price for trade buyers (added in DB version 7)
+    val wholesalePrice: Double? = null
 )
 
 @Entity(
