@@ -248,4 +248,29 @@ class PosViewModelTest {
         coVerify(exactly = 1) { masterDataRepository.refreshCustomers("org-1") }
         assertNull(viewModel.uiState.value.submissionError)
     }
+
+    @Test
+    fun `a product with IMEI sells only when every piece has its own number`() = runTest {
+        val viewModel = PosViewModel(masterDataRepository, salesRepository, secureStorage)
+        advanceUntilIdle()
+        coEvery { salesRepository.submitSale(any(), any(), any(), any()) } returns Result.failure(Exception("stop here"))
+        val phone = sampleProduct.copy(id = "phone", name = "Redmi", trackSerial = true)
+        viewModel.addProductToCart(phone, 2)
+
+        viewModel.updateItemSerial("phone", 1, " abc2 ")
+        viewModel.submitCheckout()
+        advanceUntilIdle()
+        assertTrue(viewModel.uiState.value.submissionError!!.contains("IMEI"))
+
+        viewModel.updateItemSerial("phone", 0, "ABC2")
+        viewModel.submitCheckout()
+        advanceUntilIdle()
+        assertTrue(viewModel.uiState.value.submissionError!!.contains("দুইবার"))
+        coVerify(exactly = 0) { salesRepository.submitSale(any(), any(), any(), any()) }
+
+        viewModel.updateItemSerial("phone", 0, "abc1")
+        viewModel.submitCheckout()
+        advanceUntilIdle()
+        coVerify(exactly = 1) { salesRepository.submitSale(any(), any(), match { it.items.single().filledSerials == listOf("ABC1", "ABC2") }, any()) }
+    }
 }

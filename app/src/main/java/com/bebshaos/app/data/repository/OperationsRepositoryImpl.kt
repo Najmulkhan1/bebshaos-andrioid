@@ -162,7 +162,8 @@ class OperationsRepositoryImpl(
                 quantity = item.quantity,
                 returnedQuantity = item.returnedQuantity,
                 unitPrice = item.unitPrice.toMoney(),
-                lineTotal = item.lineTotal.toMoney()
+                lineTotal = item.lineTotal.toMoney(),
+                serials = item.serials
             )
         }
     )
@@ -281,9 +282,10 @@ class OperationsRepositoryImpl(
         quantities: Map<String, Double>,
         settlement: ReturnSettlement,
         reason: String?,
-        idempotencyKey: String
+        idempotencyKey: String,
+        serials: Map<String, List<String>>
     ): Result<SaleReturnResult> {
-        val items = quantities.filterValues { it > 0 }.map { (id, qty) -> SaleReturnItemRequestDto(id, qty) }
+        val items = quantities.filterValues { it > 0 }.map { (id, qty) -> SaleReturnItemRequestDto(id, qty, serials[id]?.ifEmpty { null }) }
         if (items.isEmpty()) return Result.failure(IllegalArgumentException("ফেরতের জন্য অন্তত একটি পণ্যের পরিমাণ দিন"))
         val request = CreateSaleReturnRequestDto(
             items = items,

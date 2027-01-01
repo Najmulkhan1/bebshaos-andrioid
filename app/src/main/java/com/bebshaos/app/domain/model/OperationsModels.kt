@@ -11,7 +11,9 @@ data class SaleDetailLine(
     val quantity: Double,
     val returnedQuantity: Double,
     val unitPrice: BigDecimal,
-    val lineTotal: BigDecimal
+    val lineTotal: BigDecimal,
+    /** IMEI / serial numbers sold on this line, including ones already returned. */
+    val serials: List<String> = emptyList()
 ) {
     /** Quantity that can still be returned. */
     val returnableQuantity: Double get() = (quantity - returnedQuantity).coerceAtLeast(0.0)

@@ -73,7 +73,7 @@ class BebshaDatabaseMigrationTest {
             ApplicationProvider.getApplicationContext(),
             BebshaDatabase::class.java,
             dbName
-        ).addMigrations(BebshaDatabase.MIGRATION_1_2, BebshaDatabase.MIGRATION_2_3, BebshaDatabase.MIGRATION_3_4, BebshaDatabase.MIGRATION_4_5)
+        ).addMigrations(BebshaDatabase.MIGRATION_1_2, BebshaDatabase.MIGRATION_2_3, BebshaDatabase.MIGRATION_3_4, BebshaDatabase.MIGRATION_4_5, BebshaDatabase.MIGRATION_5_6)
             .allowMainThreadQueries()
             .build()
 
@@ -86,6 +86,9 @@ class BebshaDatabaseMigrationTest {
         assertNull(product.metalType)
         assertNull(product.weightGrams)
         assertTrue(product.trackStock)
+        assertFalse(product.trackSerial)
+        assertNull(product.warrantyMonths)
+        assertNull(product.variantGroup)
         db.close()
     }
 }

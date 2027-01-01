@@ -82,6 +82,9 @@ object EscPosReceiptFormatter {
                 writeLine(formatThreeColumn(name, qtyPrice, total, cpl))
             }
             item.metal?.let { m -> metalLines(m).forEach { writeLine("  $it".take(cpl)) } }
+            // One per line and never cut short: the number is what a warranty claim is checked against
+            item.serials.forEach { serial -> "IMEI/SN: $serial".chunked(cpl - 2).forEach { writeLine("  $it") } }
+            if (item.serials.isNotEmpty()) item.warrantyMonths?.let { writeLine("  Warranty: $it months") }
         }
 
         writeLine("-".repeat(cpl))

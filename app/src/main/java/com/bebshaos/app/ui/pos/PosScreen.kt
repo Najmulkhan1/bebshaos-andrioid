@@ -243,6 +243,7 @@ fun PosScreen(
                 },
                 onUpdateQuantity = { prodId, qty -> viewModel.updateItemQuantity(prodId, qty) },
                 onUpdatePrice = { prodId, price -> viewModel.updateItemPrice(prodId, price) },
+                onUpdateSerial = viewModel::updateItemSerial,
                 onRemoveItem = { prodId -> viewModel.removeItemFromCart(prodId) },
                 onClearCart = { viewModel.clearCart() },
                 onSelectCustomer = { cust ->
@@ -876,6 +877,7 @@ private fun CartReviewView(
     onSelectPaymentMethod: (String) -> Unit,
     onUpdateQuantity: (String, Int) -> Unit,
     onUpdatePrice: (String, BigDecimal) -> Unit,
+    onUpdateSerial: (String, Int, String) -> Unit,
     onRemoveItem: (String) -> Unit,
     onClearCart: () -> Unit,
     onSelectCustomer: (Customer?) -> Unit,
@@ -1077,7 +1079,8 @@ private fun CartReviewView(
                             onIncrement = { onUpdateQuantity(item.product.id, item.quantity + 1) },
                             onDecrement = { onUpdateQuantity(item.product.id, item.quantity - 1) },
                             onDelete = { onRemoveItem(item.product.id) },
-                            onAddPack = { step -> onUpdateQuantity(item.product.id, item.quantity + step) }
+                            onAddPack = { step -> onUpdateQuantity(item.product.id, item.quantity + step) },
+                            onUpdateSerial = { index, text -> onUpdateSerial(item.product.id, index, text) }
                         )
                     }
                 }
@@ -1195,14 +1198,15 @@ private fun TotalLine(label: String, value: String, valueColor: Color = TextMute
 // COMPONENT: one cart line — name, pack breakdown, rate, qty stepper, total
 // ─────────────────────────────────────────────────────────────────────────────
 @Composable
-private fun CartItemWebRow(
+internal fun CartItemWebRow(
     item: CartItem,
     maxStock: Int?,
     onUpdatePrice: (BigDecimal) -> Unit,
     onIncrement: () -> Unit,
     onDecrement: () -> Unit,
     onDelete: () -> Unit,
-    onAddPack: (Int) -> Unit = {}
+    onAddPack: (Int) -> Unit = {},
+    onUpdateSerial: (Int, String) -> Unit = { _, _ -> }
 ) {
     val numberFormat = NumberFormat.getNumberInstance(Locale.US).apply {
         minimumFractionDigits = 2
@@ -1327,6 +1331,30 @@ private fun CartItemWebRow(
                     modifier = Modifier.size(20.dp)
                 )
             }
+        }
+
+        if (item.product.trackSerial) SerialFields(item.quantity, item.serials, onUpdateSerial)
+    }
+}
+
+/** One box per piece, each with its own camera button. */
+@Composable
+private fun SerialFields(quantity: Int, serials: List<String>, onChange: (Int, String) -> Unit) {
+    val context = LocalContext.current
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        repeat(quantity) { i ->
+            BsTextField(
+                value = serials.getOrElse(i) { "" },
+                onValueChange = { onChange(i, it.take(60)) },
+                placeholder = "IMEI / সিরিয়াল ${i + 1}",
+                trailing = {
+                    IconButton(onClick = {
+                        com.bebshaos.app.util.BarcodeScannerHelper.scanBarcode(context, onSuccess = { onChange(i, it.take(60)) })
+                    }) {
+                        Icon(Icons.Outlined.QrCodeScanner, contentDescription = "IMEI স্ক্যান করুন", tint = BrandTerracotta, modifier = Modifier.size(20.dp))
+                    }
+                }
+            )
         }
     }
 }

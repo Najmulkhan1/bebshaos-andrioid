@@ -57,7 +57,9 @@ interface OperationsRepository {
         quantities: Map<String, Double>,
         settlement: ReturnSettlement,
         reason: String?,
-        idempotencyKey: String
+        idempotencyKey: String,
+        /** saleItemId to the IMEI / serial numbers coming back. */
+        serials: Map<String, List<String>> = emptyMap()
     ): Result<SaleReturnResult>
 
     // Purchases
