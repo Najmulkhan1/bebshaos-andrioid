@@ -11,6 +11,7 @@ data class Organization(
     val isPharmacy: Boolean get() = businessType == BusinessTypes.PHARMACY
     val isJewellery: Boolean get() = businessType == BusinessTypes.JEWELLERY
     val isRestaurant: Boolean get() = businessType == BusinessTypes.RESTAURANT
+    val isTransport: Boolean get() = businessType == BusinessTypes.TRANSPORT
 }
 
 object BusinessTypes {
@@ -18,6 +19,7 @@ object BusinessTypes {
     const val PHARMACY = "PHARMACY"
     const val JEWELLERY = "JEWELLERY"
     const val RESTAURANT = "RESTAURANT"
+    const val TRANSPORT = "TRANSPORT"
 
     /** Business types the server accepts, with their Bangla labels (same list as the web app). */
     val options: List<Pair<String, String>> = listOf(
@@ -32,6 +34,7 @@ object BusinessTypes {
         "FUEL_STATION" to "ফুয়েল স্টেশন",
         "AUTO_PARTS" to "অটো পার্টস",
         JEWELLERY to "জুয়েলারি / স্বর্ণ",
+        TRANSPORT to "পরিবহন / গাড়ির মালিক",
         "OTHER" to "অন্যান্য"
     )
 }

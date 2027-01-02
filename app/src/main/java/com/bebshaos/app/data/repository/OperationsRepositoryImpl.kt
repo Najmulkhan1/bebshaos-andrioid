@@ -227,7 +227,9 @@ class OperationsRepositoryImpl(
         currency = currency,
         maxBranches = maxBranches,
         maxStaff = maxStaff,
-        maxProducts = maxProducts
+        maxProducts = maxProducts,
+        maxTransactions = maxTransactions,
+        maxVehicles = maxVehicles
     )
 
     private fun SubscriptionRecordDto.toDomain() = CurrentSubscription(

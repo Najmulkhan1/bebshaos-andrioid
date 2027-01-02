@@ -471,6 +471,8 @@ data class PlanRecordDto(
     val maxBranches: Int? = null,
     val maxStaff: Int? = null,
     val maxProducts: Int? = null,
+    val maxTransactions: Int? = null,
+    val maxVehicles: Int? = null,
     val isActive: Boolean = true,
     val isPublic: Boolean = true,
     val sortOrder: Int = 0

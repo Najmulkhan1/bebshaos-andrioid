@@ -119,6 +119,12 @@ class AppContainer(private val context: Context) {
         )
     }
 
+    val fleetRepository: com.bebshaos.app.domain.repository.FleetRepository by lazy {
+        com.bebshaos.app.data.repository.FleetRepositoryImpl(
+            retrofit.create(com.bebshaos.app.data.remote.api.FleetApiService::class.java)
+        )
+    }
+
     val salesApiService: com.bebshaos.app.data.remote.api.SalesApiService by lazy {
         retrofit.create(com.bebshaos.app.data.remote.api.SalesApiService::class.java)
     }
