@@ -223,7 +223,10 @@ data class BillingPlan(
     val currency: String,
     val maxBranches: Int?,
     val maxStaff: Int?,
-    val maxProducts: Int?
+    val maxProducts: Int?,
+    val maxTransactions: Int? = null,
+    /** Vehicles in use, for transport owners. */
+    val maxVehicles: Int? = null
 ) {
     fun priceFor(cycle: BillingCycle): BigDecimal = when (cycle) {
         BillingCycle.MONTHLY -> priceMonthly

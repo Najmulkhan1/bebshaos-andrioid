@@ -6,8 +6,10 @@ import com.bebshaos.app.data.remote.api.TripRequest
 import com.bebshaos.app.data.remote.api.VehicleRequest
 import com.bebshaos.app.domain.model.Customer
 import com.bebshaos.app.domain.model.FleetEntries
+import com.bebshaos.app.domain.model.FleetLimits
 import com.bebshaos.app.domain.model.FleetSummary
 import com.bebshaos.app.domain.model.FleetVehicle
+import com.bebshaos.app.domain.model.PlanMeter
 import com.bebshaos.app.domain.repository.FleetRepository
 import com.bebshaos.app.domain.repository.MasterDataRepository
 import com.bebshaos.app.domain.repository.SalesRepository
@@ -42,6 +44,8 @@ class FleetViewModelTest {
         val costs = mutableListOf<CostRequest>()
         var failure: Exception? = null
         private fun done(): Result<Unit> = failure?.let { Result.failure(it) } ?: Result.success(Unit)
+        var limits = FleetLimits(PlanMeter(1, 3), PlanMeter(49, 50))
+        override suspend fun limits() = Result.success(limits)
         override suspend fun vehicles() = Result.success(listOf(truck))
         override suspend fun saveVehicle(id: String?, request: VehicleRequest) = Result.success(truck)
         override suspend fun setArchived(id: String, archived: Boolean) = Result.success(truck)
@@ -119,6 +123,22 @@ class FleetViewModelTest {
         assertEquals(truck.id, vm.uiState.value.selectedId)
         assertTrue(vm.back())
         assertFalse(vm.back())
+    }
+
+    @Test
+    fun `reads the plan limits again after an entry`() = runTest {
+        val vm = viewModel()
+        advanceUntilIdle()
+        assertFalse(vm.uiState.value.limits!!.bills.isFull)
+        vm.select(truck)
+        vm.openTrip()
+        vm.editTrip(vm.uiState.value.tripForm!!.copy(amount = "500"))
+        repo.limits = FleetLimits(PlanMeter(1, 3), PlanMeter(50, 50))
+        vm.saveTrip()
+        advanceUntilIdle()
+        assertTrue(vm.uiState.value.limits!!.bills.isFull)
+        assertEquals("50/50", vm.uiState.value.limits!!.bills.toString())
+        assertFalse(PlanMeter(900, null).isFull)
     }
 
     @Test

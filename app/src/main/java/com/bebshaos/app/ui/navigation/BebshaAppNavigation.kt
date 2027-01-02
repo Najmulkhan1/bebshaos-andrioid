@@ -781,7 +781,10 @@ fun BebshaAppNavigation(
                     appContainer.fleetRepository, appContainer.masterDataRepository, appContainer.salesRepository, appContainer.secureStorage
                 )
             )
-            com.bebshaos.app.ui.fleet.FleetScreen(viewModel = vm, onNavigateBack = { navController.popBackStack() })
+            com.bebshaos.app.ui.fleet.FleetScreen(
+                viewModel = vm, onNavigateBack = { navController.popBackStack() },
+                onUpgrade = { navController.navigate(Screen.Subscription.route) }
+            )
         }
 
         composable(Screen.Kitchen.route) {

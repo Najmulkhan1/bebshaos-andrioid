@@ -99,6 +99,17 @@ data class FleetCost(
 @Serializable
 data class FleetEntries(val trips: List<FleetTrip> = emptyList(), val costs: List<FleetCost> = emptyList())
 
+/** A limit of null means the plan has none. */
+@Serializable
+data class PlanMeter(val used: Int = 0, val limit: Int? = null) {
+    val isFull: Boolean get() = limit != null && used >= limit
+    override fun toString() = if (limit == null) "$used" else "$used/$limit"
+}
+
+/** What the plan allows. One trip, hire or daily deposit is one bill; costs are not counted. */
+@Serializable
+data class FleetLimits(val vehicles: PlanMeter = PlanMeter(), val bills: PlanMeter = PlanMeter())
+
 @Serializable
 data class VehicleSummary(val vehicleId: String, val trips: Int = 0, val income: Double = 0.0, val cost: Double = 0.0, val profit: Double = 0.0)
 

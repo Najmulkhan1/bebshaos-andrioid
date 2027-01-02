@@ -91,13 +91,14 @@ class ScreenPicturesTest {
             summary = FleetSummary(34000.0, 9900.0, 24100.0, listOf(VehicleSummary("v1", 1, 22000.0, 9500.0, 12500.0), VehicleSummary("v2", 12, 12000.0, 400.0, 11600.0)))
         )
         fun vm(s: FleetUiState) = mockk<FleetViewModel>(relaxed = true) { every { uiState } returns MutableStateFlow(s) }
-        drawScreen("fleet") { FleetScreen(vm(state)) {} }
+        drawScreen("fleet") { FleetScreen(vm(state.copy(limits = FleetLimits(PlanMeter(2, 3), PlanMeter(13, 1000)))), {}) }
+        drawScreen("fleet_full") { FleetScreen(vm(state.copy(limits = FleetLimits(PlanMeter(3, 3), PlanMeter(1000, 1000)))), {}) }
         val entries = FleetEntries(
             listOf(FleetTrip("t", "TRIP", "2027-01-05", "ঢাকা", "চট্টগ্রাম", "22000", "15000", null, FleetCustomer("c", "করিম ট্রেডার্স"))),
             listOf(FleetCost("c1", "FUEL", "2027-01-05", "80.000", 45300, FleetExpense("8400")), FleetCost("c2", "TOLL", "2027-01-05", null, null, FleetExpense("1100")))
         )
-        drawScreen("fleet_vehicle") { FleetScreen(vm(state.copy(selectedId = "v1", entries = entries))) {} }
-        drawScreen("fleet_trip") { FleetScreen(vm(state.copy(selectedId = "v1", customers = listOf(customer), tripForm = TripForm(from = "ঢাকা", to = "চট্টগ্রাম", amount = "22000", paid = "15000", customer = customer)))) {} }
+        drawScreen("fleet_vehicle") { FleetScreen(vm(state.copy(selectedId = "v1", entries = entries)), {}) }
+        drawScreen("fleet_trip") { FleetScreen(vm(state.copy(selectedId = "v1", customers = listOf(customer), tripForm = TripForm(from = "ঢাকা", to = "চট্টগ্রাম", amount = "22000", paid = "15000", customer = customer))), {}) }
     }
 
     @Test fun report() {

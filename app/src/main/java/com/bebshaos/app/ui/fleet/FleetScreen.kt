@@ -43,6 +43,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.bebshaos.app.domain.model.Fleet
 import com.bebshaos.app.domain.model.FleetEntries
+import com.bebshaos.app.domain.model.FleetLimits
 import com.bebshaos.app.domain.model.FleetVehicle
 import com.bebshaos.app.ui.components.ChoiceChips
 import com.bebshaos.app.ui.components.ConfirmActionDialog
@@ -74,7 +75,7 @@ private fun taka(value: Double?) = formatTaka(BigDecimal.valueOf(value ?: 0.0))
 private fun showDay(date: LocalDate) = "%02d-%02d-%d".format(date.dayOfMonth, date.monthValue, date.year)
 
 @Composable
-fun FleetScreen(viewModel: FleetViewModel, onNavigateBack: () -> Unit) {
+fun FleetScreen(viewModel: FleetViewModel, onNavigateBack: () -> Unit, onUpgrade: () -> Unit = {}) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val back: () -> Unit = { if (!viewModel.back()) onNavigateBack() }
     BackHandler(enabled = state.hasForm || state.selectedId != null, onBack = back)
@@ -89,7 +90,7 @@ fun FleetScreen(viewModel: FleetViewModel, onNavigateBack: () -> Unit) {
         title = title, onNavigateBack = back, message = state.message, onMessageShown = viewModel::consumeMessage,
         actions = {
             if (!state.hasForm && state.selectedId == null) {
-                IconButton(onClick = viewModel::openNewVehicle) { Icon(Icons.Outlined.Add, contentDescription = "গাড়ি যোগ করুন") }
+                IconButton(onClick = viewModel::openNewVehicle, enabled = state.limits?.vehicles?.isFull != true) { Icon(Icons.Outlined.Add, contentDescription = "গাড়ি যোগ করুন") }
             }
         }
     ) { padding ->
@@ -101,8 +102,8 @@ fun FleetScreen(viewModel: FleetViewModel, onNavigateBack: () -> Unit) {
             vehicleForm != null -> VehicleFormView(vehicleForm, state.isWorking, padding, viewModel::editVehicle, viewModel::saveVehicle)
             tripForm != null -> TripFormView(tripForm, state, padding, viewModel::editTrip, viewModel::saveTrip)
             costForm != null -> CostFormView(costForm, state.isWorking, padding, viewModel::editCost, viewModel::saveCost)
-            selected != null -> VehicleView(selected, state, padding, viewModel)
-            else -> VehicleList(state, padding, viewModel)
+            selected != null -> VehicleView(selected, state, padding, viewModel, onUpgrade)
+            else -> VehicleList(state, padding, viewModel, onUpgrade)
         }
     }
 }
@@ -139,8 +140,24 @@ private fun ProfitCard(income: Double, cost: Double, profit: Double) {
     }
 }
 
+/** How much of the plan is used, and the way to a bigger one when something has run out. */
 @Composable
-private fun VehicleList(state: FleetUiState, padding: PaddingValues, viewModel: FleetViewModel) {
+private fun PlanLimitsCard(limits: FleetLimits, onUpgrade: () -> Unit) {
+    val usage = "আপনার প্ল্যানে: চালু গাড়ি ${limits.vehicles} · এই মাসের বিল ${limits.bills}"
+    if (!limits.vehicles.isFull && !limits.bills.isFull) {
+        Text(usage, style = MaterialTheme.typography.bodySmall, color = BsColors.InkSecondary)
+        return
+    }
+    BsCard(Modifier.fillMaxWidth(), borderColor = BsColors.Warning) {
+        Text(usage, style = MaterialTheme.typography.bodySmall, color = BsColors.InkSecondary)
+        if (limits.vehicles.isFull) Text("আর গাড়ি যোগ করা যাবে না। কোনো গাড়ি বন্ধ করলে জায়গা খালি হবে।", style = MaterialTheme.typography.bodyMedium)
+        if (limits.bills.isFull) Text("এই মাসে আর আয় লেখা যাবে না। খরচ লেখা যাবে।", style = MaterialTheme.typography.bodyMedium)
+        BsTextButton("প্ল্যান আপগ্রেড করুন", onUpgrade)
+    }
+}
+
+@Composable
+private fun VehicleList(state: FleetUiState, padding: PaddingValues, viewModel: FleetViewModel, onUpgrade: () -> Unit) {
     if (!state.isLoading && state.error == null && state.vehicles.isEmpty()) {
         Page(padding) {
             BsCard(Modifier.fillMaxWidth()) {
@@ -156,6 +173,7 @@ private fun VehicleList(state: FleetUiState, padding: PaddingValues, viewModel: 
     }
     ScreenStateBox(state.isLoading, state.error, state.vehicles.isEmpty(), "কোনো গাড়ি নেই", padding, viewModel::refresh) {
         Page(PaddingValues()) {
+            state.limits?.let { PlanLimitsCard(it, onUpgrade) }
             MonthBar(state.month, viewModel::changeMonth)
             state.summary?.let { ProfitCard(it.income, it.cost, it.profit) }
             val alerts = state.vehicles.flatMap { v -> v.alerts().map { v to it } }
@@ -207,7 +225,7 @@ private fun rows(entries: FleetEntries): List<EntryRow> = (
 ).sortedByDescending { it.date }
 
 @Composable
-private fun VehicleView(vehicle: FleetVehicle, state: FleetUiState, padding: PaddingValues, viewModel: FleetViewModel) {
+private fun VehicleView(vehicle: FleetVehicle, state: FleetUiState, padding: PaddingValues, viewModel: FleetViewModel, onUpgrade: () -> Unit) {
     val context = LocalContext.current
     var cancelling by remember { mutableStateOf<EntryRow?>(null) }
     Page(padding) {
@@ -231,9 +249,11 @@ private fun VehicleView(vehicle: FleetVehicle, state: FleetUiState, padding: Pad
                 Text(it.text, style = MaterialTheme.typography.bodySmall, color = if (it.late) BsColors.Danger else BsColors.Warning)
             }
         }
+        val billsFull = state.limits?.bills?.isFull == true
+        if (billsFull) state.limits?.let { PlanLimitsCard(it, onUpgrade) }
         if (vehicle.isActive) {
             Row(horizontalArrangement = Arrangement.spacedBy(BsSpacing.sm)) {
-                BsPrimaryButton("আয় লিখুন", viewModel::openTrip, Modifier.weight(1f))
+                BsPrimaryButton("আয় লিখুন", viewModel::openTrip, Modifier.weight(1f), enabled = !billsFull)
                 BsSecondaryButton("খরচ লিখুন", viewModel::openCost, Modifier.weight(1f))
             }
         }

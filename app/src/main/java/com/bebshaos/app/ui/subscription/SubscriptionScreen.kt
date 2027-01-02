@@ -157,7 +157,9 @@ fun SubscriptionScreen(
                             listOfNotNull(
                                 plan.maxBranches?.let { "শাখা $it" },
                                 plan.maxStaff?.let { "কর্মী $it" },
-                                plan.maxProducts?.let { "পণ্য $it" }
+                                plan.maxProducts?.let { "পণ্য $it" },
+                                plan.maxTransactions?.let { "মাসে বিল $it" },
+                                plan.maxVehicles?.let { "গাড়ি (পরিবহন) $it" }
                             ).joinToString(" • ").ifBlank { plan.description.orEmpty() },
                             fontSize = 12.sp
                         )

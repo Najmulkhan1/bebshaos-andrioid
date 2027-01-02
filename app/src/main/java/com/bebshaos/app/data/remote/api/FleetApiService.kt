@@ -1,6 +1,7 @@
 package com.bebshaos.app.data.remote.api
 
 import com.bebshaos.app.domain.model.FleetEntries
+import com.bebshaos.app.domain.model.FleetLimits
 import com.bebshaos.app.domain.model.FleetSummary
 import com.bebshaos.app.domain.model.FleetVehicle
 import kotlinx.serialization.Serializable
@@ -65,6 +66,9 @@ data class CostRequest(
 interface FleetApiService {
     @GET("fleet/vehicles")
     suspend fun vehicles(): Response<DataEnvelope<List<FleetVehicle>>>
+
+    @GET("fleet/limits")
+    suspend fun limits(): Response<DataEnvelope<FleetLimits>>
 
     @POST("fleet/vehicles")
     suspend fun createVehicle(@Body body: VehicleRequest): Response<DataEnvelope<FleetVehicle>>

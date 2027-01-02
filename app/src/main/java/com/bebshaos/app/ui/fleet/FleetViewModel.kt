@@ -9,6 +9,7 @@ import com.bebshaos.app.data.remote.api.TripRequest
 import com.bebshaos.app.data.remote.api.VehicleRequest
 import com.bebshaos.app.domain.model.Customer
 import com.bebshaos.app.domain.model.FleetEntries
+import com.bebshaos.app.domain.model.FleetLimits
 import com.bebshaos.app.domain.model.FleetSummary
 import com.bebshaos.app.domain.model.FleetVehicle
 import com.bebshaos.app.domain.repository.FleetRepository
@@ -95,6 +96,7 @@ private fun String.orNull() = trim().ifEmpty { null }
 data class FleetUiState(
     val vehicles: List<FleetVehicle> = emptyList(),
     val summary: FleetSummary? = null,
+    val limits: FleetLimits? = null,
     val customers: List<Customer> = emptyList(),
     val month: YearMonth = YearMonth.now(),
     val selectedId: String? = null,
@@ -142,6 +144,7 @@ class FleetViewModel(
         repository.vehicles()
             .onSuccess { list -> _uiState.update { it.copy(vehicles = list, error = null) } }
             .onFailure { e -> _uiState.update { it.copy(isLoading = false, error = e.message) }; return }
+        repository.limits().onSuccess { limits -> _uiState.update { it.copy(limits = limits) } }
         // Staff who may not see costs still get the list of vehicles
         val summary = repository.summary(month).getOrNull()
         _uiState.update { if (it.month == month) it.copy(summary = summary, isLoading = false) else it }
