@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.bebshaos.app.data.local.SecureStorage
+import com.bebshaos.app.domain.model.CatalogMedicine
 import com.bebshaos.app.domain.model.Category
 import com.bebshaos.app.domain.model.Product
 import com.bebshaos.app.domain.model.MetalRate
@@ -14,7 +15,10 @@ import com.bebshaos.app.domain.model.ProductPharmacyFields
 import com.bebshaos.app.domain.repository.MasterDataRepository
 import com.bebshaos.app.domain.repository.MetalRateRepository
 import com.bebshaos.app.util.Jewellery
+import com.bebshaos.app.util.PharmacyText
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -85,6 +89,8 @@ data class ProductUiState(
     /** Active organization is a pharmacy: show medicine, shelf and pack fields. */
     val isPharmacy: Boolean = false,
     val pharmacyForm: PharmacyForm = PharmacyForm(),
+    /** Medicines matching the typed name; empty outside a pharmacy, offline or when none match. */
+    val medicineSuggestions: List<CatalogMedicine> = emptyList(),
     /** The product being edited already has pharmacy data (shown and kept even outside a pharmacy). */
     val editingHasPharmacyData: Boolean = false,
     /** Active organization is a jewellery shop, or the product being edited is gold/silver. */
@@ -108,6 +114,8 @@ class ProductViewModel(
 
     private val _uiState = MutableStateFlow(ProductUiState(isPharmacy = secureStorage.isActiveOrganizationPharmacy()))
     val uiState: StateFlow<ProductUiState> = _uiState.asStateFlow()
+
+    private var medicineSearch: Job? = null
 
     private val activeOrgId: String
         get() = secureStorage.getActiveOrganizationId().orEmpty()
@@ -176,6 +184,7 @@ class ProductViewModel(
     }
 
     fun showAddProductDialog(initialBarcode: String? = null) {
+        clearMedicineSuggestions()
         val barcodeVal = initialBarcode?.trim().orEmpty()
         val defaultSku = if (barcodeVal.isNotEmpty()) "SKU-${barcodeVal.takeLast(6).uppercase()}" else ""
         _uiState.update {
@@ -211,6 +220,7 @@ class ProductViewModel(
         fun formatNumber(value: Double): String {
             return java.math.BigDecimal.valueOf(value).stripTrailingZeros().toPlainString()
         }
+        clearMedicineSuggestions()
         val form = PharmacyForm(
             trackBatch = product.trackBatch,
             genericName = product.genericName.orEmpty(),
@@ -301,7 +311,46 @@ class ProductViewModel(
         return packs.sortedBy { it.factor } to null
     }
 
+    /** The name as typed by the user: in a pharmacy it also looks for matching medicines. */
+    fun onProductNameTyped(name: String) {
+        onProductFieldChanged(name = name)
+        medicineSearch?.cancel()
+        val query = name.trim()
+        if (!_uiState.value.isPharmacy || query.length < MIN_MEDICINE_QUERY) {
+            clearMedicineSuggestions()
+            return
+        }
+        medicineSearch = viewModelScope.launch {
+            delay(MEDICINE_SEARCH_DELAY_MS)
+            // Suggestions are only a shortcut, so a failed search just shows none
+            val found = masterDataRepository.searchMedicines(query.take(MAX_MEDICINE_QUERY)).getOrDefault(emptyList())
+            _uiState.update { it.copy(medicineSuggestions = found) }
+        }
+    }
+
+    /** Fills in the form from a catalog medicine. Prices, shelf and packs stay as they are. */
+    fun onMedicinePicked(medicine: CatalogMedicine) {
+        clearMedicineSuggestions()
+        _uiState.update {
+            it.copy(
+                newProductName = PharmacyText.catalogProductName(medicine),
+                newProductBrand = medicine.company,
+                pharmacyForm = it.pharmacyForm.copy(
+                    genericName = medicine.genericName.orEmpty(),
+                    strength = medicine.strength.orEmpty(),
+                    dosageForm = medicine.dosageForm
+                )
+            )
+        }
+    }
+
+    fun clearMedicineSuggestions() {
+        medicineSearch?.cancel()
+        _uiState.update { it.copy(medicineSuggestions = emptyList()) }
+    }
+
     fun dismissAddProductDialog() {
+        clearMedicineSuggestions()
         _uiState.update { it.copy(isAddProductDialogVisible = false, editingProductId = null) }
     }
 
@@ -464,6 +513,13 @@ class ProductViewModel(
 
     fun clearErrorMessage() {
         _uiState.update { it.copy(errorMessage = null) }
+    }
+
+    private companion object {
+        const val MIN_MEDICINE_QUERY = 2
+        /** The server refuses a longer search. */
+        const val MAX_MEDICINE_QUERY = 100
+        const val MEDICINE_SEARCH_DELAY_MS = 250L
     }
 
     class Factory(

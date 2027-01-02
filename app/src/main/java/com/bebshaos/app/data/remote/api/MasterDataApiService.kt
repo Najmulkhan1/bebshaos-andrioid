@@ -1,5 +1,6 @@
 package com.bebshaos.app.data.remote.api
 
+import com.bebshaos.app.data.remote.dto.CatalogMedicineDto
 import com.bebshaos.app.data.remote.dto.CategoryDto
 import com.bebshaos.app.data.remote.dto.CustomerPageEnvelope
 import com.bebshaos.app.data.remote.dto.PageDto
@@ -28,6 +29,13 @@ interface MasterDataApiService {
         @Query("search") search: String? = null,
         @Query("categoryId") categoryId: String? = null
     ): Response<com.bebshaos.app.data.remote.dto.ProductPageEnvelope>
+
+    /** Medicines sold in Bangladesh, not the shop's own products. */
+    @GET("medicines")
+    suspend fun searchMedicines(
+        @Query("search") search: String,
+        @Query("limit") limit: Int = 10
+    ): Response<PageDto<CatalogMedicineDto>>
 
     @GET("organizations/{organizationId}/customers")
     suspend fun getCustomers(

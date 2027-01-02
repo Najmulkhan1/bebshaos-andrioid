@@ -4,6 +4,7 @@ import com.bebshaos.app.data.local.SecureStorage
 import com.bebshaos.app.data.remote.dto.ReportSalesDataDto
 import com.bebshaos.app.data.remote.dto.ReportSalesDetailItemDto
 import com.bebshaos.app.data.remote.dto.ReportSalesSummaryInnerDto
+import com.bebshaos.app.domain.model.CatalogMedicine
 import com.bebshaos.app.domain.model.*
 import com.bebshaos.app.ui.customer.CustomerListScreen
 import com.bebshaos.app.ui.customer.CustomerUiState
@@ -113,6 +114,15 @@ class ScreenPicturesTest {
         drawScreen("products") { ProductListScreen(vm, {}) }
     }
 
+    @Test fun medicineSuggestions() {
+        val napa = CatalogMedicine("Napa", "Paracetamol", "500 mg", "TABLET", "Tablet", "Beximco Pharmaceuticals Ltd.")
+        val state = ProductUiState(
+            isAddProductDialogVisible = true, isPharmacy = true, newProductName = "napa",
+            medicineSuggestions = listOf(napa, napa.copy(strength = "120 mg/5 ml", dosageFormDetail = "Syrup"), napa.copy(name = "Napa Extra", genericName = "Paracetamol + Caffeine", strength = "500 mg+65 mg"))
+        )
+        val vm = mockk<ProductViewModel>(relaxed = true) { every { uiState } returns MutableStateFlow(state); every { products } returns MutableStateFlow(emptyList()) }
+        drawScreen("medicine-suggestions") { ProductListScreen(vm, {}) }
+    }
     @Test fun customers() {
         val vm = mockk<CustomerViewModel>(relaxed = true) { every { uiState } returns MutableStateFlow(CustomerUiState()); every { customers } returns MutableStateFlow(listOf(customer, customer.copy(id = "c2", name = "করিম স্টোর"))) }
         drawScreen("customers") { CustomerListScreen(vm, {}) }

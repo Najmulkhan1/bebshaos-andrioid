@@ -58,6 +58,26 @@ class MasterDataApiServiceRouteTest {
     }
 
     @Test
+    fun searchMedicines_sendsTheTextAndReadsTheList() = runTest {
+        mockWebServer.enqueue(
+            MockResponse()
+                .setResponseCode(200)
+                .setHeader("Content-Type", "application/json")
+                .setBody(
+                    """{"success":true,"data":[{"id":12808,"name":"Napa","genericName":"Paracetamol","strength":null,
+                    "dosageForm":"TABLET","dosageFormDetail":"Tablet","company":"Beximco"}],
+                    "meta":{"page":1,"limit":10,"total":1,"totalPages":1,"hasPreviousPage":false,"hasNextPage":false}}"""
+                )
+        )
+
+        val found = apiService.searchMedicines("napa 500").body()!!.data.single()
+
+        assertEquals("/api/v1/medicines?search=napa%20500&limit=10", mockWebServer.takeRequest().path)
+        assertEquals("Napa", found.name)
+        assertEquals(null, found.strength)
+    }
+
+    @Test
     fun postCategories_generatesCanonicalRelativeUrl() = runTest {
         mockWebServer.enqueue(
             MockResponse()
