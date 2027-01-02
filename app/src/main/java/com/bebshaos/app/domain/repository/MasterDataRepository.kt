@@ -1,5 +1,6 @@
 package com.bebshaos.app.domain.repository
 
+import com.bebshaos.app.domain.model.CatalogMedicine
 import com.bebshaos.app.domain.model.Category
 import com.bebshaos.app.domain.model.Customer
 import com.bebshaos.app.domain.model.InventoryItem
@@ -23,6 +24,9 @@ interface MasterDataRepository {
     suspend fun refreshCustomers(organizationId: String): Result<Unit>
 
     suspend fun refreshAll(organizationId: String): Result<Unit>
+
+    /** Looks up medicines sold in Bangladesh by brand, generic or company. Needs internet. */
+    suspend fun searchMedicines(query: String): Result<List<CatalogMedicine>>
 
     suspend fun createProduct(
         organizationId: String,

@@ -1,5 +1,6 @@
 package com.bebshaos.app.util
 
+import com.bebshaos.app.domain.model.CatalogMedicine
 import com.bebshaos.app.domain.model.Product
 import com.bebshaos.app.domain.model.ProductPack
 import java.math.BigDecimal
@@ -43,6 +44,21 @@ object PharmacyText {
         product.rack?.takeIf { it.isNotBlank() }?.let { "র‍্যাক $it" },
         product.shelfRow?.takeIf { it.isNotBlank() }?.let { "সারি $it" }
     ).joinToString(" · ")
+
+    /**
+     * The product name for a catalog medicine. The strength goes in too, as receipts print only the
+     * name. Long ones ("500 mg+65 mg") are left out: the brand name already tells those apart.
+     */
+    fun catalogProductName(medicine: CatalogMedicine): String {
+        val strength = medicine.strength.orEmpty()
+        return if (strength.isNotEmpty() && strength.length <= 15 && '+' !in strength) "${medicine.name} $strength" else medicine.name
+    }
+
+    /** "Paracetamol · Tablet · Beximco Pharmaceuticals Ltd." */
+    fun catalogMedicineLine(medicine: CatalogMedicine): String =
+        listOfNotNull(medicine.genericName, medicine.dosageFormDetail, medicine.company)
+            .filter { it.isNotBlank() }
+            .joinToString(" · ")
 
     fun baseUnitLabel(unit: String?): String = when (unit?.lowercase()) {
         null, "", "pcs", "piece", "pieces" -> "পিস"

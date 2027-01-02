@@ -22,6 +22,16 @@ data class PageDto<T>(
 )
 
 @Serializable
+data class CatalogMedicineDto(
+    val name: String = "",
+    val genericName: String? = null,
+    val strength: String? = null,
+    val dosageForm: String = "",
+    val dosageFormDetail: String = "",
+    val company: String = ""
+)
+
+@Serializable
 data class CategoryDto(
     val id: String = "",
     val organizationId: String = "",

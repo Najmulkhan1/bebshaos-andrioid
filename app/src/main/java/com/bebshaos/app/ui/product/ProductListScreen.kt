@@ -90,6 +90,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.bebshaos.app.domain.model.CatalogMedicine
 import com.bebshaos.app.domain.model.Product
 import com.bebshaos.app.ui.components.AppNavTab
 import com.bebshaos.app.ui.components.BebshaBottomNavBar
@@ -146,7 +147,9 @@ fun ProductListScreen(
     if (uiState.isAddProductDialogVisible) {
         AddProductPage(
             uiState = uiState,
-            onNameChange = { viewModel.onProductFieldChanged(name = it) },
+            onNameChange = viewModel::onProductNameTyped,
+            onMedicinePick = viewModel::onMedicinePicked,
+            onMedicinesDismiss = viewModel::clearMedicineSuggestions,
             onSkuChange = { viewModel.onProductFieldChanged(sku = it) },
             onBarcodeChange = { viewModel.onProductFieldChanged(barcode = it) },
             onBrandChange = { viewModel.onProductFieldChanged(brand = it) },
@@ -429,6 +432,8 @@ private fun AddProductPage(
     onStatusChange: (String) -> Unit,
     onCategorySelected: (String) -> Unit,
     onPharmacyChange: ((PharmacyForm) -> PharmacyForm) -> Unit = {},
+    onMedicinePick: (CatalogMedicine) -> Unit = {},
+    onMedicinesDismiss: () -> Unit = {},
     onJewelleryChange: ((JewelleryForm) -> JewelleryForm) -> Unit = {},
     onCountStockChange: (Boolean) -> Unit = {},
     onSave: () -> Unit,
@@ -523,8 +528,12 @@ private fun AddProductPage(
                     onValueChange = onNameChange,
                     label = if (uiState.isPharmacy) "ওষুধ / পণ্যের নাম" else "পণ্যের নাম",
                     required = true,
-                    placeholder = if (uiState.isPharmacy) "যেমন Napa 500mg" else "যেমন মিনিকেট চাল ৫ কেজি"
+                    placeholder = if (uiState.isPharmacy) "যেমন Napa 500mg" else "যেমন মিনিকেট চাল ৫ কেজি",
+                    helper = if (uiState.isPharmacy) "২ অক্ষর ইংরেজিতে লিখলে ওষুধের তালিকা আসবে" else null
                 )
+                if (uiState.medicineSuggestions.isNotEmpty()) {
+                    MedicineSuggestions(uiState.medicineSuggestions, onMedicinePick, onMedicinesDismiss)
+                }
                 BsDropdownField(
                     selected = selectedCategory,
                     options = categoryOptions,

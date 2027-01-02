@@ -10,6 +10,18 @@ data class Category(
     val status: String
 )
 
+/** A medicine sold in Bangladesh, from the server's catalog. Used to fill in the product form. */
+data class CatalogMedicine(
+    val name: String,
+    val genericName: String?,
+    val strength: String?,
+    /** A code from PharmacyText.dosageForms, or the catalog's own words when none fits. */
+    val dosageForm: String,
+    /** The catalog's own words, e.g. "Tablet (Extended Release)". */
+    val dosageFormDetail: String,
+    val company: String
+)
+
 data class Product(
     val id: String,
     val organizationId: String,

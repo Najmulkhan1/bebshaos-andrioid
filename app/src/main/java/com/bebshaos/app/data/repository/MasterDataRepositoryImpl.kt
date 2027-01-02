@@ -7,6 +7,7 @@ import com.bebshaos.app.data.local.entity.CategoryEntity
 import com.bebshaos.app.data.local.entity.CustomerEntity
 import com.bebshaos.app.data.local.entity.ProductEntity
 import com.bebshaos.app.data.remote.api.MasterDataApiService
+import com.bebshaos.app.domain.model.CatalogMedicine
 import com.bebshaos.app.domain.model.Category
 import com.bebshaos.app.domain.model.Customer
 import com.bebshaos.app.domain.model.Product
@@ -815,6 +816,26 @@ class MasterDataRepositoryImpl(
         }
 
         Result.success(localCustomer)
+    }
+
+    override suspend fun searchMedicines(query: String): Result<List<CatalogMedicine>> = withContext(Dispatchers.IO) {
+        try {
+            val response = masterDataApiService.searchMedicines(search = query)
+            val page = response.body()
+            if (response.isSuccessful && page != null) {
+                Result.success(
+                    page.data.map {
+                        CatalogMedicine(it.name, it.genericName, it.strength, it.dosageForm, it.dosageFormDetail, it.company)
+                    }
+                )
+            } else {
+                Result.failure(Exception("Medicine search failed (HTTP ${response.code()})"))
+            }
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
     }
 
     override suspend fun getInventory(
